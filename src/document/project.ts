@@ -117,12 +117,13 @@ export function openProject(bytes: Uint8Array, fileName: string, filePath?: stri
   }));
 
   let resolvedName = cleanFileName;
-  const isNumericOrUntitled =
+  const isInternalUriId =
     !resolvedName ||
     resolvedName === "Untitled" ||
-    /^(msf:)?\d+$/.test(resolvedName);
+    resolvedName.startsWith("msf:") ||
+    (/^\d+$/.test(resolvedName) && !fileName.includes("."));
 
-  if (isNumericOrUntitled) {
+  if (isInternalUriId) {
     const activeContent = bundle.scripts[activeScript]?.content || "";
     const fountainTitle = extractFountainTitle(activeContent);
     const activeScriptName = bundle.scripts[activeScript]?.name;
@@ -132,10 +133,8 @@ export function openProject(bytes: Uint8Array, fileName: string, filePath?: stri
     } else if (
       activeScriptName &&
       activeScriptName !== "Screenplay" &&
-      !/^\d+$/.test(activeScriptName)
+      !activeScriptName.startsWith("msf:")
     ) {
-      resolvedName = activeScriptName;
-    } else if (activeScriptName && !/^\d+$/.test(activeScriptName)) {
       resolvedName = activeScriptName;
     } else {
       resolvedName = "Untitled";
@@ -189,6 +188,40 @@ export function updateProjectText(
       scripts: project.bundle.scripts.map((script, index) =>
         index === project.activeScript ? { ...script, content } : script
       ),
+    },
+  };
+}
+
+export function addScriptToProject(
+  project: Project,
+  scriptName: string,
+  type: "fountain" | "markdown" = "fountain"
+): Project {
+  const cleanName =
+    scriptName.trim().replace(/\.(fountain|md|markdown)$/i, "") ||
+    `Script ${project.bundle.scripts.length + 1}`;
+  const ext = type === "markdown" ? "md" : "fountain";
+  const fileName = `files/${cleanName}.${ext}`;
+
+  const newScript = {
+    name: cleanName,
+    fileName,
+    type,
+    content: "",
+    savedContent: "",
+  };
+
+  const updatedScripts = [...project.bundle.scripts, newScript];
+  const newIndex = updatedScripts.length - 1;
+
+  return {
+    ...project,
+    activeScript: newIndex,
+    cursor: 0,
+    updatedAt: Date.now(),
+    bundle: {
+      ...project.bundle,
+      scripts: updatedScripts,
     },
   };
 }

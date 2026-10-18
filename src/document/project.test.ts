@@ -57,4 +57,33 @@ describe("desktop-compatible project files", () => {
     const openedWithContentUriId = openProject(bytes, "msf:1000000034");
     expect(openedWithContentUriId.name).toBe("Interstellar");
   });
+
+  it("preserves legitimate numeric project names like 1.actone or 1917", () => {
+    const project = updateProjectText(newProject("1"), "INT. ROOM - DAY\nNo title block.", 0);
+    const bytes = projectBytes(project);
+    const opened = openProject(bytes, "1.actone");
+    expect(opened.name).toBe("1");
+
+    const opened1917 = openProject(bytes, "1917.actone");
+    expect(opened1917.name).toBe("1917");
+  });
+
+  it("addScriptToProject adds screenplay and sets active index", async () => {
+    const { addScriptToProject } = await import("./project");
+    const project = newProject("Series");
+    expect(project.bundle.scripts).toHaveLength(1);
+
+    const updated = addScriptToProject(project, "Episode 2");
+    expect(updated.bundle.scripts).toHaveLength(2);
+    expect(updated.bundle.scripts[1].name).toBe("Episode 2");
+    expect(updated.bundle.scripts[1].fileName).toBe("files/Episode 2.fountain");
+    expect(updated.bundle.scripts[1].type).toBe("fountain");
+    expect(updated.activeScript).toBe(1);
+
+    const withProse = addScriptToProject(updated, "Notes", "markdown");
+    expect(withProse.bundle.scripts).toHaveLength(3);
+    expect(withProse.bundle.scripts[2].fileName).toBe("files/Notes.md");
+    expect(withProse.bundle.scripts[2].type).toBe("markdown");
+    expect(withProse.activeScript).toBe(2);
+  });
 });

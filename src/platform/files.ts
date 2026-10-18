@@ -72,10 +72,15 @@ export async function fileExists(path: string): Promise<boolean> {
   if (!path) return false;
   if (isNative()) {
     try {
-      const { exists } = await import("@tauri-apps/plugin-fs");
-      return await exists(path);
+      const { invoke } = await import("@tauri-apps/api/core");
+      return await invoke<boolean>("check_file_exists", { path });
     } catch {
-      return false;
+      try {
+        const { exists } = await import("@tauri-apps/plugin-fs");
+        return await exists(path);
+      } catch {
+        return false;
+      }
     }
   }
 

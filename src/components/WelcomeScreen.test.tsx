@@ -88,4 +88,40 @@ describe("WelcomeScreen component", () => {
     container.remove();
   });
 
+  it("triggers onRemoveRecent when the remove button (X) is clicked", async () => {
+    const onRemoveRecent = vi.fn();
+    const recent = [
+      { id: "proj-1", name: "First Draft", updatedAt: Date.now() - 1000 },
+    ];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <WelcomeScreen
+          recent={recent}
+          onNew={vi.fn()}
+          onOpen={vi.fn()}
+          onRecent={vi.fn()}
+          onRemoveRecent={onRemoveRecent}
+          busy={false}
+        />
+      );
+    });
+
+    const removeBtn = container.querySelector('button[aria-label="Remove First Draft from recent"]') as HTMLButtonElement | null;
+    expect(removeBtn).not.toBeNull();
+
+    await act(async () => {
+      removeBtn?.click();
+    });
+
+    expect(onRemoveRecent).toHaveBeenCalledWith("proj-1");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });

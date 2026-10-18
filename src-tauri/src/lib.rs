@@ -132,6 +132,47 @@ fn request_storage_permission() {
     }
 }
 
+#[tauri::command]
+fn check_file_exists(path: String) -> bool {
+    #[cfg(target_os = "android")]
+    {
+        use jni::objects::{JObject, JValue};
+        let ctx = ndk_context::android_context();
+        let vm = match unsafe { jni::JavaVM::from_raw(ctx.vm().cast()) } {
+            Ok(v) => v,
+            Err(_) => return std::path::Path::new(&path).is_file(),
+        };
+        let mut env = match vm.attach_current_thread() {
+            Ok(e) => e,
+            Err(_) => return std::path::Path::new(&path).is_file(),
+        };
+        let context = unsafe { JObject::from_raw(ctx.context().cast()) };
+        let j_path = match env.new_string(&path) {
+            Ok(s) => s,
+            Err(_) => return std::path::Path::new(&path).is_file(),
+        };
+
+        let class = match env.find_class("ink/iyal/actone/mobile/MainActivity") {
+            Ok(c) => c,
+            Err(_) => return std::path::Path::new(&path).is_file(),
+        };
+
+        match env.call_static_method(
+            class,
+            "checkFileExists",
+            "(Landroid/content/Context;Ljava/lang/String;)Z",
+            &[JValue::Object(&context), JValue::Object(&j_path)],
+        ) {
+            Ok(val) => val.z().unwrap_or_else(|_| std::path::Path::new(&path).is_file()),
+            Err(_) => std::path::Path::new(&path).is_file(),
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        std::path::Path::new(&path).is_file()
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -141,7 +182,8 @@ pub fn run() {
             resolve_display_name,
             resolve_file_path,
             check_storage_permission,
-            request_storage_permission
+            request_storage_permission,
+            check_file_exists
         ])
         .run(tauri::generate_context!())
         .expect("Unable to launch ActOne Mobile");

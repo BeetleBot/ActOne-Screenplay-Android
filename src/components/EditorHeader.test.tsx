@@ -7,7 +7,7 @@ import { EditorHeader } from "./EditorHeader";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("EditorHeader", () => {
-  it("renders screenplay name and status", async () => {
+  it("renders dynamic document name", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -15,17 +15,16 @@ describe("EditorHeader", () => {
     await act(async () => {
       root.render(
         <EditorHeader
-          displayName="My Pilot"
-          status="Saved"
+          displayName="Test.actone -> file1.fountain"
+          isSaving={false}
           typewriter={false}
           visible={true}
-          onRename={() => {}}
+          onClick={() => {}}
         />
       );
     });
 
-    expect(container.textContent).toContain("My Pilot");
-    expect(container.textContent).toContain("Saved");
+    expect(container.textContent).toContain("Test.actone -> file1.fountain");
 
     await act(async () => {
       root.unmount();
@@ -33,7 +32,7 @@ describe("EditorHeader", () => {
     container.remove();
   });
 
-  it("applies hidden class when visible is false", async () => {
+  it("applies hidden class when visible is false and not saving", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -41,11 +40,11 @@ describe("EditorHeader", () => {
     await act(async () => {
       root.render(
         <EditorHeader
-          displayName="My Pilot"
-          status="Saved"
+          displayName="Test.actone -> file1.fountain"
+          isSaving={false}
           typewriter={false}
           visible={false}
-          onRename={() => {}}
+          onClick={() => {}}
         />
       );
     });
@@ -59,8 +58,8 @@ describe("EditorHeader", () => {
     container.remove();
   });
 
-  it("triggers onRename when clicked", async () => {
-    const onRename = vi.fn();
+  it("triggers onClick to open file list when clicked", async () => {
+    const onClick = vi.fn();
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -68,11 +67,11 @@ describe("EditorHeader", () => {
     await act(async () => {
       root.render(
         <EditorHeader
-          displayName="My Pilot"
-          status="Saved"
+          displayName="Test.actone -> file1.fountain"
+          isSaving={false}
           typewriter={false}
           visible={true}
-          onRename={onRename}
+          onClick={onClick}
         />
       );
     });
@@ -84,7 +83,37 @@ describe("EditorHeader", () => {
       (button as HTMLButtonElement)?.click();
     });
 
-    expect(onRename).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("shows Saving... with saving class even when visible is false", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <EditorHeader
+          displayName="Test.actone -> file1.fountain"
+          isSaving={true}
+          typewriter={false}
+          visible={false}
+          onClick={() => {}}
+        />
+      );
+    });
+
+    const header = container.querySelector("header");
+    expect(header?.classList.contains("hidden")).toBe(false);
+
+    const button = container.querySelector("button.document-title-button");
+    expect(button?.classList.contains("saving")).toBe(true);
+    expect(button?.textContent).toContain("Saving...");
 
     await act(async () => {
       root.unmount();

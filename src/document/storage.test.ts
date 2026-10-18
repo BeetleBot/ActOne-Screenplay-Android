@@ -54,4 +54,33 @@ describe("recent project storage and live disk verification", () => {
     vi.spyOn(files, "readFileFromPath").mockResolvedValue(null);
     await expect(loadDraft(project.filePath!)).rejects.toThrow(/deleted or moved/i);
   });
+
+  it("does not store projects in recents if they lack a filePath", async () => {
+    const memoryDraft = newProject("Unsaved Draft");
+    recordRecentProject(memoryDraft);
+
+    const recents = await recentDrafts();
+    expect(recents).toHaveLength(0);
+  });
+
+  it("removes recent project bookmark when removeRecentProject is called", async () => {
+    vi.spyOn(files, "fileExists").mockResolvedValue(true);
+
+    const project1 = newProject("Keep Me", "/storage/emulated/0/Documents/Keep.actone");
+    const project2 = newProject("Remove Me", "/storage/emulated/0/Documents/Remove.actone");
+
+    recordRecentProject(project1);
+    recordRecentProject(project2);
+
+    let recents = await recentDrafts();
+    expect(recents).toHaveLength(2);
+
+    const { removeRecentProject } = await import("./storage");
+    removeRecentProject(project2.filePath!);
+
+    recents = await recentDrafts();
+    expect(recents).toHaveLength(1);
+    expect(recents[0].name).toBe("Keep Me");
+    expect(recents.some((r) => r.name === "Remove Me")).toBe(false);
+  });
 });

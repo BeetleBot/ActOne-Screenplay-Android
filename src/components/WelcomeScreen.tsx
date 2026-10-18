@@ -1,4 +1,4 @@
-import { Box, Button, Divider, Paper, Typography } from "@mui/material";
+import { Box, Button, Divider, IconButton, Paper, Typography } from "@mui/material";
 import type { RecentProject } from "../document/storage";
 import { Icon } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
@@ -8,6 +8,7 @@ interface WelcomeScreenProps {
   onNew: () => void;
   onOpen: () => void;
   onRecent: (id: string) => void;
+  onRemoveRecent?: (id: string) => void;
   busy: boolean;
 }
 
@@ -25,7 +26,7 @@ function formatRelativeDate(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-export function WelcomeScreen({ recent, onNew, onOpen, onRecent, busy }: WelcomeScreenProps) {
+export function WelcomeScreen({ recent, onNew, onOpen, onRecent, onRemoveRecent, busy }: WelcomeScreenProps) {
   return (
     <Box
       component="main"
@@ -182,54 +183,78 @@ export function WelcomeScreen({ recent, onNew, onOpen, onRecent, busy }: Welcome
             {recent.map((item) => (
               <Box
                 key={item.id}
-                component="button"
-                className="recent-row"
-                onClick={() => onRecent(item.id)}
-                disabled={busy}
                 sx={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 1.75,
-                  width: "100%",
-                  p: 1.25,
                   borderRadius: "10px",
-                  border: "none",
-                  bgcolor: "transparent",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                  "&:hover:not(:disabled)": {
+                  transition: "background-color 0.15s ease",
+                  "&:hover": {
                     bgcolor: "action.hover",
                   },
                 }}
               >
                 <Box
+                  component="button"
+                  className="recent-row"
+                  onClick={() => onRecent(item.id)}
+                  disabled={busy}
                   sx={{
-                    display: "grid",
-                    placeItems: "center",
-                    width: 38,
-                    height: 38,
-                    borderRadius: "8px",
-                    bgcolor: "background.default",
-                    color: "text.secondary",
-                    border: "1px solid",
-                    borderColor: "divider",
-                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.75,
+                    flex: 1,
+                    minWidth: 0,
+                    p: 1.25,
+                    border: "none",
+                    bgcolor: "transparent",
+                    textAlign: "left",
+                    cursor: "pointer",
                   }}
                 >
-                  <Icon name="file" size={18} />
+                  <Box
+                    sx={{
+                      display: "grid",
+                      placeItems: "center",
+                      width: 38,
+                      height: 38,
+                      borderRadius: "8px",
+                      bgcolor: "background.default",
+                      color: "text.secondary",
+                      border: "1px solid",
+                      borderColor: "divider",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon name="file" size={18} />
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: "text.primary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {item.name}
+                    </Typography>
+                    <Typography sx={{ fontSize: 11, color: "text.secondary", mt: 0.3 }}>
+                      {formatRelativeDate(item.updatedAt)}
+                    </Typography>
+                  </Box>
                 </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: "text.primary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {item.name}
-                  </Typography>
-                  <Typography sx={{ fontSize: 11, color: "text.secondary", mt: 0.3 }}>
-                    {formatRelativeDate(item.updatedAt)}
-                  </Typography>
-                </Box>
-                <Box sx={{ color: "text.disabled", display: "grid", placeItems: "center" }}>
-                  <Icon name="arrow" size={16} />
-                </Box>
+                {onRemoveRecent && (
+                  <IconButton
+                    aria-label={`Remove ${item.name} from recent`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemoveRecent(item.id);
+                    }}
+                    disabled={busy}
+                    size="small"
+                    sx={{
+                      mr: 1,
+                      color: "text.secondary",
+                      opacity: 0.6,
+                      "&:hover": { opacity: 1, color: "error.main", bgcolor: "action.selected" },
+                    }}
+                  >
+                    <Icon name="close" size={15} />
+                  </IconButton>
+                )}
               </Box>
             ))}
           </Box>

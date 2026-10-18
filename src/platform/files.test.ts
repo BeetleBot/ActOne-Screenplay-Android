@@ -62,4 +62,96 @@ describe("platform files", () => {
     const { requestStoragePermission } = await import("./files");
     await expect(requestStoragePermission()).resolves.toBeUndefined();
   });
+
+  describe("fileExists", () => {
+    it("returns false for empty path", async () => {
+      const { fileExists } = await import("./files");
+      expect(await fileExists("")).toBe(false);
+    });
+
+    it("returns false for non-native regular path", async () => {
+      const { fileExists } = await import("./files");
+      expect(await fileExists("/storage/emulated/0/test.actone")).toBe(false);
+    });
+
+    it("checks native check_file_exists when in native environment", async () => {
+      const invokeMock = vi.fn().mockResolvedValue(true);
+      vi.doMock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+
+      // Simulate native environment
+      (window as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__ = {};
+
+      const { fileExists } = await import("./files");
+      const exists = await fileExists("/storage/emulated/0/Documents/Script.actone");
+
+      expect(exists).toBe(true);
+      expect(invokeMock).toHaveBeenCalledWith("check_file_exists", {
+        path: "/storage/emulated/0/Documents/Script.actone",
+      });
+
+      delete (window as unknown as { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__;
+      vi.doUnmock("@tauri-apps/api/core");
+    });
+
+    it("falls back to plugin-fs exists if check_file_exists command is unavailable", async () => {
+      const invokeMock = vi.fn().mockRejectedValue(new Error("Command not found"));
+      const existsMock = vi.fn().mockResolvedValue(true);
+      vi.doMock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+      vi.doMock("@tauri-apps/plugin-fs", () => ({ exists: existsMock }));
+
+      (window as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__ = {};
+
+      const { fileExists } = await import("./files");
+      const exists = await fileExists("/storage/emulated/0/fallback.actone");
+
+      expect(exists).toBe(true);
+      expect(existsMock).toHaveBeenCalledWith("/storage/emulated/0/fallback.actone");
+
+      delete (window as unknown as { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__;
+      vi.doUnmock("@tauri-apps/api/core");
+      vi.doUnmock("@tauri-apps/plugin-fs");
+    });
+
+    it("returns false gracefully when both native checks throw", async () => {
+      const invokeMock = vi.fn().mockRejectedValue(new Error("Denied"));
+      const existsMock = vi.fn().mockRejectedValue(new Error("Denied"));
+      vi.doMock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+      vi.doMock("@tauri-apps/plugin-fs", () => ({ exists: existsMock }));
+
+      (window as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__ = {};
+
+      const { fileExists } = await import("./files");
+      const exists = await fileExists("/storage/emulated/0/denied.actone");
+
+      expect(exists).toBe(false);
+
+      delete (window as unknown as { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__;
+      vi.doUnmock("@tauri-apps/api/core");
+      vi.doUnmock("@tauri-apps/plugin-fs");
+    });
+  });
+
+  describe("readFileFromPath", () => {
+    it("returns null for empty path", async () => {
+      const { readFileFromPath } = await import("./files");
+      expect(await readFileFromPath("")).toBeNull();
+    });
+
+    it("reads via plugin-fs in native environment", async () => {
+      const sampleBytes = new Uint8Array([1, 2, 3]);
+      const readFileMock = vi.fn().mockResolvedValue(sampleBytes);
+      vi.doMock("@tauri-apps/plugin-fs", () => ({ readFile: readFileMock }));
+
+      (window as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__ = {};
+
+      const { readFileFromPath } = await import("./files");
+      const result = await readFileFromPath("/storage/emulated/0/script.actone");
+
+      expect(result).toEqual(sampleBytes);
+      expect(readFileMock).toHaveBeenCalledWith("/storage/emulated/0/script.actone");
+
+      delete (window as unknown as { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__;
+      vi.doUnmock("@tauri-apps/plugin-fs");
+    });
+  });
 });

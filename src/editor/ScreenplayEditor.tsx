@@ -46,6 +46,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
     let centerFrame = 0;
     let destroyed = false;
+    let lastLineNumber = -1;
 
     const view = new EditorView({
       parent: hostRef.current,
@@ -88,30 +89,49 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged || update.selectionSet) {
+              const head = update.state.selection.main.head;
+              const currentLineNumber = update.state.doc.lineAt(head).number;
+              const isNewLine = lastLineNumber !== -1 && currentLineNumber > lastLineNumber;
+
               if (update.docChanged) {
                 propsRef.current.onChange(
                   update.state.doc.toString(),
-                  update.state.selection.main.head
+                  head
                 );
               } else {
-                propsRef.current.onCursorChange(
-                  update.state.selection.main.head
-                );
+                propsRef.current.onCursorChange(head);
               }
 
-              if (propsRef.current.typewriter && !update.view.composing) {
-                cancelAnimationFrame(centerFrame);
-                centerFrame = requestAnimationFrame(() => {
-                  if (!destroyed) {
-                    update.view.dispatch({
-                      effects: EditorView.scrollIntoView(
-                        update.view.state.selection.main.head,
-                        { y: "center" }
-                      ),
-                    });
-                  }
-                });
+              if (!update.view.composing) {
+                if (propsRef.current.typewriter) {
+                  cancelAnimationFrame(centerFrame);
+                  centerFrame = requestAnimationFrame(() => {
+                    if (!destroyed) {
+                      update.view.dispatch({
+                        effects: EditorView.scrollIntoView(
+                          update.view.state.selection.main.head,
+                          { y: "center" }
+                        ),
+                      });
+                    }
+                  });
+                } else if (update.docChanged && isNewLine) {
+                  // Normal mode: smoothly move page up when moving to next line
+                  cancelAnimationFrame(centerFrame);
+                  centerFrame = requestAnimationFrame(() => {
+                    if (!destroyed) {
+                      update.view.dispatch({
+                        effects: EditorView.scrollIntoView(
+                          update.view.state.selection.main.head,
+                          { y: "nearest", yMargin: 120 }
+                        ),
+                      });
+                    }
+                  });
+                }
               }
+
+              lastLineNumber = currentLineNumber;
             }
           }),
         ],

@@ -45,6 +45,36 @@ class MainActivity : TauriActivity() {
     }
 
     @JvmStatic
+    fun checkFileExists(context: Context, pathOrUri: String): Boolean {
+      return try {
+        if (pathOrUri.startsWith("content://", ignoreCase = true)) {
+          val uri = Uri.parse(pathOrUri)
+          var found = false
+          context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+              found = true
+            }
+          }
+          if (found) return true
+
+          context.contentResolver.openInputStream(uri)?.use {
+            return true
+          } ?: false
+        } else {
+          val path = if (pathOrUri.startsWith("file://", ignoreCase = true)) {
+            Uri.parse(pathOrUri).path ?: ""
+          } else {
+            pathOrUri
+          }
+          val file = File(path)
+          file.exists() && file.isFile
+        }
+      } catch (_: Throwable) {
+        false
+      }
+    }
+
+    @JvmStatic
     fun resolveRealPath(context: Context, uriString: String): String? {
       try {
         if (!uriString.startsWith("content://", ignoreCase = true)) {

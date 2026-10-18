@@ -3,6 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
 import { ScreenplayEditor } from "./editor/ScreenplayEditor";
 import {
+  addScriptToProject,
   extractFountainTitle,
   newProject,
   openProject,
@@ -15,6 +16,7 @@ import {
   loadDraft,
   recordRecentProject,
   recentDrafts,
+  removeRecentProject,
   type RecentProject,
 } from "./document/storage";
 import {
@@ -32,7 +34,7 @@ import { EditorHeader } from "./components/EditorHeader";
 import { FloatingCommandButton } from "./components/FloatingCommandButton";
 import { NewProjectDialog } from "./components/NewProjectDialog";
 import { RenameProjectDialog } from "./components/RenameProjectDialog";
-import { ScriptSelectorSheet } from "./components/ScriptSelectorSheet";
+import { DocumentDropdownMenu } from "./components/DocumentDropdownMenu";
 import { ToastNotification } from "./components/ToastNotification";
 
 type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | null;
@@ -52,8 +54,12 @@ export function projectNameFromPath(path: string, fallback = "Untitled"): string
     const last = decoded.split(/[\\/]/).pop() || "";
     const clean = last.replace(/\.(actone|fountain|zip)$/i, "").trim();
 
-    // Android ContentProvider URIs often end in an internal numeric ID (e.g. /document/12 or /1000000034)
-    if (!clean || /^(msf:)?\d+$/.test(clean)) {
+    const isContentUri = path.startsWith("content://");
+    if (isContentUri && (/^(msf:)?\d+$/.test(clean) || !clean)) {
+      return fallback;
+    }
+
+    if (!clean) {
       return fallback;
     }
 
@@ -61,6 +67,35 @@ export function projectNameFromPath(path: string, fallback = "Untitled"): string
   } catch {
     return fallback;
   }
+}
+
+export function getDocumentPillTitle(project: Project | null): string {
+  if (!project) return "Untitled.actone";
+
+  let actoneName = project.name?.trim();
+  if (!actoneName || actoneName === "Untitled" || actoneName.startsWith("msf:")) {
+    actoneName = "Untitled.actone";
+  } else {
+    if (!actoneName.endsWith(".actone")) {
+      actoneName = `${actoneName}.actone`;
+    }
+  }
+
+  const activeScript = project.bundle.scripts[project.activeScript];
+  let docFileName = "";
+  if (activeScript) {
+    const rawFile = activeScript.fileName?.split("/").pop() || activeScript.name;
+    const ext = activeScript.type === "markdown" ? ".md" : ".fountain";
+    if (rawFile.includes(".")) {
+      docFileName = rawFile;
+    } else {
+      docFileName = `${rawFile}${ext}`;
+    }
+  } else {
+    docFileName = "Screenplay.fountain";
+  }
+
+  return `${actoneName} -> ${docFileName}`;
 }
 
 export function shouldTriggerAutosave(timeSinceSave: number, timeSinceEdit: number): boolean {
@@ -75,6 +110,7 @@ export function App() {
   const [welcome, setWelcome] = useState(true);
   const [recent, setRecent] = useState<RecentProject[]>([]);
   const [panel, setPanel] = useState<ActivePanel>(null);
+  const [dropdownAnchor, setDropdownAnchor] = useState<HTMLElement | null>(null);
   const [renameDefaultName, setRenameDefaultName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -185,18 +221,20 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const viewport = window.visualViewport;
-    const resize = () => {
+    const updateAppHeight = () => {
+      const height = window.visualViewport?.height ?? window.innerHeight;
       document.documentElement.style.setProperty(
         "--app-height",
-        `${viewport?.height ?? window.innerHeight}px`
+        `${height}px`
       );
     };
 
-    resize();
-    viewport?.addEventListener("resize", resize);
+    updateAppHeight();
+    window.visualViewport?.addEventListener("resize", updateAppHeight);
+    window.addEventListener("resize", updateAppHeight);
     return () => {
-      viewport?.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", updateAppHeight);
+      window.removeEventListener("resize", updateAppHeight);
     };
   }, []);
 
@@ -491,9 +529,7 @@ export function App() {
     },
   ];
 
-  const displayName = project
-    ? (/^\d+$/.test(project.name) ? "Untitled" : project.name)
-    : "";
+  const displayName = getDocumentPillTitle(project);
 
   return (
     <>
@@ -524,16 +560,20 @@ export function App() {
                 }
               });
             }}
+            onRemoveRecent={(id) => {
+              removeRecentProject(id);
+              void recentDrafts().then(setRecent);
+            }}
             busy={busy}
           />
         ) : (
           <main className="writer">
             <EditorHeader
               displayName={displayName}
-              status={status}
+              isSaving={status === "Saving…"}
               typewriter={typewriter}
               visible={headerVisible}
-              onRename={promptRename}
+              onClick={(e) => setDropdownAnchor(e.currentTarget)}
             />
 
             <ScreenplayEditor
@@ -602,10 +642,11 @@ export function App() {
         }}
       />
 
-      <ScriptSelectorSheet
-        open={panel === "scripts"}
+      <DocumentDropdownMenu
+        open={Boolean(dropdownAnchor)}
+        anchorEl={dropdownAnchor}
         project={project}
-        onClose={() => setPanel(null)}
+        onClose={() => setDropdownAnchor(null)}
         onSelectScript={(scriptIndex) => {
           if (currentProjectRef.current) {
             commit({
@@ -613,6 +654,15 @@ export function App() {
               activeScript: scriptIndex,
               cursor: 0,
             });
+          }
+          setDropdownAnchor(null);
+        }}
+        onAddScript={(name, type) => {
+          if (currentProjectRef.current) {
+            isDirty.current = true;
+            const updated = addScriptToProject(currentProjectRef.current, name, type);
+            commit(updated);
+            void saveCurrentProject();
           }
         }}
       />
