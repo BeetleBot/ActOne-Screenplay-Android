@@ -1,0 +1,384 @@
+@import "./fonts.css";
+
+:root {
+  color-scheme: light;
+  --bg-app: #f4f4f5;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --text-main: #18181b;
+  --text-muted: rgba(0, 0, 0, 0.54);
+  --border-color: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --selection-bg: rgba(0, 0, 0, 0.12);
+  --highlight-bg: rgba(227, 190, 72, 0.35);
+  --accent-color: #18181b;
+  --hover-bg: rgba(0, 0, 0, 0.04);
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-editor-indic: "Mukta Malar", "Mukta", "Hind Guntur", "Hind Siliguri", "Hind Vadodara", "Baloo Chettan 2", "Baloo Tamma 2", "Baloo Paaji 2", "Baloo Bhaina 2", sans-serif;
+  --font-editor: "Courier Prime Sans", var(--font-editor-indic), sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body,
+#root,
+.app-surface {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Editor Host and Scroller */
+.writer {
+  height: var(--app-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background-color: var(--bg-app);
+}
+
+.editor-host {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.cm-editor {
+  height: 100%;
+  outline: none !important;
+  background: transparent;
+}
+
+.editor-host .cm-editor .cm-scroller {
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-editor);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.editor-host .cm-editor .cm-content {
+  width: 100%;
+  max-width: 816px;
+  margin: 0 auto;
+  padding: max(48px, calc(env(safe-area-inset-top) + 40px)) max(20px, env(safe-area-inset-right)) 45vh max(34px, calc(env(safe-area-inset-left) + 16px));
+  caret-color: var(--text-main);
+  color: var(--text-main);
+}
+
+.editor-host .cm-line {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.cm-placeholder {
+  color: var(--text-muted);
+}
+
+.cm-cursor {
+  border-left-color: var(--text-main);
+  border-left-width: 2px;
+}
+
+.cm-editor .cm-selectionBackground,
+.cm-editor.cm-focused .cm-selectionBackground,
+.cm-content ::selection {
+  background: var(--selection-bg);
+}
+
+/* Fountain Screenplay Layout Rules */
+.cm-fountain-heading,
+.cm-fountain-shot {
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.cm-fountain-character {
+  margin-left: 36%;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.cm-fountain-dialogue {
+  margin-left: 13%;
+  margin-right: 13%;
+}
+
+.cm-fountain-parenthetical {
+  margin-left: 22%;
+  margin-right: 16%;
+}
+
+.cm-fountain-transition {
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.cm-fountain-centered {
+  text-align: center;
+}
+
+.cm-fountain-bold,
+.cm-fountain-section {
+  font-weight: 700;
+}
+
+.cm-fountain-italic,
+.cm-fountain-lyrics {
+  font-style: italic;
+}
+
+.cm-fountain-underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cm-fountain-highlight {
+  background: var(--highlight-bg);
+}
+
+.cm-fountain-syntax,
+.cm-fountain-synopse,
+.cm-fountain-note,
+.cm-fountain-boneyard {
+  color: var(--text-muted);
+}
+
+.cm-fountain-syntax-hidden {
+  font-size: 0;
+}
+
+.editor-host.typewriter .cm-editor .cm-content {
+  padding-top: 42vh;
+  padding-bottom: 50vh;
+}
+
+@media (min-width: 768px) {
+  .editor-host .cm-editor .cm-content {
+    padding-left: 96px;
+    padding-right: 64px;
+    padding-top: 48px;
+  }
+  .cm-fountain-character {
+    margin-left: 34%;
+  }
+  .cm-fountain-dialogue {
+    margin-left: 17%;
+    margin-right: 17%;
+  }
+  .cm-fountain-parenthetical {
+    margin-left: 26%;
+    margin-right: 22%;
+  }
+}
+
+/* Minimal Floating Top Bar */
+.editor-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top)) 16px 6px;
+  pointer-events: none;
+  z-index: 30;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.editor-top-bar.hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+button.document-title-button {
+  pointer-events: auto;
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  padding: 3px 14px;
+  border-radius: 9999px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 75vw;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+button.document-title-button:active {
+  transform: scale(0.97);
+}
+
+.document-title-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  max-width: 100%;
+}
+
+.document-status-text {
+  display: block;
+  font-size: 9.5px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+/* Floating Command Palette Button (Bottom Right) */
+.floating-command-button {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 40;
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.floating-command-button:active {
+  transform: scale(0.92);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  border-radius: 9999px;
+}
+
+/* Floating Islands (Welcome Screen) */
+.welcome {
+  height: var(--app-height, 100dvh);
+  overflow-y: auto;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(32px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: max(68px, calc(env(safe-area-inset-bottom) + 16px));
+  margin: 0 auto;
+  max-width: 520px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12);
+  z-index: 50;
+  cursor: pointer;
+  color: var(--text-main);
+  animation: toastFadeIn 0.2s ease-out;
+}
+
+@keyframes toastFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast span {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.toast .toast-close {
+  flex-shrink: 0;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.toast .toast-close:hover {
+  color: var(--text-main);
+  background: var(--hover-bg);
+}
+
+.busy-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-main);
+}

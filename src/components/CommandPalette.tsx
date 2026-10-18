@@ -1,0 +1,205 @@
+import { useState } from "react";
+import {
+  Box,
+  Dialog,
+  DialogContent,
+  IconButton,
+  InputAdornment,
+  List,
+  ListItemButton,
+  ListItemText,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { Icon } from "./Icons";
+import { ThemeLogo } from "./ThemeLogo";
+
+export interface WriterCommand {
+  id: string;
+  label: string;
+  keywords: string;
+  run: () => void;
+}
+
+export function filteredCommands(commands: WriterCommand[], query: string, showAll: boolean) {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return !terms.length && !showAll
+    ? []
+    : commands.filter((command) =>
+        terms.every((term) => `${command.label} ${command.keywords}`.toLowerCase().includes(term))
+      );
+}
+
+interface CommandPaletteProps {
+  commands: WriterCommand[];
+  onClose: () => void;
+}
+
+export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const options = filteredCommands(commands, query, showAll);
+
+  const execute = (command: WriterCommand) => {
+    onClose();
+    command.run();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev + 1) % Math.max(1, options.length));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev - 1 + options.length) % Math.max(1, options.length));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (options[selectedIndex]) {
+        execute(options[selectedIndex]);
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      maxWidth="xs"
+      fullWidth
+      slotProps={{
+        paper: {
+          elevation: 0,
+          sx: {
+            borderRadius: "16px",
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: "0 20px 48px -8px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)",
+            bgcolor: "background.paper",
+            overflow: "hidden",
+            m: 2,
+            maxHeight: "65vh",
+          },
+        },
+      }}
+    >
+      <Box sx={{ p: 1.5, pb: 1, borderBottom: "1px solid", borderColor: "divider" }}>
+        <TextField
+          autoFocus
+          fullWidth
+          size="small"
+          placeholder="Type a command or search…"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSelectedIndex(0);
+          }}
+          onKeyDown={handleKeyDown}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start" sx={{ color: "text.primary", mr: 1 }}>
+                  <ThemeLogo size={20} />
+                </InputAdornment>
+              ),
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    aria-label="Show all commands"
+                    aria-pressed={showAll}
+                    onClick={() => setShowAll((v) => !v)}
+                    sx={{
+                      bgcolor: showAll ? "action.selected" : "transparent",
+                      borderRadius: "6px",
+                      p: 0.5,
+                      color: "text.secondary",
+                    }}
+                  >
+                    <Icon name="all" size={18} />
+                  </IconButton>
+                </InputAdornment>
+              ),
+              sx: {
+                borderRadius: "10px",
+                bgcolor: "background.default",
+                fontSize: "14.5px",
+                "& fieldset": { border: "none" },
+                px: 1.25,
+                py: 0.25,
+              },
+            },
+          }}
+        />
+      </Box>
+
+      <DialogContent sx={{ p: 1, maxHeight: "50vh", overflowY: "auto" }}>
+        {(query.trim() || showAll) ? (
+          options.length > 0 ? (
+            <List disablePadding>
+              {options.map((command, idx) => {
+                const isSelected = idx === selectedIndex;
+                return (
+                  <ListItemButton
+                    key={command.id}
+                    selected={isSelected}
+                    onClick={() => execute(command)}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    sx={{
+                      borderRadius: "8px",
+                      py: 1.2,
+                      px: 1.5,
+                      my: 0.25,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      transition: "all 0.15s ease",
+                      "&.Mui-selected": {
+                        bgcolor: "action.selected",
+                      },
+                      "&:hover": {
+                        bgcolor: "action.hover",
+                      },
+                    }}
+                  >
+                    <ListItemText
+                      primary={
+                        <Typography sx={{ fontSize: "13.5px", fontWeight: isSelected ? 600 : 500, color: "text.primary" }}>
+                          {command.label}
+                        </Typography>
+                      }
+                    />
+                    <Box sx={{ color: "text.disabled", display: "grid", placeItems: "center" }}>
+                      <Icon name="arrow" size={15} />
+                    </Box>
+                  </ListItemButton>
+                );
+              })}
+            </List>
+          ) : (
+            <Typography
+              sx={{
+                py: 3,
+                textAlign: "center",
+                fontSize: "13px",
+                color: "text.secondary",
+              }}
+            >
+              No matching commands
+            </Typography>
+          )
+        ) : (
+          <Box sx={{ py: 2.5, px: 1.5, textAlign: "center" }}>
+            <Typography sx={{ fontSize: "12px", color: "text.secondary" }}>
+              Start typing to search commands, or tap the list button above to view all.
+            </Typography>
+          </Box>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

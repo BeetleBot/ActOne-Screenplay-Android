@@ -1,0 +1,33 @@
+node_modules/
+dist/
+.vite/
+coverage/
+*.local
+*.log
+.DS_Store
+Thumbs.db
+
+# VS and IDE user files
+.vs/
+.idea/
+
+# Rust and build artifacts
+target/
+src-tauri/target/
+*.rlib
+Release/artifacts/
+
+# Android native build files
+.android-tools/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/.idea/
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/build/
+src-tauri/gen/android/local.properties
+
+# Local agent and test files
+.agents/
+.opencode/
+todo/
+.snapshots/
+**/.snapshots/

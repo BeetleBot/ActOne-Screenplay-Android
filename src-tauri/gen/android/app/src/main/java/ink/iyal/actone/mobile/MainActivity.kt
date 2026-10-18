@@ -1,0 +1,262 @@
+package ink.iyal.actone.mobile
+
+import android.content.ContentUris
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.provider.Settings
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import java.io.File
+
+class MainActivity : TauriActivity() {
+  companion object {
+    @JvmStatic
+    fun getDisplayName(context: Context, uriString: String): String? {
+      return try {
+        val uri = Uri.parse(uriString)
+        if (uri.scheme.equals("content", ignoreCase = true)) {
+          context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+              val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+              if (idx >= 0) {
+                val name = cursor.getString(idx)
+                if (!name.isNullOrBlank()) {
+                  return name
+                }
+              }
+            }
+          }
+        }
+        val file = File(uri.path ?: uriString)
+        if (file.name.isNotBlank()) file.name else uri.lastPathSegment
+      } catch (_: Throwable) {
+        null
+      }
+    }
+
+    @JvmStatic
+    fun resolveRealPath(context: Context, uriString: String): String? {
+      try {
+        if (!uriString.startsWith("content://", ignoreCase = true)) {
+          if (uriString.startsWith("file://", ignoreCase = true)) {
+            return Uri.parse(uriString).path
+          }
+          return uriString
+        }
+
+        val uri = Uri.parse(uriString)
+
+        // 1. Check DocumentContract
+        if (DocumentsContract.isDocumentUri(context, uri)) {
+          val docId = DocumentsContract.getDocumentId(uri)
+          val authority = uri.authority
+
+          // ExternalStorageProvider
+          if ("com.android.externalstorage.documents".equals(authority, ignoreCase = true)) {
+            val split = docId.split(":")
+            val type = split[0]
+            if ("primary".equals(type, ignoreCase = true)) {
+              return "${Environment.getExternalStorageDirectory().absolutePath}/${if (split.size > 1) split[1] else ""}"
+            } else {
+              val extDirs = ContextCompat.getExternalFilesDirs(context, null)
+              for (dir in extDirs) {
+                if (dir != null) {
+                  val abs = dir.absolutePath
+                  val idx = abs.indexOf("/Android/data")
+                  if (idx > 0) {
+                    val root = abs.substring(0, idx)
+                    val cand = "$root/${if (split.size > 1) split[1] else ""}"
+                    if (File(cand).exists()) return cand
+                  }
+                }
+              }
+            }
+          }
+          // DownloadsProvider
+          else if ("com.android.providers.downloads.documents".equals(authority, ignoreCase = true)) {
+            if (docId.startsWith("raw:")) {
+              return docId.substring(4)
+            }
+            val id = if (docId.startsWith("msf:")) docId.substring(4) else docId
+            try {
+              val contentUri = ContentUris.withAppendedId(
+                Uri.parse("content://downloads/public_downloads"),
+                id.toLong()
+              )
+              getDataColumn(context, contentUri, null, null)?.let { return it }
+            } catch (_: Throwable) {}
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+              try {
+                val mediaUri = ContentUris.withAppendedId(
+                  MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                  id.toLong()
+                )
+                getDataColumn(context, mediaUri, null, null)?.let { return it }
+              } catch (_: Throwable) {}
+            }
+
+            // Match by display name in public Download directory
+            val name = getDisplayName(context, uriString)
+            if (!name.isNullOrBlank()) {
+              val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+              val cand = File(downloadDir, name)
+              if (cand.exists()) {
+                return cand.absolutePath
+              }
+            }
+          }
+          // MediaProvider
+          else if ("com.android.providers.media.documents".equals(authority, ignoreCase = true)) {
+            val split = docId.split(":")
+            val type = split[0]
+            val contentUri = when (type) {
+              "image" -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+              "video" -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+              "audio" -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+              else -> MediaStore.Files.getContentUri("external")
+            }
+            val selection = "_id=?"
+            val selectionArgs = arrayOf(if (split.size > 1) split[1] else docId)
+            getDataColumn(context, contentUri, selection, selectionArgs)?.let { return it }
+          }
+        }
+
+        // 2. Direct query for _data column
+        getDataColumn(context, uri, null, null)?.let { return it }
+
+        // 3. Match by display name in standard directories
+        val name = getDisplayName(context, uriString)
+        if (!name.isNullOrBlank()) {
+          val dirs = arrayOf(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            Environment.getExternalStorageDirectory()
+          )
+          for (dir in dirs) {
+            val cand = File(dir, name)
+            if (cand.exists()) return cand.absolutePath
+          }
+        }
+      } catch (_: Throwable) {}
+
+      return null
+    }
+
+    private fun getDataColumn(context: Context, uri: Uri, selection: String?, selectionArgs: Array<String>?): String? {
+      return try {
+        val proj = arrayOf(MediaStore.MediaColumns.DATA)
+        context.contentResolver.query(uri, proj, selection, selectionArgs, null)?.use { cursor ->
+          if (cursor.moveToFirst()) {
+            val idx = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
+            if (idx >= 0) {
+              val data = cursor.getString(idx)
+              if (!data.isNullOrBlank()) return data
+            }
+          }
+        }
+        null
+      } catch (_: Throwable) {
+        null
+      }
+    }
+
+    @JvmStatic
+    fun hasStoragePermission(context: Context): Boolean {
+      return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Environment.isExternalStorageManager()
+      } else {
+        ContextCompat.checkSelfPermission(
+          context,
+          android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED
+      }
+    }
+
+    @JvmStatic
+    fun requestStoragePermission(context: Context) {
+      try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+            data = Uri.parse("package:${context.packageName}")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          context.startActivity(intent)
+        } else {
+          val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:${context.packageName}")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          context.startActivity(intent)
+        }
+      } catch (_: Throwable) {
+        try {
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+          } else {
+            val intent = Intent(Settings.ACTION_SETTINGS).apply {
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+          }
+        } catch (_: Throwable) {}
+      }
+    }
+  }
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge(
+      statusBarStyle = SystemBarStyle.light(
+        android.graphics.Color.TRANSPARENT,
+        android.graphics.Color.TRANSPARENT
+      ),
+      navigationBarStyle = SystemBarStyle.light(
+        android.graphics.Color.TRANSPARENT,
+        android.graphics.Color.TRANSPARENT
+      )
+    )
+    super.onCreate(savedInstanceState)
+    WindowCompat.getInsetsController(window, window.decorView).apply {
+      isAppearanceLightStatusBars = true
+      isAppearanceLightNavigationBars = true
+    }
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus) {
+      WindowCompat.getInsetsController(window, window.decorView).apply {
+        isAppearanceLightStatusBars = true
+        isAppearanceLightNavigationBars = true
+      }
+      findViewById<android.view.ViewGroup>(android.R.id.content)?.let { root ->
+        disableWebViewZoom(root)
+      }
+    }
+  }
+
+  private fun disableWebViewZoom(view: android.view.View) {
+    if (view is android.webkit.WebView) {
+      view.settings.setSupportZoom(false)
+      view.settings.builtInZoomControls = false
+      view.settings.displayZoomControls = false
+    } else if (view is android.view.ViewGroup) {
+      for (i in 0 until view.childCount) {
+        disableWebViewZoom(view.getChildAt(i))
+      }
+    }
+  }
+}

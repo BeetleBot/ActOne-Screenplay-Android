@@ -1,0 +1,50 @@
+{
+  "name": "actone-screenplay-android",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "tauri": "tauri",
+    "build:apk": "powershell -ExecutionPolicy Bypass -File Release/android/build-apk.ps1",
+    "build:apk:universal": "powershell -ExecutionPolicy Bypass -File Release/android/build-apk.ps1 -Target universal"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.10.4",
+    "@codemirror/state": "^6.7.1",
+    "@codemirror/view": "^6.43.8",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.5.0",
+    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-dialog": "^2.8.3",
+    "@tauri-apps/plugin-fs": "^2.7.1",
+    "fflate": "^0.8.3",
+    "pdfmake": "^0.2.23",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@tauri-apps/cli": "^2.12.3",
+    "@types/node": "^22.0.0",
+    "@types/pdfmake": "^0.2.12",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.6.0",
+    "eslint": "^9.39.0",
+    "fake-indexeddb": "^6.2.6",
+    "globals": "^16.0.0",
+    "jsdom": "^26.0.0",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.0.0",
+    "vite": "^7.0.4",
+    "vitest": "^4.1.7"
+  }
+}

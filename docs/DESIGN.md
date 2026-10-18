@@ -1,0 +1,25 @@
+# Mobile Writer Design
+
+Shared reference: `../../ActOne-Screenplay/docs/DESIGN.md`.
+Runtime styles: `src/index.css`, `src/theme/theme.ts`, and `src/fonts.css`.
+
+## Theme & Typography
+
+- **Classic Light by Default**: Matches the desktop ActOne design system with a soft gray canvas (`#f4f4f5`), pure white elevated card surfaces (`#ffffff`), subtle borders (`rgba(0, 0, 0, 0.08)`), and high-contrast dark text (`#18181b`).
+- **Screenplay Writing Font**: Defaults to `Courier Prime Sans` with bundled Indic script fallbacks (`Mukta Malar`, `Hind`, `Baloo`). Standard editor font size is 16px with a 1.45 line-height.
+- **Interface Font**: `Inter` UI font with Material Design token adaptations via MUI (`@mui/material`).
+- **Status Bar & Navigation Bar**: Configured with `isAppearanceLightStatusBars = true` and `android:windowLightStatusBar = true` so the Android status bar icons (time, battery, Wi-Fi, cellular) render crisply in black/dark-gray over the light app canvas.
+
+## Layout & Screenplay Margins
+
+- **Screenplay Geometry**: Action and scene headings fill the page width. Character cues indent at 36%, dialogue insets at 13% margins, parentheticals at 22%/16%, and transitions align right.
+- **Editor Margin**: Left padding is comfortably spaced from the bezel (`max(34px, calc(env(safe-area-inset-left) + 16px))`). Top padding clears the minimal floating header when scrolled to the top.
+- **Responsive Tablet Breakpoint**: At 768px and above, the editor gains progressive desktop margins capped at 816px max-width.
+
+## Interaction & Controls
+
+- **Minimal Floating Header**: The screenplay name and save status float at the top in a translucent frosted-glass capsule (`backdrop-filter: blur(12px)`). It takes minimal vertical space and has zero layout shift.
+  - **Auto-Hide on Typing**: Keystrokes smoothly slide the header up out of view (`transform: translateY(-100%); opacity: 0;`).
+  - **Show on Intentional Finger Scroll**: Scrolling with a finger brings the header smoothly back into view. Programmatic scrolls (e.g. Typewriter mode centering or pressing Enter) do not reveal the header.
+- **Bottom-Right Command Palette FAB**: A floating action button with the vector ActOne logo floats at the bottom-right. It dynamically tracks `visualViewport` height and keyboard insets to float above the software keyboard when typing.
+- **Touch & Zoom Lock**: Pinch-to-zoom is completely disabled across the viewport meta tag, CSS `touch-action: pan-x pan-y`, multi-touch event interceptors, and native Android WebView zoom controls.

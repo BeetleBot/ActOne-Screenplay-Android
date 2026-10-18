@@ -1,0 +1,1 @@
+{"main":{"identifier":"main","description":"Editor and user-selected document access","local":true,"windows":["main"],"permissions":["core:default","dialog:allow-open","dialog:allow-save","fs:allow-read-file","fs:allow-write-file",{"identifier":"fs:scope","allow":["**"]}]}}
