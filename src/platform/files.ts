@@ -68,6 +68,50 @@ export async function requestStoragePermission(): Promise<void> {
   }
 }
 
+export async function fileExists(path: string): Promise<boolean> {
+  if (!path) return false;
+  if (isNative()) {
+    try {
+      const { exists } = await import("@tauri-apps/plugin-fs");
+      return await exists(path);
+    } catch {
+      return false;
+    }
+  }
+
+  if (path.startsWith("browser-handle:")) {
+    return fileHandles.has(path);
+  }
+
+  return false;
+}
+
+export async function readFileFromPath(path: string): Promise<Uint8Array | null> {
+  if (!path) return null;
+  if (isNative()) {
+    try {
+      const { readFile } = await import("@tauri-apps/plugin-fs");
+      return await readFile(path);
+    } catch {
+      return null;
+    }
+  }
+
+  if (path.startsWith("browser-handle:")) {
+    const handle = fileHandles.get(path);
+    if (handle) {
+      try {
+        const file = await handle.getFile();
+        return new Uint8Array(await file.arrayBuffer());
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  return null;
+}
+
 export async function pickSaveLocation(suggestedName: string): Promise<string | null> {
   const defaultName = suggestedName.endsWith(".actone")
     ? suggestedName

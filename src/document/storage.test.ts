@@ -1,19 +1,57 @@
-import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
-import { newProject, updateProjectText } from "./project";
-import { loadDraft, queueDraftSave, recentDrafts } from "./storage";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { newProject, projectBytes } from "./project";
+import { recordRecentProject, recentDrafts, loadDraft } from "./storage";
+import * as files from "../platform/files";
 
-describe("local draft recovery", () => {
-  it("keeps the latest queued revision and cursor across reopening", async () => {
-    const project = newProject("Recovery", "/storage/emulated/0/Documents/Recovery.actone");
-    const earlier = updateProjectText(project, "Old", 1);
-    const latest = updateProjectText(project, "New **draft**", 8);
-    await Promise.all([queueDraftSave(earlier), queueDraftSave(latest)]);
-    const recovered = await loadDraft(project.id);
-    expect(recovered.bundle.scripts[0].content).toBe("New **draft**");
-    expect(recovered.cursor).toBe(8);
-    expect(recovered.filePath).toBe("/storage/emulated/0/Documents/Recovery.actone");
-    expect((await recentDrafts()).some(item => item.id === project.id)).toBe(true);
+describe("recent project storage and live disk verification", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("records recent project bookmarks without duplicating binary bytes", async () => {
+    vi.spyOn(files, "fileExists").mockResolvedValue(true);
+
+    const project = newProject("My Screenplay", "/storage/emulated/0/Documents/Script.actone");
+    recordRecentProject(project);
+
+    const recents = await recentDrafts();
+    expect(recents).toHaveLength(1);
+    expect(recents[0].name).toBe("My Screenplay");
+    expect(recents[0].filePath).toBe("/storage/emulated/0/Documents/Script.actone");
+  });
+
+  it("automatically purges and excludes files that were deleted on disk", async () => {
+    const project1 = newProject("Existing Script", "/storage/emulated/0/Documents/Existing.actone");
+    const project2 = newProject("Deleted Script", "/storage/emulated/0/Documents/Deleted.actone");
+
+    recordRecentProject(project1);
+    recordRecentProject(project2);
+
+    // Mock: Deleted.actone returns false for fileExists
+    vi.spyOn(files, "fileExists").mockImplementation(async (path: string) => {
+      return path.includes("Existing.actone");
+    });
+
+    const recents = await recentDrafts();
+    expect(recents).toHaveLength(1);
+    expect(recents[0].name).toBe("Existing Script");
+    expect(recents.some((r) => r.name === "Deleted Script")).toBe(false);
+  });
+
+  it("loads project directly from disk and purges if file is missing", async () => {
+    const project = newProject("Disk Script", "/storage/emulated/0/Documents/Disk.actone");
+    recordRecentProject(project);
+
+    // Mock readFileFromPath returning valid bytes
+    const bytes = projectBytes(project);
+    vi.spyOn(files, "readFileFromPath").mockResolvedValue(bytes);
+
+    const loaded = await loadDraft(project.filePath!);
+    expect(loaded.name).toBe("Disk Script");
+
+    // When file read returns null (file deleted)
+    vi.spyOn(files, "readFileFromPath").mockResolvedValue(null);
+    await expect(loadDraft(project.filePath!)).rejects.toThrow(/deleted or moved/i);
   });
 });
-

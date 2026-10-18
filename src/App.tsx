@@ -13,7 +13,7 @@ import {
 } from "./document/project";
 import {
   loadDraft,
-  queueDraftSave,
+  recordRecentProject,
   recentDrafts,
   type RecentProject,
 } from "./document/storage";
@@ -104,6 +104,7 @@ export function App() {
           setHasPermission(true);
         }
       });
+      void recentDrafts().then(setRecent);
     };
 
     window.addEventListener("focus", handleCheck);
@@ -213,14 +214,12 @@ export function App() {
       let wroteToFile = false;
       let readOnlyNotice: string | null = null;
 
-      // 1. Always save to local device storage (IndexedDB) first so changes are NEVER lost
-      await queueDraftSave(snapshot);
-
-      // 2. If a file path exists on disk, try writing back to it
+      // Write directly to disk at snapshot.filePath
       if (snapshot.filePath) {
         try {
           await writeToPath(snapshot.filePath, bytes);
           wroteToFile = true;
+          recordRecentProject(snapshot);
         } catch (err: unknown) {
           const errStr = err instanceof Error ? err.message : String(err);
           if (/Permission Denial|permission|read-only|access denied/i.test(errStr)) {
@@ -274,12 +273,8 @@ export function App() {
   }, []);
 
   async function flush() {
-    if (currentProjectRef.current) {
-      if (isDirty.current) {
-        await saveCurrentProject();
-      } else {
-        await queueDraftSave(currentProjectRef.current);
-      }
+    if (currentProjectRef.current && isDirty.current) {
+      await saveCurrentProject();
     }
   }
 
@@ -312,7 +307,7 @@ export function App() {
     const next = newProject(projectTitle, chosenPath);
     const initialBytes = projectBytes(next);
     await writeToPath(chosenPath, initialBytes);
-    await queueDraftSave(next);
+    recordRecentProject(next);
 
     lastSaveTime.current = Date.now();
     lastEditTime.current = 0;
@@ -349,7 +344,7 @@ export function App() {
       next = openProject(file.bytes, cleanName, file.path);
     }
 
-    await queueDraftSave(next);
+    recordRecentProject(next);
     lastSaveTime.current = Date.now();
     lastEditTime.current = 0;
     isDirty.current = false;
@@ -516,13 +511,17 @@ export function App() {
             onRecent={(id) => {
               void perform(async () => {
                 await flush();
-                const draft = await loadDraft(id);
-                lastSaveTime.current = Date.now();
-                lastEditTime.current = 0;
-                isDirty.current = false;
-                setStatus(draft.filePath ? "Saved to file" : "Saved on device");
-                commit(draft);
-                setWelcome(false);
+                try {
+                  const draft = await loadDraft(id);
+                  lastSaveTime.current = Date.now();
+                  lastEditTime.current = 0;
+                  isDirty.current = false;
+                  setStatus(draft.filePath ? "Saved to file" : "Saved on device");
+                  commit(draft);
+                  setWelcome(false);
+                } finally {
+                  setRecent(await recentDrafts());
+                }
               });
             }}
             busy={busy}
