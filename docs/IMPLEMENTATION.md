@@ -4,6 +4,7 @@
 
 - **Frontend**: React 19, TypeScript, Vite, Material UI (MUI v9) with Emotion styling.
 - **Editor**: CodeMirror 6 with customized Fountain syntax extensions, line type classifiers, and touch formatting commands.
+- **Production Syntax**: The desktop Fountain parser and CodeMirror tag decorations handle `[[marker red: Beat]]`, scene heading `[[color blue]]` (or a six-digit hex color), and `[[storyline A, B]]`. The mobile stylesheet defines the desktop Classic Light scene-color palette used by those decorations.
 - **Mobile Runtime**: Tauri v2 with Rust native bridge and Android Gradle integration.
 - **Testing**: Vitest with `@testing-library/react` and jsdom.
 
@@ -25,6 +26,8 @@ Per local architectural guidelines, monolithic files are strictly avoided. Funct
 - `src/document/storage.ts`: IndexedDB draft persistence and sequential write queue.
 
 ## Persistence & File Access
+
+PDF export uses the desktop Rust renderer through a mobile export page. See [PDF_EXPORT.md](PDF_EXPORT.md) for supported options and the browser development bridge.
 
 1. **Dual Persistence Model**:
    - Every change is immediately queued and written to local device IndexedDB storage to prevent data loss.

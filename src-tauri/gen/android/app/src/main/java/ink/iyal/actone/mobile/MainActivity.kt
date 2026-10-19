@@ -263,6 +263,29 @@ class MainActivity : TauriActivity() {
       isAppearanceLightStatusBars = true
       isAppearanceLightNavigationBars = true
     }
+
+    onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        val root = findViewById<android.view.ViewGroup>(android.R.id.content)
+        val webView = findWebView(root)
+        if (webView != null) {
+          webView.evaluateJavascript(
+            "(function() { try { return typeof window.__handleAndroidBack === 'function' ? window.__handleAndroidBack() : false; } catch (e) { return false; } })()"
+          ) { result ->
+            val handled = result?.trim()?.equals("true", ignoreCase = true) == true
+            if (!handled) {
+              isEnabled = false
+              onBackPressedDispatcher.onBackPressed()
+              isEnabled = true
+            }
+          }
+        } else {
+          isEnabled = false
+          onBackPressedDispatcher.onBackPressed()
+          isEnabled = true
+        }
+      }
+    })
   }
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -288,5 +311,16 @@ class MainActivity : TauriActivity() {
         disableWebViewZoom(view.getChildAt(i))
       }
     }
+  }
+
+  private fun findWebView(view: android.view.View?): android.webkit.WebView? {
+    if (view is android.webkit.WebView) return view
+    if (view is android.view.ViewGroup) {
+      for (i in 0 until view.childCount) {
+        val found = findWebView(view.getChildAt(i))
+        if (found != null) return found
+      }
+    }
+    return null
   }
 }

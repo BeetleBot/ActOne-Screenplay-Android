@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "ActOne mobile screenplay writer"
 authors = ["iyal.ink"]
 license = "GPL-3.0-only"
-edition = "2021"
+edition = "2024"
 
 [lib]
 name = "actone_mobile_lib"
@@ -17,6 +17,14 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+krilla = "0.7.0"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "webp"] }
+bitflags = "2"
+cosmic-text = "0.12.1"
+unicode-properties = "0.1"
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"

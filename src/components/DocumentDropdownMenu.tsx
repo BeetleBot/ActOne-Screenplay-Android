@@ -34,37 +34,37 @@ export function DocumentDropdownMenu({
         anchorEl={anchorEl}
         onClose={onClose}
         anchorOrigin={{
-          vertical: "bottom",
+          vertical: "top",
           horizontal: "center",
         }}
         transformOrigin={{
-          vertical: "top",
+          vertical: "bottom",
           horizontal: "center",
         }}
         slotProps={{
           paper: {
             elevation: 0,
             sx: {
-              mt: 1,
+              mb: 1.2,
               borderRadius: "14px",
               border: "1px solid",
               borderColor: "divider",
               bgcolor: "background.paper",
               width: "min(340px, 92vw)",
-              maxHeight: "72vh",
+              maxHeight: "65vh",
               p: 1.75,
               overflowY: "auto",
-              boxShadow: "0 12px 36px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06)",
-              transformOrigin: "top center",
-              animation: "dropdownBouncyEntrance 0.24s cubic-bezier(0.34, 1.56, 0.64, 1)",
-              "@keyframes dropdownBouncyEntrance": {
+              boxShadow: "0 -8px 36px rgba(0, 0, 0, 0.16), 0 -2px 8px rgba(0, 0, 0, 0.06)",
+              transformOrigin: "bottom center",
+              animation: "dropdownBouncyEntranceUp 0.24s cubic-bezier(0.34, 1.56, 0.64, 1)",
+              "@keyframes dropdownBouncyEntranceUp": {
                 "0%": {
                   opacity: 0,
-                  transform: "scale(0.92) translateY(-8px)",
+                  transform: "scale(0.92) translateY(8px)",
                 },
                 "65%": {
                   opacity: 1,
-                  transform: "scale(1.02) translateY(2px)",
+                  transform: "scale(1.02) translateY(-2px)",
                 },
                 "100%": {
                   opacity: 1,

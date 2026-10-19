@@ -23,7 +23,7 @@ interface ScreenplayEditorProps {
   onChange: (text: string, cursor: number) => void;
   onCursorChange: (cursor: number) => void;
   onUserScroll?: () => void;
-  typewriter: boolean;
+  onEditorFocus?: () => void;
   hideMarkup: boolean;
 }
 
@@ -33,7 +33,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     initialText,
     initialCursor,
     viewRef,
-    typewriter,
     hideMarkup,
   } = props;
 
@@ -46,7 +45,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
     let centerFrame = 0;
     let destroyed = false;
-    let lastLineNumber = -1;
 
     const view = new EditorView({
       parent: hostRef.current,
@@ -86,12 +84,40 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
             beforeinput(event, editor) {
               return softwareEnter(editor, event);
             },
+            focus(event, editor) {
+              propsRef.current.onEditorFocus?.();
+              [0, 60, 160, 280].forEach((delay) => {
+                window.setTimeout(() => {
+                  if (!destroyed && editor) {
+                    editor.dispatch({
+                      effects: EditorView.scrollIntoView(
+                        editor.state.selection.main.head,
+                        { y: "center" }
+                      ),
+                    });
+                  }
+                }, delay);
+              });
+            },
+            click(event, editor) {
+              propsRef.current.onEditorFocus?.();
+              [0, 60, 160, 280].forEach((delay) => {
+                window.setTimeout(() => {
+                  if (!destroyed && editor) {
+                    editor.dispatch({
+                      effects: EditorView.scrollIntoView(
+                        editor.state.selection.main.head,
+                        { y: "center" }
+                      ),
+                    });
+                  }
+                }, delay);
+              });
+            },
           }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged || update.selectionSet) {
               const head = update.state.selection.main.head;
-              const currentLineNumber = update.state.doc.lineAt(head).number;
-              const isNewLine = lastLineNumber !== -1 && currentLineNumber > lastLineNumber;
 
               if (update.docChanged) {
                 propsRef.current.onChange(
@@ -103,35 +129,18 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
               }
 
               if (!update.view.composing) {
-                if (propsRef.current.typewriter) {
-                  cancelAnimationFrame(centerFrame);
-                  centerFrame = requestAnimationFrame(() => {
-                    if (!destroyed) {
-                      update.view.dispatch({
-                        effects: EditorView.scrollIntoView(
-                          update.view.state.selection.main.head,
-                          { y: "center" }
-                        ),
-                      });
-                    }
-                  });
-                } else if (update.docChanged && isNewLine) {
-                  // Normal mode: smoothly move page up when moving to next line
-                  cancelAnimationFrame(centerFrame);
-                  centerFrame = requestAnimationFrame(() => {
-                    if (!destroyed) {
-                      update.view.dispatch({
-                        effects: EditorView.scrollIntoView(
-                          update.view.state.selection.main.head,
-                          { y: "nearest", yMargin: 120 }
-                        ),
-                      });
-                    }
-                  });
-                }
+                cancelAnimationFrame(centerFrame);
+                centerFrame = requestAnimationFrame(() => {
+                  if (!destroyed) {
+                    update.view.dispatch({
+                      effects: EditorView.scrollIntoView(
+                        update.view.state.selection.main.head,
+                        { y: "center" }
+                      ),
+                    });
+                  }
+                });
               }
-
-              lastLineNumber = currentLineNumber;
             }
           }),
         ],
@@ -192,24 +201,36 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: updateHideSyntaxEffect.of(hideMarkup),
+      effects: [
+        updateHideSyntaxEffect.of(hideMarkup),
+        EditorView.scrollIntoView(
+          viewRef.current.state.selection.main.head,
+          { y: "center" }
+        ),
+      ],
     });
   }, [hideMarkup, viewRef]);
 
   useEffect(() => {
-    if (typewriter && viewRef.current) {
+    const handleViewportResize = () => {
+      if (!viewRef.current) return;
       viewRef.current.dispatch({
         effects: EditorView.scrollIntoView(
           viewRef.current.state.selection.main.head,
           { y: "center" }
         ),
       });
-    }
-  }, [typewriter, viewRef]);
+    };
+
+    window.visualViewport?.addEventListener("resize", handleViewportResize);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", handleViewportResize);
+    };
+  }, [viewRef]);
 
   return (
     <section
-      className={`editor-host${typewriter ? " typewriter" : ""}`}
+      className="editor-host typewriter"
       ref={hostRef}
       aria-label="Screenplay writer"
     />

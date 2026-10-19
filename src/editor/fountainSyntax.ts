@@ -366,6 +366,12 @@ export const computeFountainDecorations = (
       } else if (/^(blue|brown|cyan|green|magenta|none|orange|pink|purple|red|yellow)$/.test(noteContent) ||
                  (noteContent.startsWith("#") && noteContent.length === 7)) {
         parsedColor = noteContent;
+      } else if (noteContent.startsWith("color ")) {
+        const color = noteContent.substring(6).trim();
+        if (/^(blue|brown|cyan|green|magenta|none|orange|pink|purple|red|yellow)$/.test(color) ||
+            /^#[0-9a-f]{6}$/.test(color)) {
+          parsedColor = color;
+        }
       }
 
       if (noteContent.startsWith("marker")) {

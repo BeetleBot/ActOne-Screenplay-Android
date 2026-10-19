@@ -8,6 +8,7 @@ Runtime styles: `src/index.css`, `src/theme/theme.ts`, and `src/fonts.css`.
 - **Classic Light by Default**: Matches the desktop ActOne design system with a soft gray canvas (`#f4f4f5`), pure white elevated card surfaces (`#ffffff`), subtle borders (`rgba(0, 0, 0, 0.08)`), and high-contrast dark text (`#18181b`).
 - **Screenplay Writing Font**: Defaults to `Courier Prime Sans` with bundled Indic script fallbacks (`Mukta Malar`, `Hind`, `Baloo`). Standard editor font size is 16px with a 1.45 line-height.
 - **Interface Font**: `Inter` UI font with Material Design token adaptations via MUI (`@mui/material`).
+- **Fountain Production Tags**: Marker and scene-color tags use the desktop Classic Light `--scene-color-*` palette. `[[marker red: Beat]]` and `[[color blue]]` show their named color in the editor; `[[storyline A, B]]` keeps the desktop note-tag decoration.
 - **Status Bar & Navigation Bar**: Configured with `isAppearanceLightStatusBars = true` and `android:windowLightStatusBar = true` so the Android status bar icons (time, battery, Wi-Fi, cellular) render crisply in black/dark-gray over the light app canvas.
 
 ## Layout & Screenplay Margins

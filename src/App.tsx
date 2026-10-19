@@ -29,15 +29,17 @@ import {
 } from "./platform/files";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import { PermissionGate } from "./components/PermissionGate";
-import { CommandPalette, type WriterCommand } from "./components/CommandPalette";
-import { EditorHeader } from "./components/EditorHeader";
-import { FloatingCommandButton } from "./components/FloatingCommandButton";
+import type { WriterCommand } from "./components/CommandPalette";
+import { EditorTopBar } from "./components/EditorTopBar";
+import { EditorBottomBar } from "./components/EditorBottomBar";
 import { NewProjectDialog } from "./components/NewProjectDialog";
 import { RenameProjectDialog } from "./components/RenameProjectDialog";
 import { DocumentDropdownMenu } from "./components/DocumentDropdownMenu";
 import { ToastNotification } from "./components/ToastNotification";
+import { PdfExportPage } from "./components/pdf/PdfExportPage";
+import { pdfSettingsFromProject, type PdfSettings } from "./pdf/pdfSettings";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -116,7 +118,6 @@ export function App() {
   const [message, setMessage] = useState("");
   const [download, setDownload] = useState<{ url: string; name: string } | null>(null);
   const [status, setStatus] = useState("Saved");
-  const [typewriter, setTypewriter] = useState(false);
   const [hideMarkup, setHideMarkup] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
@@ -221,12 +222,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    let lastHeight = window.visualViewport?.height ?? window.innerHeight;
     const updateAppHeight = () => {
       const height = window.visualViewport?.height ?? window.innerHeight;
       document.documentElement.style.setProperty(
         "--app-height",
         `${height}px`
       );
+      if (height < lastHeight - 80) {
+        setHeaderVisible(false);
+      } else if (height > lastHeight + 80) {
+        setHeaderVisible(true);
+      }
+      lastHeight = height;
     };
 
     updateAppHeight();
@@ -287,6 +295,50 @@ export function App() {
       isSaving.current = false;
     }
   }
+
+  const handleBackToWelcome = useCallback(async () => {
+    try {
+      if (currentProjectRef.current && (isDirty.current || status !== "Saved to file")) {
+        await saveCurrentProject();
+      }
+    } catch (error) {
+      report(error);
+    } finally {
+      setWelcome(true);
+      void recentDrafts().then(setRecent);
+    }
+  }, [saveCurrentProject, report, status]);
+
+  // Android hardware/gesture back and browser history back handling
+  useEffect(() => {
+    const handleBack = () => {
+      if (!welcome) {
+        void handleBackToWelcome();
+        return true;
+      }
+      return false;
+    };
+
+    (window as unknown as { __handleAndroidBack?: () => boolean }).__handleAndroidBack = handleBack;
+
+    const onPopState = () => {
+      if (!welcome) {
+        void handleBackToWelcome();
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      delete (window as unknown as { __handleAndroidBack?: () => boolean }).__handleAndroidBack;
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [welcome, handleBackToWelcome]);
+
+  useEffect(() => {
+    if (!welcome) {
+      window.history.pushState({ page: "editor" }, "");
+    }
+  }, [welcome]);
 
   // Autosave check: Every 500ms, triggers when inactive for 2s after 1 min since save
   useEffect(() => {
@@ -392,13 +444,6 @@ export function App() {
     setWelcome(false);
   }
 
-  async function home() {
-    await flush();
-    const drafts = await recentDrafts();
-    setRecent(drafts);
-    setWelcome(true);
-  }
-
   async function saveFile() {
     const snapshot = currentProjectRef.current;
     if (!snapshot) {
@@ -417,19 +462,34 @@ export function App() {
     }
   }
 
-  async function exportPdf() {
+  function persistPdfSettings(settings: PdfSettings) {
+    const snapshot = currentProjectRef.current;
+    if (!snapshot) return;
+    isDirty.current = true;
+    lastEditTime.current = Date.now();
+    commit({ ...snapshot, updatedAt: Date.now(), bundle: { ...snapshot.bundle, settings: {
+      ...snapshot.bundle.settings,
+      pdfExportSettings: settings,
+      elementFormats: settings.elementFormats,
+      sceneNumberMode: settings.sceneNumberMode,
+      exportSceneColors: settings.exportSceneColors,
+      watermarkSettings: settings.watermarkSettings,
+    } } });
+  }
+
+  async function exportPdf(settings: PdfSettings, fileName: string): Promise<boolean> {
     const snapshot = currentProjectRef.current;
     if (!snapshot) {
-      return;
+      return false;
     }
 
     await flush();
     const { screenplayPdf } = await import("./pdf/exportPdf");
     const script = snapshot.bundle.scripts[snapshot.activeScript];
-    const bytes = await screenplayPdf(script.content, snapshot.name);
+    const bytes = await screenplayPdf(script.content, settings);
 
     const success = await writeDocument(
-      safeFileName(snapshot.name, "pdf"),
+      safeFileName(fileName.replace(/\.pdf$/i, ""), "pdf"),
       bytes,
       "application/pdf"
     );
@@ -437,6 +497,7 @@ export function App() {
     if (success) {
       notify("PDF exported.");
     }
+    return success;
   }
 
   function promptRename() {
@@ -447,12 +508,6 @@ export function App() {
   }
 
   const commands: WriterCommand[] = [
-    {
-      id: "home",
-      label: "Go to Welcome screen",
-      keywords: "home recent documents",
-      run: () => void perform(home),
-    },
     {
       id: "new",
       label: "New project",
@@ -481,7 +536,7 @@ export function App() {
       id: "pdf",
       label: "Export PDF",
       keywords: "print document",
-      run: () => void perform(exportPdf),
+      run: () => setPanel("pdf"),
     },
     {
       id: "rename",
@@ -494,12 +549,6 @@ export function App() {
       label: "Switch screenplay in project",
       keywords: "script episode files",
       run: () => setPanel("scripts"),
-    },
-    {
-      id: "typewriter",
-      label: `${typewriter ? "Disable" : "Enable"} typewriter mode`,
-      keywords: "center cursor focus",
-      run: () => setTypewriter((value) => !value),
     },
     {
       id: "markup",
@@ -568,12 +617,10 @@ export function App() {
           />
         ) : (
           <main className="writer">
-            <EditorHeader
-              displayName={displayName}
-              isSaving={status === "Saving…"}
-              typewriter={typewriter}
+            <EditorTopBar
+              onBack={() => void handleBackToWelcome()}
+              onOpenSettings={() => notify("Quick settings coming soon")}
               visible={headerVisible}
-              onClick={(e) => setDropdownAnchor(e.currentTarget)}
             />
 
             <ScreenplayEditor
@@ -581,7 +628,6 @@ export function App() {
               initialText={project.bundle.scripts[project.activeScript].content}
               initialCursor={project.cursor}
               viewRef={viewRef}
-              typewriter={typewriter}
               hideMarkup={hideMarkup}
               onChange={(text, cursor) => {
                 setHeaderVisible(false);
@@ -603,19 +649,32 @@ export function App() {
               onUserScroll={() => {
                 setHeaderVisible(true);
               }}
+              onEditorFocus={() => {
+                setHeaderVisible(false);
+              }}
             />
 
-            <FloatingCommandButton onClick={() => setPanel("commands")} />
+            <EditorBottomBar
+              displayName={displayName}
+              isSaving={status === "Saving…"}
+              visible={headerVisible}
+              commands={commands}
+              onOpenActivityBar={() => notify("Activity bar coming soon")}
+              onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
+            />
           </main>
         )}
       </div>
 
-      {panel === "commands" && (
-        <CommandPalette
-          commands={commands}
-          onClose={() => setPanel(null)}
-        />
-      )}
+      {panel === "pdf" && project && <PdfExportPage
+        key={`${project.id}:${project.activeScript}`}
+        title={project.bundle.scripts[project.activeScript].name || project.name}
+        source={project.bundle.scripts[project.activeScript].content}
+        initialSettings={pdfSettingsFromProject(project.bundle.settings)}
+        onSettingsChange={persistPdfSettings}
+        onClose={() => setPanel(null)}
+        onExport={exportPdf}
+      />}
 
       <NewProjectDialog
         open={panel === "newProject"}

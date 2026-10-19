@@ -14,7 +14,7 @@ Android screenplay editor using React, TypeScript, MUI, CodeMirror 6, Tauri v2, 
 - **Desktop Compatibility**: Keep shared Fountain behavior and `.actone` files compatible with ActOne-Screenplay. Refer to desktop implementations when needed.
 - **Code Structure & Modularity**: No monolithic files. Create a new file for each module, component, hook, or distinct unit of functionality created here afterwards. Keep files focused, clean, readable, and human-crafted (no dense single-line code cramming or unformatted one-liner blocks).
 - **Documentation**: After feature additions, removals, or changes, update relevant `docs/` and help articles if needed and present.
-- **Test Suites**: After feature additions, removals, or changes, add/update relevant tests. Validate mobile interactions on appropriate browsers or devices and report what was actually tested.
+- **Verification**: Limit agent verification to relevant automated tests, error checks, and builds. The user handles manual feature testing. Do not launch browsers, emulators, or devices, or perform visual checks unless the user explicitly asks. Avoid repeated checks that waste time or tokens.
 
 ## Design System
 

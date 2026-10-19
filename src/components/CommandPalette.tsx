@@ -65,6 +65,8 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
     }
   };
 
+  const isExpanded = Boolean(query.trim() || showAll);
+
   return (
     <Dialog
       open
@@ -75,7 +77,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
         paper: {
           elevation: 0,
           sx: {
-            borderRadius: "16px",
+            borderRadius: isExpanded ? "16px" : "24px",
             border: "1px solid",
             borderColor: "divider",
             boxShadow: "0 20px 48px -8px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)",
@@ -83,11 +85,19 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
             overflow: "hidden",
             m: 2,
             maxHeight: "65vh",
+            transition: "all 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
           },
         },
       }}
     >
-      <Box sx={{ p: 1.5, pb: 1, borderBottom: "1px solid", borderColor: "divider" }}>
+      <Box
+        sx={{
+          p: 1.25,
+          borderBottom: isExpanded ? "1px solid" : "none",
+          borderColor: "divider",
+          transition: "border-color 0.2s ease",
+        }}
+      >
         <TextField
           autoFocus
           fullWidth
@@ -125,21 +135,22 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
                 </InputAdornment>
               ),
               sx: {
-                borderRadius: "10px",
+                borderRadius: isExpanded ? "10px" : "18px",
                 bgcolor: "background.default",
                 fontSize: "14.5px",
                 "& fieldset": { border: "none" },
                 px: 1.25,
                 py: 0.25,
+                transition: "border-radius 0.2s ease",
               },
             },
           }}
         />
       </Box>
 
-      <DialogContent sx={{ p: 1, maxHeight: "50vh", overflowY: "auto" }}>
-        {(query.trim() || showAll) ? (
-          options.length > 0 ? (
+      {isExpanded && (
+        <DialogContent sx={{ p: 1, maxHeight: "50vh", overflowY: "auto" }}>
+          {options.length > 0 ? (
             <List disablePadding>
               {options.map((command, idx) => {
                 const isSelected = idx === selectedIndex;
@@ -191,15 +202,9 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
             >
               No matching commands
             </Typography>
-          )
-        ) : (
-          <Box sx={{ py: 2.5, px: 1.5, textAlign: "center" }}>
-            <Typography sx={{ fontSize: "12px", color: "text.secondary" }}>
-              Start typing to search commands, or tap the list button above to view all.
-            </Typography>
-          </Box>
-        )}
-      </DialogContent>
+          )}
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

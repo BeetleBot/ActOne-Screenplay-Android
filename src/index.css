@@ -16,6 +16,16 @@
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-editor-indic: "Mukta Malar", "Mukta", "Hind Guntur", "Hind Siliguri", "Hind Vadodara", "Baloo Chettan 2", "Baloo Tamma 2", "Baloo Paaji 2", "Baloo Bhaina 2", sans-serif;
   --font-editor: "Courier Prime Sans", var(--font-editor-indic), sans-serif;
+  --scene-color-blue: #2196f3;
+  --scene-color-brown: #795548;
+  --scene-color-cyan: #00bcd4;
+  --scene-color-green: #4caf50;
+  --scene-color-magenta: #e91e63;
+  --scene-color-orange: #ff9800;
+  --scene-color-pink: #e91e63;
+  --scene-color-purple: #9c27b0;
+  --scene-color-red: #f44336;
+  --scene-color-yellow: #ffeb3b;
 }
 
 * {
@@ -80,7 +90,7 @@ body,
   width: 100%;
   max-width: 816px;
   margin: 0 auto;
-  padding: max(48px, calc(env(safe-area-inset-top) + 40px)) max(20px, env(safe-area-inset-right)) 45vh max(34px, calc(env(safe-area-inset-left) + 16px));
+  padding: 42vh max(20px, env(safe-area-inset-right)) 50vh max(34px, calc(env(safe-area-inset-left) + 16px));
   caret-color: var(--text-main);
   color: var(--text-main);
 }
@@ -176,7 +186,8 @@ body,
   .editor-host .cm-editor .cm-content {
     padding-left: 96px;
     padding-right: 64px;
-    padding-top: 48px;
+    padding-top: 42vh;
+    padding-bottom: 50vh;
   }
   .cm-fountain-character {
     margin-left: 34%;
@@ -191,53 +202,390 @@ body,
   }
 }
 
-/* Minimal Floating Top Bar */
-.editor-top-bar {
+/* Floating Top Actions (Back & Quick Settings) */
+.editor-top-actions {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: max(8px, env(safe-area-inset-top)) 16px 6px;
+  justify-content: space-between;
+  padding: max(14px, calc(env(safe-area-inset-top) + 6px)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
   pointer-events: none;
   z-index: 30;
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
-  transform: translateY(0);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(0) scale(1);
   opacity: 1;
 }
 
-.editor-top-bar.hidden {
-  transform: translateY(-100%);
+.editor-top-actions.hidden {
+  transform: translateY(-8px) scale(0.96);
   opacity: 0;
+  pointer-events: none;
 }
 
-button.document-title-button {
+.top-floating-button {
   pointer-events: auto;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-color);
-  padding: 5px 14px;
+  width: 42px;
+  height: 42px;
   border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: var(--text-main);
-  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
   display: flex;
-  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  max-width: 82vw;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease, transform 0.1s ease;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, box-shadow 0.15s ease, opacity 0.24s ease;
 }
 
+.editor-top-actions.hidden .top-floating-button {
+  pointer-events: none;
+}
+
+.top-floating-button:hover {
+  background: rgba(255, 255, 255, 0.98);
+}
+
+.top-floating-button:active {
+  transform: scale(0.92);
+}
+
+/* Floating Bottom Dock (Activity Bar, Document Pill, Command Palette) */
+.editor-bottom-dock {
+  position: absolute;
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  max-width: 540px;
+  margin: 0 auto;
+  height: 48px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px;
+  z-index: 35;
+  transform: translateY(0) scale(1);
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              backdrop-filter 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              -webkit-backdrop-filter 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              bottom 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.editor-bottom-dock.dock-hidden {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+}
+
+.bottom-dock-action-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bottom-dock-action-button:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.bottom-dock-action-button:active {
+  transform: scale(0.92);
+}
+
+.bottom-dock-action-button.command {
+  color: var(--text-main);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+              opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+/* While dock is hidden, hide activity button and document pill, allow pointer events through */
+.editor-bottom-dock.dock-hidden .bottom-dock-action-button:not(.command),
+.editor-bottom-dock.dock-hidden .bottom-dock-doc-pill {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px) scale(0.96);
+}
+
+/* While dock is hidden, keep the command palette button visible but faint */
+.editor-bottom-dock.dock-hidden .bottom-dock-action-button.command {
+  pointer-events: auto;
+  opacity: 0.32;
+  transform: scale(0.96);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.editor-bottom-dock.dock-hidden .bottom-dock-action-button.command:hover,
+.editor-bottom-dock.dock-hidden .bottom-dock-action-button.command:active {
+  opacity: 0.95;
+  background: rgba(255, 255, 255, 0.95);
+  transform: scale(1);
+}
+
+/* Backdrop when command search is active to dismiss on outside click */
+.dock-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 33;
+  background: rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: backdropFadeIn 0.2s ease;
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Hide activity button and doc pill when command search is active */
+.bottom-dock-action-button.dock-item-hidden,
+.bottom-dock-doc-pill.dock-item-hidden {
+  opacity: 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  transform: scale(0.7) !important;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Elongated command search input within bottom dock */
+.bottom-dock-search-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 4px 0 8px;
+  gap: 8px;
+  min-width: 0;
+  animation: searchBarExpand 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes searchBarExpand {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bottom-dock-search-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-main);
+}
+
+.bottom-dock-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-main);
+  padding: 0 4px;
+}
+
+.bottom-dock-search-input::placeholder {
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+.bottom-dock-search-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.dock-search-action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.dock-search-action-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-main);
+}
+
+.dock-search-action-btn:active {
+  transform: scale(0.92);
+}
+
+.dock-search-action-btn.active {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--text-main);
+}
+
+/* Upward-growing results list (opposite of drop-down) */
+.dock-dropup-list {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  max-height: min(340px, 45vh);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.16), 0 -2px 10px rgba(0, 0, 0, 0.04);
+  overflow-y: auto;
+  padding: 8px;
+  z-index: 50;
+  transform-origin: bottom center;
+  animation: dropUpEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dropUpEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dock-dropup-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--text-main);
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.dock-dropup-item.selected,
+.dock-dropup-item:hover {
+  background: rgba(0, 0, 0, 0.06);
+  font-weight: 600;
+}
+
+.dock-dropup-item:active {
+  transform: scale(0.98);
+}
+
+.dock-dropup-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-dropup-item-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.dock-dropup-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Document Pill inside Bottom Dock */
+button.bottom-dock-doc-pill,
+button.document-title-button {
+  flex: 1;
+  min-width: 0;
+  margin: 0 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+button.bottom-dock-doc-pill:hover,
+button.document-title-button:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+button.bottom-dock-doc-pill:active,
 button.document-title-button:active {
   transform: scale(0.97);
 }
 
 /* Dynamic saving state with subtle green glow */
+button.bottom-dock-doc-pill.saving,
 button.document-title-button.saving {
   border-color: rgba(34, 197, 94, 0.65);
   box-shadow: 0 0 16px rgba(34, 197, 94, 0.45), 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -245,6 +593,7 @@ button.document-title-button.saving {
   color: #15803d;
 }
 
+.bottom-dock-doc-text,
 .document-title-text {
   display: inline-block;
   overflow: hidden;
@@ -255,34 +604,6 @@ button.document-title-button.saving {
   color: inherit;
   max-width: 100%;
   letter-spacing: -0.01em;
-}
-
-.document-typewriter-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background: var(--text-muted);
-  flex-shrink: 0;
-}
-
-/* Floating Command Palette Button (Bottom Right) */
-.floating-command-button {
-  position: absolute;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  width: 48px;
-  height: 48px;
-  border-radius: 9999px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-main);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 40;
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
 }
 
 button,
