@@ -22,6 +22,7 @@ import {
 import {
   checkStoragePermission,
   pickProject,
+  pickScreenplayImport,
   pickSaveLocation,
   requestStoragePermission,
   writeDocument,
@@ -38,8 +39,11 @@ import { DocumentDropdownMenu } from "./components/DocumentDropdownMenu";
 import { ToastNotification } from "./components/ToastNotification";
 import { PdfExportPage } from "./components/pdf/PdfExportPage";
 import { pdfSettingsFromProject, type PdfSettings } from "./pdf/pdfSettings";
+import { ScreenplayExportPage } from "./components/ScreenplayExportPage";
+import { importScreenplay } from "./screenplay/importScreenplay";
+import { screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/exportScreenplay";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -444,6 +448,30 @@ export function App() {
     setWelcome(false);
   }
 
+  async function importFile() {
+    await flush();
+    const file = await pickScreenplayImport();
+    if (!file) return;
+
+    const fountain = await importScreenplay(file);
+    const sourceName = file.name.replace(/\.(pdf|fountain|fdx|fadein)$/i, "").trim();
+    const title = sourceName || extractFountainTitle(fountain) || "Screenplay";
+    const path = await pickSaveLocation(safeFileName(title, "actone"));
+    if (!path) return;
+
+    const next = updateProjectText(newProject(title, path), fountain, 0);
+    next.bundle.scripts[0].name = title;
+    next.bundle.scripts[0].fileName = `files/${safeFileName(title, "fountain")}`;
+    await writeToPath(path, projectBytes(next));
+    recordRecentProject(next);
+    lastSaveTime.current = Date.now();
+    lastEditTime.current = 0;
+    isDirty.current = false;
+    setStatus("Saved to file");
+    commit(next);
+    setWelcome(false);
+  }
+
   async function saveFile() {
     const snapshot = currentProjectRef.current;
     if (!snapshot) {
@@ -500,6 +528,20 @@ export function App() {
     return success;
   }
 
+  async function exportScreenplay(settings: ScreenplayExportSettings, fileName: string): Promise<boolean> {
+    await flush();
+    const snapshot = currentProjectRef.current;
+    if (!snapshot) return false;
+    const script = snapshot.bundle.scripts[snapshot.activeScript];
+    const bytes = await screenplayExportBytes(script.content, settings);
+    const name = safeFileName(fileName.replace(/\.(fountain|fdx|fadein)$/i, ""), settings.format);
+    const mime = settings.format === "fdx" ? "application/xml" :
+      settings.format === "fountain" ? "text/plain" : "application/zip";
+    const success = await writeDocument(name, bytes, mime);
+    if (success) notify(`${settings.format === "fdx" ? "FDX" : settings.format === "fadein" ? "Fade In" : "Fountain"} exported.`);
+    return success;
+  }
+
   function promptRename() {
     const currentName = currentProjectRef.current?.name;
     const initial = currentName && !/^\d+$/.test(currentName) ? currentName : "";
@@ -517,8 +559,14 @@ export function App() {
     {
       id: "open",
       label: "Open .actone",
-      keywords: "import fountain file project",
+      keywords: "file project",
       run: () => void perform(open),
+    },
+    {
+      id: "importScreenplay",
+      label: "Import Screenplay",
+      keywords: "pdf fountain fdx fadein final draft",
+      run: () => void perform(importFile),
     },
     {
       id: "save",
@@ -537,6 +585,12 @@ export function App() {
       label: "Export PDF",
       keywords: "print document",
       run: () => setPanel("pdf"),
+    },
+    {
+      id: "screenplayExport",
+      label: "Export Screenplay",
+      keywords: "fountain fdx fadein final draft file",
+      run: () => setPanel("screenplayExport"),
     },
     {
       id: "rename",
@@ -593,6 +647,7 @@ export function App() {
             recent={recent}
             onNew={promptNewProject}
             onOpen={() => void perform(open)}
+            onImport={() => void perform(importFile)}
             onRecent={(id) => {
               void perform(async () => {
                 await flush();
@@ -674,6 +729,13 @@ export function App() {
         onSettingsChange={persistPdfSettings}
         onClose={() => setPanel(null)}
         onExport={exportPdf}
+      />}
+
+      {panel === "screenplayExport" && project && <ScreenplayExportPage
+        key={`${project.id}:${project.activeScript}`}
+        title={project.bundle.scripts[project.activeScript].name || project.name}
+        onClose={() => setPanel(null)}
+        onExport={exportScreenplay}
       />}
 
       <NewProjectDialog

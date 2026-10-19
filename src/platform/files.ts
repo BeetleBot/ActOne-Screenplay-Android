@@ -272,6 +272,41 @@ export async function pickProject(): Promise<PickedFile | null> {
   });
 }
 
+export async function pickScreenplayImport(): Promise<PickedFile | null> {
+  if (isNative()) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const { readFile } = await import("@tauri-apps/plugin-fs");
+    const rawPath = await open({
+      multiple: false,
+      filters: [{ name: "Screenplay", extensions: ["pdf", "fountain", "fdx", "fadein"] }],
+    });
+    if (!rawPath) return null;
+
+    const resolvedPath = (await resolveFilePath(rawPath)) || rawPath;
+    const name = (await getDisplayName(rawPath)) ||
+      (await getDisplayName(resolvedPath)) ||
+      resolvedPath.split(/[\\/]/).pop() || "Screenplay";
+    return { name, bytes: await readFile(resolvedPath), path: resolvedPath };
+  }
+
+  return new Promise((resolve, reject) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".pdf,.fountain,.fdx,.fadein";
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) { resolve(null); return; }
+      try {
+        resolve({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
+      } catch (error) {
+        reject(error);
+      }
+    });
+    input.addEventListener("cancel", () => resolve(null));
+    input.click();
+  });
+}
+
 export async function writeDocument(
   name: string,
   bytes: Uint8Array,

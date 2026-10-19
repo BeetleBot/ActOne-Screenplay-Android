@@ -7,6 +7,7 @@ interface WelcomeScreenProps {
   recent: RecentProject[];
   onNew: () => void;
   onOpen: () => void;
+  onImport: () => void;
   onRecent: (id: string) => void;
   onRemoveRecent?: (id: string) => void;
   busy: boolean;
@@ -26,7 +27,7 @@ function formatRelativeDate(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-export function WelcomeScreen({ recent, onNew, onOpen, onRecent, onRemoveRecent, busy }: WelcomeScreenProps) {
+export function WelcomeScreen({ recent, onNew, onOpen, onImport, onRecent, onRemoveRecent, busy }: WelcomeScreenProps) {
   return (
     <Box
       component="main"
@@ -131,7 +132,7 @@ export function WelcomeScreen({ recent, onNew, onOpen, onRecent, onRemoveRecent,
               Open Project
             </Typography>
             <Typography sx={{ fontSize: 12, color: "text.secondary", mt: 0.3 }}>
-              Open existing .actone or .fountain files.
+              Open an existing .actone project.
             </Typography>
           </Box>
           <Button
@@ -153,6 +154,21 @@ export function WelcomeScreen({ recent, onNew, onOpen, onRecent, onRemoveRecent,
             }}
           >
             Open
+          </Button>
+        </Box>
+        <Divider />
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, py: 2, gap: 2 }}>
+          <Box sx={{ pr: 1, flex: 1 }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Import Screenplay</Typography>
+            <Typography sx={{ fontSize: 12, color: "text.secondary", mt: 0.3 }}>
+              PDF, Fountain, FDX, or Fade In.
+            </Typography>
+          </Box>
+          <Button variant="outlined" onClick={onImport} disabled={busy} aria-label="Import screenplay"
+            endIcon={<Icon name="file" size={16} />}
+            sx={{ borderRadius: "20px", px: 2.25, py: 0.75, fontSize: 12.5, fontWeight: 600,
+              borderColor: "divider", color: "text.primary", flexShrink: 0 }}>
+            Import
           </Button>
         </Box>
       </Paper>

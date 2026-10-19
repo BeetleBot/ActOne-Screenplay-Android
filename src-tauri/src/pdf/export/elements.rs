@@ -101,7 +101,6 @@ pub struct ShapedLine {
     pub underline_ranges: Vec<(f32, f32)>,
     pub strike_ranges: Vec<(f32, f32)>,
     pub highlight_ranges: Vec<(f32, f32)>,
-    pub link_ranges: Vec<(f32, f32, String)>,
 }
 
 pub struct ShapedParagraph {
@@ -290,8 +289,6 @@ pub(crate) fn shape_rich_string(
     let mut strike_spans: Vec<(usize, usize)> = Vec::new();
     // Build highlight span map: (byte_start, byte_end) for each highlighted region
     let mut highlight_spans: Vec<(usize, usize)> = Vec::new();
-    // Build link span map: (byte_start, byte_end, url)
-    let mut link_spans: Vec<(usize, usize, String)> = Vec::new();
     let mut span_offset = 0;
     for element in &content.elements {
         let byte_len = element.text.len();
@@ -307,9 +304,6 @@ pub(crate) fn shape_rich_string(
             }
             if element.is_highlight() {
                 highlight_spans.push((span_offset, span_offset + byte_len));
-            }
-            if let Some(url) = &element.link_url {
-                link_spans.push((span_offset, span_offset + byte_len, url.clone()));
             }
         }
         span_offset += byte_len;
@@ -366,7 +360,6 @@ pub(crate) fn shape_rich_string(
         let mut underline_x_ranges: Vec<(f32, f32)> = Vec::new();
         let mut strike_x_ranges: Vec<(f32, f32)> = Vec::new();
         let mut highlight_x_ranges: Vec<(f32, f32)> = Vec::new();
-        let mut link_x_ranges: Vec<(f32, f32, String)> = Vec::new();
 
         for glyph in run.glyphs.iter() {
             let mut start = glyph.start;
@@ -426,13 +419,6 @@ pub(crate) fn shape_rich_string(
                 .any(|(hl_start, hl_end)| start < *hl_end && end > *hl_start);
             if glyph_is_highlighted {
                 highlight_x_ranges.push((glyph.x, glyph.w));
-            }
-
-            // Check if this glyph falls within any link span
-            for (l_start, l_end, url) in &link_spans {
-                if start < *l_end && end > *l_start {
-                    link_x_ranges.push((glyph.x, glyph.w, url.clone()));
-                }
             }
 
             current_glyphs.push(KrillaGlyphWrapper {
@@ -505,29 +491,12 @@ pub(crate) fn shape_rich_string(
             }
         }
 
-        // Merge overlapping/adjacent link x-ranges
-        link_x_ranges.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-        let mut merged_links: Vec<(f32, f32, String)> = Vec::new();
-        for (x, w, url) in link_x_ranges {
-            if let Some(last) = merged_links.last_mut() {
-                let last_end = last.0 + last.1;
-                if last.2 == url && x <= last_end + 0.5 {
-                    last.1 = (x + w - last.0).max(last.1);
-                } else {
-                    merged_links.push((x, w, url));
-                }
-            } else {
-                merged_links.push((x, w, url));
-            }
-        }
-
         lines.push(ShapedLine {
             runs: runs_in_line,
             width: line_width,
             underline_ranges: merged,
             strike_ranges: merged_strike,
             highlight_ranges: merged_highlight,
-            link_ranges: merged_links,
         });
     }
 
@@ -551,7 +520,6 @@ pub(crate) fn shape_rich_string(
             underline_ranges: vec![],
             strike_ranges: vec![],
             highlight_ranges: vec![],
-            link_ranges: vec![],
         });
     }
 

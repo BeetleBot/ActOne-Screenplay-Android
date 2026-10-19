@@ -185,10 +185,13 @@ pub fn run() {
             request_storage_permission,
             check_file_exists,
             pdf_commands::render_pdf_bytes,
-            pdf_commands::list_pdf_fonts
+            pdf_commands::list_pdf_fonts,
+            screenplay_commands::generate_screenplay_export,
+            screenplay_commands::import_pdf_screenplay,
         ])
         .run(tauri::generate_context!())
         .expect("Unable to launch ActOne Mobile");
 }
 pub mod pdf;
 pub mod pdf_commands;
+pub mod screenplay_commands;

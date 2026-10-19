@@ -10,27 +10,32 @@ describe("WelcomeScreen component", () => {
   it("renders New project and Open buttons, handling clicks", async () => {
     const onNew = vi.fn();
     const onOpen = vi.fn();
+    const onImport = vi.fn();
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
 
     await act(async () => {
-      root.render(<WelcomeScreen recent={[]} onNew={onNew} onOpen={onOpen} onRecent={vi.fn()} busy={false} />);
+      root.render(<WelcomeScreen recent={[]} onNew={onNew} onOpen={onOpen} onImport={onImport} onRecent={vi.fn()} busy={false} />);
     });
 
     const buttons = Array.from(container.querySelectorAll("button"));
     const newBtn = buttons.find(b => b.getAttribute("aria-label")?.includes("New project") || b.textContent?.includes("Create") || b.textContent?.includes("New project"));
     const openBtn = buttons.find(b => b.getAttribute("aria-label")?.includes("Open .actone") || b.textContent?.includes("Open"));
+    const importBtn = buttons.find(b => b.getAttribute("aria-label") === "Import screenplay");
 
     expect(newBtn).toBeDefined();
     expect(openBtn).toBeDefined();
+    expect(importBtn).toBeDefined();
 
     await act(async () => {
       newBtn?.click();
       openBtn?.click();
+      importBtn?.click();
     });
     expect(onNew).toHaveBeenCalledTimes(1);
     expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onImport).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       root.unmount();
@@ -49,7 +54,7 @@ describe("WelcomeScreen component", () => {
     const root = createRoot(container);
 
     await act(async () => {
-      root.render(<WelcomeScreen recent={recent} onNew={vi.fn()} onOpen={vi.fn()} onRecent={onRecent} busy={false} />);
+      root.render(<WelcomeScreen recent={recent} onNew={vi.fn()} onOpen={vi.fn()} onImport={vi.fn()} onRecent={onRecent} busy={false} />);
     });
 
     const rows = Array.from(container.querySelectorAll(".recent-row"));
@@ -74,7 +79,7 @@ describe("WelcomeScreen component", () => {
     const root = createRoot(container);
 
     await act(async () => {
-      root.render(<WelcomeScreen recent={[{ id: "1", name: "Doc", updatedAt: 123 }]} onNew={vi.fn()} onOpen={vi.fn()} onRecent={vi.fn()} busy={true} />);
+      root.render(<WelcomeScreen recent={[{ id: "1", name: "Doc", updatedAt: 123 }]} onNew={vi.fn()} onOpen={vi.fn()} onImport={vi.fn()} onRecent={vi.fn()} busy={true} />);
     });
 
     const buttons = Array.from(container.querySelectorAll("button"));
@@ -103,6 +108,7 @@ describe("WelcomeScreen component", () => {
           recent={recent}
           onNew={vi.fn()}
           onOpen={vi.fn()}
+          onImport={vi.fn()}
           onRecent={vi.fn()}
           onRemoveRecent={onRemoveRecent}
           busy={false}

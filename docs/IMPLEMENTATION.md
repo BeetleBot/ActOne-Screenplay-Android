@@ -1,5 +1,7 @@
 # Implementation & Architecture
 
+Screenplay format import and export are described in [SCREENPLAY_TRANSFER.md](SCREENPLAY_TRANSFER.md).
+
 ## Core Technology Stack
 
 - **Frontend**: React 19, TypeScript, Vite, Material UI (MUI v9) with Emotion styling.
