@@ -9,7 +9,8 @@ pub async fn pick_document(name: String, mime: String) -> Result<Option<String>,
                 .map_err(|error| error.to_string())?;
             let mut env = vm.attach_current_thread().map_err(|error| error.to_string())?;
             let activity = unsafe { JObject::from_raw(context.context().cast()) };
-            let class = env.get_object_class(&activity).map_err(|error| error.to_string())?;
+            let class = crate::get_app_class(&mut env, &activity, "ink/iyal/actone/mobile/MainActivity")
+                .map_err(|error| error.to_string())?;
             let name = env.new_string(name).map_err(|error| error.to_string())?;
             let mime = env.new_string(mime).map_err(|error| error.to_string())?;
             let value = env.call_static_method(

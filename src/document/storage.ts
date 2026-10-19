@@ -1,5 +1,5 @@
 import { openProject, type Project } from "./project";
-import { checkStoragePermission, fileExists, readFileFromPath } from "../platform/files";
+import { readFileFromPath } from "../platform/files";
 
 export interface RecentProject {
   id: string;
@@ -163,27 +163,7 @@ export function removeRecentProject(idOrPath: string): void {
  */
 export async function recentDrafts(): Promise<RecentProject[]> {
   const entries = await getStoredEntries();
-  // An inaccessible file is not evidence of deletion.
-  if (!await checkStoragePermission()) {
-    return entries.sort((a, b) => b.updatedAt - a.updatedAt);
-  }
-  const validEntries: RecentProject[] = [];
-
-  for (const entry of entries) {
-    if (entry.filePath) {
-      const exists = await fileExists(entry.filePath);
-      if (exists !== false) {
-        validEntries.push(entry);
-      }
-    }
-  }
-
-  // If any deleted files were pruned, sync back to storage
-  if (validEntries.length !== entries.length) {
-    saveStoredEntries(validEntries);
-  }
-
-  return validEntries.sort((a, b) => b.updatedAt - a.updatedAt);
+  return entries.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 /**
@@ -203,12 +183,7 @@ export async function loadDraft(idOrPath: string): Promise<Project> {
 
   const bytes = await readFileFromPath(targetPath);
   if (!bytes) {
-    if (!await checkStoragePermission() || await fileExists(targetPath) !== false) {
-      throw new Error("This file is currently inaccessible. Restore storage access and try again.");
-    }
-    // Only purge a confirmed missing file.
-    saveStoredEntries(entries.filter((e) => e.id !== idOrPath && e.filePath !== targetPath));
-    throw new Error("This file was deleted or moved from its location.");
+    throw new Error("Could not open file: access failed or file is unavailable. Your recent entry is preserved.");
   }
 
   const project = openProject(bytes, targetName, targetPath);

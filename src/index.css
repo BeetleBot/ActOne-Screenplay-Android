@@ -618,6 +618,114 @@ select {
   font: inherit;
 }
 
+/* App button resets for custom controls */
+button:not([class*="Mui"]) {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Static WebView resets for MUI SVGs, Radios, Checkboxes, and Form Controls */
+svg.MuiSvgIcon-root,
+.MuiSvgIcon-root {
+  width: 1em !important;
+  height: 1em !important;
+  display: inline-block !important;
+  font-size: 1.5rem !important;
+  fill: currentColor !important;
+  flex-shrink: 0 !important;
+  user-select: none !important;
+  box-sizing: content-box !important;
+}
+
+.MuiRadio-root,
+.MuiCheckbox-root {
+  padding: 9px !important;
+  border-radius: 50% !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.MuiRadio-root svg,
+.MuiCheckbox-root svg {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 20px !important;
+}
+
+.MuiRadio-root.Mui-sizeSmall svg,
+.MuiCheckbox-root.Mui-sizeSmall svg {
+  width: 18px !important;
+  height: 18px !important;
+  font-size: 18px !important;
+}
+
+.MuiSelect-icon,
+.MuiNativeSelect-icon {
+  width: 1em !important;
+  height: 1em !important;
+  font-size: 1.5rem !important;
+  position: absolute !important;
+  right: 7px !important;
+  top: calc(50% - 0.5em) !important;
+  pointer-events: none !important;
+  color: rgba(0, 0, 0, 0.54) !important;
+  flex-shrink: 0 !important;
+}
+
+.MuiSwitch-root {
+  width: 58px !important;
+  height: 38px !important;
+  padding: 12px !important;
+  display: inline-flex !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+
+.MuiSwitch-switchBase {
+  padding: 9px !important;
+}
+
+.MuiSwitch-thumb {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.MuiSwitch-track {
+  border-radius: 7px !important;
+}
+
+.MuiFormControlLabel-root {
+  margin-left: -11px !important;
+  margin-right: 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  box-sizing: border-box !important;
+}
+
+.MuiFormControlLabel-labelPlacementStart {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Dialog & Popover paper layout stability in WebView */
+.MuiDialog-paper {
+  box-sizing: border-box !important;
+}
+
+.MuiPopover-paper {
+  box-sizing: border-box !important;
+}
+
 button,
 .MuiButtonBase-root,
 .document-title-button,
@@ -625,8 +733,7 @@ button,
   transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-button:active:not(:disabled),
-.MuiButtonBase-root:active:not(:disabled),
+button:not([class*="Mui"]):active:not(:disabled),
 .document-title-button:active:not(:disabled),
 .floating-command-button:active {
   transform: scale(0.94);

@@ -1,3 +1,36 @@
+#[cfg(target_os = "android")]
+pub(crate) fn get_app_class<'a>(
+    env: &mut jni::JNIEnv<'a>,
+    context: &jni::objects::JObject<'a>,
+    class_name: &str,
+) -> Result<jni::objects::JClass<'a>, String> {
+    use jni::objects::JValue;
+    // context.getClassLoader()
+    let class_loader = env
+        .call_method(context, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])
+        .map_err(|e| format!("getClassLoader failed: {e}"))?
+        .l()
+        .map_err(|e| format!("getClassLoader return object invalid: {e}"))?;
+
+    let j_name = env
+        .new_string(class_name.replace('/', "."))
+        .map_err(|e| format!("new_string failed: {e}"))?;
+
+    // classLoader.loadClass(name)
+    let loaded = env
+        .call_method(
+            &class_loader,
+            "loadClass",
+            "(Ljava/lang/String;)Ljava/lang/Class;",
+            &[JValue::Object(&j_name)],
+        )
+        .map_err(|e| format!("loadClass failed for {class_name}: {e}"))?
+        .l()
+        .map_err(|e| format!("loadClass return invalid: {e}"))?;
+
+    Ok(jni::objects::JClass::from(loaded))
+}
+
 #[tauri::command]
 fn resolve_display_name(uri: String) -> Option<String> {
     #[cfg(target_os = "android")]
@@ -9,7 +42,7 @@ fn resolve_display_name(uri: String) -> Option<String> {
         let context = unsafe { JObject::from_raw(ctx.context().cast()) };
         let j_uri = env.new_string(&uri).ok()?;
 
-        let class = env.get_object_class(&context).ok()?;
+        let class = get_app_class(&mut env, &context, "ink/iyal/actone/mobile/MainActivity").ok()?;
         let val = env.call_static_method(
             class,
             "getDisplayName",
@@ -43,7 +76,7 @@ fn resolve_file_path(uri: String) -> Option<String> {
         let context = unsafe { JObject::from_raw(ctx.context().cast()) };
         let j_uri = env.new_string(&uri).ok()?;
 
-        let class = env.get_object_class(&context).ok()?;
+        let class = get_app_class(&mut env, &context, "ink/iyal/actone/mobile/MainActivity").ok()?;
         let val = env.call_static_method(
             class,
             "resolveRealPath",
@@ -81,7 +114,7 @@ fn check_storage_permission() -> bool {
         };
         let context = unsafe { JObject::from_raw(ctx.context().cast()) };
 
-        let class = match env.get_object_class(&context) {
+        let class = match get_app_class(&mut env, &context, "ink/iyal/actone/mobile/MainActivity") {
             Ok(c) => c,
             Err(_) => return false,
         };
@@ -118,7 +151,7 @@ fn request_storage_permission() {
         };
         let context = unsafe { JObject::from_raw(ctx.context().cast()) };
 
-        let class = match env.get_object_class(&context) {
+        let class = match get_app_class(&mut env, &context, "ink/iyal/actone/mobile/MainActivity") {
             Ok(c) => c,
             Err(_) => return,
         };
@@ -142,7 +175,7 @@ fn check_file_exists(path: String) -> Result<bool, String> {
             .map_err(|error| error.to_string())?;
         let mut env = vm.attach_current_thread().map_err(|error| error.to_string())?;
         let context = unsafe { JObject::from_raw(ctx.context().cast()) };
-        let class = env.get_object_class(&context).map_err(|error| error.to_string())?;
+        let class = get_app_class(&mut env, &context, "ink/iyal/actone/mobile/MainActivity")?;
         let j_path = env.new_string(&path).map_err(|error| error.to_string())?;
         let result = env.call_static_method(
             class,

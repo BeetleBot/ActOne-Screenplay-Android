@@ -19,7 +19,7 @@ describe("recent project storage and live disk verification", () => {
     vi.spyOn(files, "readFileFromPath").mockResolvedValue(null);
     recordRecentProject(newProject("Draft", "content://documents/draft"));
     expect(await recentDrafts()).toHaveLength(1);
-    await expect(loadDraft("content://documents/draft")).rejects.toThrow("inaccessible");
+    await expect(loadDraft("content://documents/draft")).rejects.toThrow(/access failed|preserved/i);
     expect(await recentDrafts()).toHaveLength(1);
   });
   beforeEach(() => {
@@ -39,25 +39,7 @@ describe("recent project storage and live disk verification", () => {
     expect(recents[0].filePath).toBe("/storage/emulated/0/Documents/Script.actone");
   });
 
-  it("automatically purges and excludes files that were deleted on disk", async () => {
-    const project1 = newProject("Existing Script", "/storage/emulated/0/Documents/Existing.actone");
-    const project2 = newProject("Deleted Script", "/storage/emulated/0/Documents/Deleted.actone");
-
-    recordRecentProject(project1);
-    recordRecentProject(project2);
-
-    // Mock: Deleted.actone returns false for fileExists
-    vi.spyOn(files, "fileExists").mockImplementation(async (path: string) => {
-      return path.includes("Existing.actone");
-    });
-
-    const recents = await recentDrafts();
-    expect(recents).toHaveLength(1);
-    expect(recents[0].name).toBe("Existing Script");
-    expect(recents.some((r) => r.name === "Deleted Script")).toBe(false);
-  });
-
-  it("loads project directly from disk and purges if file is missing", async () => {
+  it("never removes recent entry merely because read failed", async () => {
     const project = newProject("Disk Script", "/storage/emulated/0/Documents/Disk.actone");
     recordRecentProject(project);
 
@@ -68,9 +50,11 @@ describe("recent project storage and live disk verification", () => {
     const loaded = await loadDraft(project.filePath!);
     expect(loaded.name).toBe("Disk Script");
 
-    // When file read returns null (file deleted)
+    // When file read returns null (access failed)
     vi.spyOn(files, "readFileFromPath").mockResolvedValue(null);
-    await expect(loadDraft(project.filePath!)).rejects.toThrow(/deleted or moved/i);
+    await expect(loadDraft(project.filePath!)).rejects.toThrow(/access failed|preserved/i);
+    const recents = await recentDrafts();
+    expect(recents).toHaveLength(1);
   });
 
   it("does not store projects in recents if they lack a filePath", async () => {

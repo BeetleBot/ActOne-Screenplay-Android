@@ -1,6 +1,7 @@
 import { Box, Button, Paper, Typography } from "@mui/material";
 import { Icon } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
+import "./permissionGate.css";
 
 interface PermissionGateProps {
   onRequest: () => void;
@@ -25,8 +26,9 @@ export function PermissionGate({ onRequest, busy }: PermissionGateProps) {
         gap: 2.5,
       }}
     >
-      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", mt: 2, mb: 0.5 }}>
+      <Box className="permission-gate-header" sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", mt: 2, mb: 0.5 }}>
         <Box
+          className="permission-gate-logo"
           sx={{
             width: 76,
             height: 76,
@@ -37,16 +39,17 @@ export function PermissionGate({ onRequest, busy }: PermissionGateProps) {
         >
           <ThemeLogo size={76} />
         </Box>
-        <Typography sx={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: "text.primary" }}>
+        <Typography className="permission-gate-title" sx={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: "text.primary" }}>
           Storage Access Required
         </Typography>
-        <Typography sx={{ fontSize: 13, color: "text.secondary", mt: 0.5 }}>
+        <Typography className="permission-gate-subtitle" sx={{ fontSize: 13, color: "text.secondary", mt: 0.5 }}>
           ActOne saves and reads your screenplays directly on your device.
         </Typography>
       </Box>
 
       <Paper
         elevation={0}
+        className="permission-gate-card"
         sx={{
           borderRadius: "14px",
           border: "1px solid",
@@ -57,10 +60,10 @@ export function PermissionGate({ onRequest, busy }: PermissionGateProps) {
         }}
       >
         <Box sx={{ mb: 2.5 }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 600, color: "text.primary", lineHeight: 1.3 }}>
+          <Typography className="permission-gate-section-title" sx={{ fontSize: 14, fontWeight: 600, color: "text.primary", lineHeight: 1.3 }}>
             Full File Access
           </Typography>
-          <Typography sx={{ fontSize: 12.5, color: "text.secondary", mt: 0.5, lineHeight: 1.5 }}>
+          <Typography className="permission-gate-section-body" sx={{ fontSize: 12.5, color: "text.secondary", mt: 0.5, lineHeight: 1.5 }}>
             To open files from your storage (including Downloads) and automatically save your screenplay changes without losing work, please grant storage permission.
           </Typography>
         </Box>
@@ -68,6 +71,7 @@ export function PermissionGate({ onRequest, busy }: PermissionGateProps) {
         <Button
           variant="contained"
           fullWidth
+          className="permission-gate-button"
           onClick={onRequest}
           disabled={busy}
           endIcon={<Icon name="arrow" size={16} />}
@@ -86,7 +90,7 @@ export function PermissionGate({ onRequest, busy }: PermissionGateProps) {
         </Button>
       </Paper>
 
-      <Box sx={{ mt: "auto", pt: 1, textAlign: "center" }}>
+      <Box className="permission-gate-footer" sx={{ mt: "auto", pt: 1, textAlign: "center" }}>
         <Typography sx={{ fontSize: 11.5, color: "text.secondary", lineHeight: 1.6, maxWidth: 360, mx: "auto" }}>
           Your screenplay drafts remain strictly private on this device. ActOne never uploads your files to external servers.
         </Typography>

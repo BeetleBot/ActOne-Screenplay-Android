@@ -19,12 +19,20 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.File
+import java.lang.ref.WeakReference
 
 class MainActivity : TauriActivity() {
   companion object {
+    @Volatile
+    private var currentActivity: WeakReference<MainActivity>? = null
+
+    @JvmStatic
+    fun getCurrentActivity(): MainActivity? = currentActivity?.get()
+
     @JvmStatic
     fun pickDocument(context: Context, name: String, mime: String): String? {
-      val activity = context as? MainActivity
+      val activity = (context as? MainActivity)
+        ?: currentActivity?.get()
         ?: throw IllegalStateException("Document picker requires the current activity")
       return DocumentPicker.pick(activity, name, mime)
     }
@@ -257,10 +265,11 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    currentActivity = WeakReference(this)
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.light(
-        android.graphics.Color.TRANSPARENT,
-        android.graphics.Color.TRANSPARENT
+        android.graphics.Color.parseColor("#f4f4f5"),
+        android.graphics.Color.parseColor("#f4f4f5")
       ),
       navigationBarStyle = SystemBarStyle.light(
         android.graphics.Color.TRANSPARENT,
@@ -268,6 +277,7 @@ class MainActivity : TauriActivity() {
       )
     )
     super.onCreate(savedInstanceState)
+    window.statusBarColor = android.graphics.Color.parseColor("#f4f4f5")
     // Resize the WebView's actual frame for system bars and the keyboard.
     // CSS and the dock can then use the same bounded viewport.
     val content = findViewById<android.view.View>(android.R.id.content)
@@ -307,6 +317,18 @@ class MainActivity : TauriActivity() {
         }
       }
     })
+  }
+
+  override fun onResume() {
+    super.onResume()
+    currentActivity = WeakReference(this)
+  }
+
+  override fun onDestroy() {
+    if (currentActivity?.get() === this) {
+      currentActivity = null
+    }
+    super.onDestroy()
   }
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {

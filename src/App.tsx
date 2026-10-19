@@ -22,16 +22,13 @@ import {
   type RecentProject,
 } from "./document/storage";
 import {
-  checkStoragePermission,
   pickProject,
   pickScreenplayImport,
   pickSaveLocation,
-  requestStoragePermission,
   writeDocument,
   writeToPath,
 } from "./platform/files";
 import { WelcomeScreen } from "./components/WelcomeScreen";
-import { PermissionGate } from "./components/PermissionGate";
 import type { WriterCommand } from "./components/CommandPalette";
 import { EditorTopBar } from "./components/EditorTopBar";
 import { EditorBottomBar } from "./components/EditorBottomBar";
@@ -126,7 +123,6 @@ export function App() {
   const [status, setStatus] = useState("Saved");
   const [hideMarkup, setHideMarkup] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
-  const [hasPermission, setHasPermission] = useState<boolean | null>(null);
 
   const lastSaveTime = useRef(Date.now());
   const lastEditTime = useRef(0);
@@ -136,16 +132,7 @@ export function App() {
   const messageTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
-    void checkStoragePermission().then((granted) => {
-      setHasPermission(granted);
-    });
-  }, []);
-
-  useEffect(() => {
     const handleCheck = () => {
-      void checkStoragePermission().then((granted) => {
-        setHasPermission(granted);
-      });
       void recentDrafts().then(setRecent);
     };
 
@@ -599,14 +586,7 @@ export function App() {
   return (
     <>
       <div className="app-surface" inert={panel !== null || busy}>
-        {hasPermission === null ? (
-          <div className="busy-overlay" role="status">Checking storage access…</div>
-        ) : hasPermission === false ? (
-          <PermissionGate
-            onRequest={() => void perform(requestStoragePermission)}
-            busy={busy}
-          />
-        ) : welcome || !project ? (
+        {welcome || !project ? (
           <WelcomeScreen
             recent={recent}
             onNew={promptNewProject}
