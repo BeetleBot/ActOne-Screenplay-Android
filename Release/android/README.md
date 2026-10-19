@@ -1,36 +1,13 @@
-# ActOne Screenplay Android Release Scripts
+# ActOne Screenplay Android Build Scripts
 
-Automated scripts to build, export, and place the ARM APK for physical Android phones and tablets into `Release/artifacts/`.
+## Development APK
 
-## Quick Start
+Run `build-dev.bat` to create the existing development/test APK in `Release/artifacts/`.
 
-### Option 1: Double-click Batch Launcher (Windows)
-Double-click [`build.bat`](build.bat) in this directory. It automatically builds the ARM APK and copies it to `Release/artifacts/`.
+## Signed release APK
 
-### Option 2: npm Script (from project root)
-```bash
-npm run build:apk
-```
+Run `build-release.bat` to build an optimized arm64 APK, sign it, and verify the signature. The result is saved in `Release/signed artifacts/`.
 
-### Option 3: PowerShell
-```powershell
-.\Release\android\build-apk.ps1
-```
+The signing key and its password file are kept in the ignored `Release/key/` folder. Pass their folder to the script with `-SigningDirectory`, for example `powershell -ExecutionPolicy Bypass -File .\Release\android\build-release.ps1 -SigningDirectory "D:\ActOne Signing"`. To publish an update users can install over their existing app, keep using the same key and alias (`actone`) for every release. Anyone with both files can sign an app as you, so do not share them publicly.
 
-## Output Artifacts
-
-Exported APK is saved to:
-```
-Release/artifacts/ActOne-Screenplay-Android-0.1.0-arm64-test.apk
-```
-
-## Installing on Device
-
-### Via USB / ADB
-```powershell
-adb install -r "Release/artifacts/ActOne-Screenplay-Android-0.1.0-arm64-test.apk"
-```
-
-### Direct Sideloading
-1. Copy `ActOne-Screenplay-Android-0.1.0-arm64-test.apk` to your phone or tablet (via Google Drive, USB, etc.).
-2. Open the file on your device and tap Install.
+The release script expects Android SDK at `C:\Users\nkr\AppData\Local\Android\Sdk` and Android Studio's Java runtime at `C:\Program Files\Android\Android Studio\jbr`.

@@ -18,6 +18,8 @@ src-tauri/target-*/
 .test-tmp/
 *.rlib
 Release/artifacts/
+Release/signed artifacts/
+Release/key/
 
 # Android native build files
 .android-tools/
