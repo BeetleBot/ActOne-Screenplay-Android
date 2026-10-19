@@ -1,4 +1,14 @@
 # Add project specific ProGuard rules here.
+# Rust calls these methods through JNI; R8 cannot see those references.
+-keep class ink.iyal.actone.mobile.MainActivity {
+    public static *** pickDocument(...);
+    public static *** getDisplayName(...);
+    public static *** resolveRealPath(...);
+    public static *** hasStoragePermission(...);
+    public static *** requestStoragePermission(...);
+    public static *** checkFileExists(...);
+}
+-keep class ink.iyal.actone.mobile.MainActivity$Companion { *; }
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.
 #

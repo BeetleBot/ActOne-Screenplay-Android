@@ -4,6 +4,24 @@ import { recordRecentProject, recentDrafts, loadDraft } from "./storage";
 import * as files from "../platform/files";
 
 describe("recent project storage and live disk verification", () => {
+  it("retains bookmarks while storage permission is denied", async () => {
+    window.localStorage.clear();
+    const permission = vi.spyOn(files, "checkStoragePermission").mockResolvedValue(false);
+    const exists = vi.spyOn(files, "fileExists").mockResolvedValue(false);
+    recordRecentProject(newProject("Draft", "content://documents/draft"));
+    expect(await recentDrafts()).toHaveLength(1);
+    expect(exists).not.toHaveBeenCalled();
+    permission.mockRestore();
+  });
+
+  it("retains inaccessible documents instead of treating them as deleted", async () => {
+    vi.spyOn(files, "fileExists").mockResolvedValue(null);
+    vi.spyOn(files, "readFileFromPath").mockResolvedValue(null);
+    recordRecentProject(newProject("Draft", "content://documents/draft"));
+    expect(await recentDrafts()).toHaveLength(1);
+    await expect(loadDraft("content://documents/draft")).rejects.toThrow("inaccessible");
+    expect(await recentDrafts()).toHaveLength(1);
+  });
   beforeEach(() => {
     window.localStorage.clear();
     vi.restoreAllMocks();

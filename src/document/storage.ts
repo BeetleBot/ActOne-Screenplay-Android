@@ -1,5 +1,5 @@
 import { openProject, type Project } from "./project";
-import { fileExists, readFileFromPath } from "../platform/files";
+import { checkStoragePermission, fileExists, readFileFromPath } from "../platform/files";
 
 export interface RecentProject {
   id: string;
@@ -163,12 +163,16 @@ export function removeRecentProject(idOrPath: string): void {
  */
 export async function recentDrafts(): Promise<RecentProject[]> {
   const entries = await getStoredEntries();
+  // An inaccessible file is not evidence of deletion.
+  if (!await checkStoragePermission()) {
+    return entries.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
   const validEntries: RecentProject[] = [];
 
   for (const entry of entries) {
     if (entry.filePath) {
       const exists = await fileExists(entry.filePath);
-      if (exists) {
+      if (exists !== false) {
         validEntries.push(entry);
       }
     }
@@ -199,7 +203,10 @@ export async function loadDraft(idOrPath: string): Promise<Project> {
 
   const bytes = await readFileFromPath(targetPath);
   if (!bytes) {
-    // Purge dead entry
+    if (!await checkStoragePermission() || await fileExists(targetPath) !== false) {
+      throw new Error("This file is currently inaccessible. Restore storage access and try again.");
+    }
+    // Only purge a confirmed missing file.
     saveStoredEntries(entries.filter((e) => e.id !== idOrPath && e.filePath !== targetPath));
     throw new Error("This file was deleted or moved from its location.");
   }

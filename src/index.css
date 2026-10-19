@@ -67,20 +67,26 @@ body,
 
 .editor-host {
   flex: 1;
+  height: 100%;
   min-height: 0;
   width: 100%;
 }
 
 .cm-editor {
   height: 100%;
+  min-height: 0;
   outline: none !important;
   background: transparent;
 }
 
 .editor-host .cm-editor .cm-scroller {
   overflow: auto;
+  min-height: 0;
+  height: 100%;
+  touch-action: pan-y;
+  overflow-anchor: none;
   overscroll-behavior: contain;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   font-family: var(--font-editor);
   font-size: 16px;
   line-height: 1.45;

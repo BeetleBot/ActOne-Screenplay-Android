@@ -16,10 +16,19 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 
 class MainActivity : TauriActivity() {
   companion object {
+    @JvmStatic
+    fun pickDocument(context: Context, name: String, mime: String): String? {
+      val activity = context as? MainActivity
+        ?: throw IllegalStateException("Document picker requires the current activity")
+      return DocumentPicker.pick(activity, name, mime)
+    }
+
     @JvmStatic
     fun getDisplayName(context: Context, uriString: String): String? {
       return try {
@@ -69,8 +78,8 @@ class MainActivity : TauriActivity() {
           val file = File(path)
           file.exists() && file.isFile
         }
-      } catch (_: Throwable) {
-        false
+      } catch (error: Exception) {
+        throw IllegalStateException("Could not check document access", error)
       }
     }
 
@@ -223,11 +232,11 @@ class MainActivity : TauriActivity() {
           }
           context.startActivity(intent)
         } else {
-          val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.parse("package:${context.packageName}")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          if (context is android.app.Activity) {
+            context.runOnUiThread {
+              context.requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 1001)
+            }
           }
-          context.startActivity(intent)
         }
       } catch (_: Throwable) {
         try {
@@ -259,6 +268,18 @@ class MainActivity : TauriActivity() {
       )
     )
     super.onCreate(savedInstanceState)
+    // Resize the WebView's actual frame for system bars and the keyboard.
+    // CSS and the dock can then use the same bounded viewport.
+    val content = findViewById<android.view.View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+      val occupied = insets.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime() or
+          WindowInsetsCompat.Type.displayCutout()
+      )
+      view.setPadding(occupied.left, occupied.top, occupied.right, occupied.bottom)
+      WindowInsetsCompat.CONSUMED
+    }
+    ViewCompat.requestApplyInsets(content)
     WindowCompat.getInsetsController(window, window.decorView).apply {
       isAppearanceLightStatusBars = true
       isAppearanceLightNavigationBars = true

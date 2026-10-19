@@ -1,3 +1,5 @@
+import { usesAndroidDocuments, pickAndroidDocument } from "./documentPicker";
+
 export const isNative = () =>
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -51,7 +53,7 @@ export async function checkStoragePermission(): Promise<boolean> {
       const { invoke } = await import("@tauri-apps/api/core");
       return await invoke<boolean>("check_storage_permission");
     } catch {
-      return true;
+      return false;
     }
   }
   return true;
@@ -62,13 +64,13 @@ export async function requestStoragePermission(): Promise<void> {
     try {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("request_storage_permission");
-    } catch {
-      // Ignore failure to request
+    } catch (error) {
+      throw new Error(`Could not request storage access: ${String(error)}`);
     }
   }
 }
 
-export async function fileExists(path: string): Promise<boolean> {
+export async function fileExists(path: string): Promise<boolean | null> {
   if (!path) return false;
   if (isNative()) {
     try {
@@ -77,9 +79,10 @@ export async function fileExists(path: string): Promise<boolean> {
     } catch {
       try {
         const { exists } = await import("@tauri-apps/plugin-fs");
-        return await exists(path);
+        // A failed native check followed by false is still ambiguous.
+        return await exists(path) ? true : null;
       } catch {
-        return false;
+        return null;
       }
     }
   }
@@ -122,6 +125,10 @@ export async function pickSaveLocation(suggestedName: string): Promise<string | 
     ? suggestedName
     : `${suggestedName}.actone`;
 
+  if (usesAndroidDocuments()) {
+    return pickAndroidDocument(defaultName, "application/octet-stream");
+  }
+
   if (isNative()) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const rawPath = await save({
@@ -133,7 +140,7 @@ export async function pickSaveLocation(suggestedName: string): Promise<string | 
       return null;
     }
 
-    const resolvedPath = (await resolveFilePath(rawPath)) || rawPath;
+    const resolvedPath = usesAndroidDocuments() ? rawPath : (await resolveFilePath(rawPath)) || rawPath;
     return resolvedPath;
   }
 
@@ -214,7 +221,7 @@ export async function pickProject(): Promise<PickedFile | null> {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const { readFile } = await import("@tauri-apps/plugin-fs");
 
-    const rawPath = await open({
+    const rawPath = usesAndroidDocuments() ? await pickAndroidDocument() : await open({
       multiple: false,
       filters: [
         {
@@ -228,7 +235,7 @@ export async function pickProject(): Promise<PickedFile | null> {
       return null;
     }
 
-    const resolvedPath = (await resolveFilePath(rawPath)) || rawPath;
+    const resolvedPath = usesAndroidDocuments() ? rawPath : (await resolveFilePath(rawPath)) || rawPath;
     const resolvedName =
       (await getDisplayName(rawPath)) || (await getDisplayName(resolvedPath));
     const fallbackName = resolvedPath.split(/[\\/]/).pop() || "Screenplay.actone";
@@ -276,13 +283,13 @@ export async function pickScreenplayImport(): Promise<PickedFile | null> {
   if (isNative()) {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const { readFile } = await import("@tauri-apps/plugin-fs");
-    const rawPath = await open({
+    const rawPath = usesAndroidDocuments() ? await pickAndroidDocument() : await open({
       multiple: false,
       filters: [{ name: "Screenplay", extensions: ["pdf", "fountain", "fdx", "fadein"] }],
     });
     if (!rawPath) return null;
 
-    const resolvedPath = (await resolveFilePath(rawPath)) || rawPath;
+    const resolvedPath = usesAndroidDocuments() ? rawPath : (await resolveFilePath(rawPath)) || rawPath;
     const name = (await getDisplayName(rawPath)) ||
       (await getDisplayName(resolvedPath)) ||
       resolvedPath.split(/[\\/]/).pop() || "Screenplay";
@@ -317,7 +324,7 @@ export async function writeDocument(
     const { writeFile } = await import("@tauri-apps/plugin-fs");
 
     const extension = name.split(".").pop()!;
-    const path = await save({
+    const path = usesAndroidDocuments() ? await pickAndroidDocument(name, mime) : await save({
       defaultPath: name,
       filters: [
         {

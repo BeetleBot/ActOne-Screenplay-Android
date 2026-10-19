@@ -14,6 +14,7 @@ import {
   softwareEnter,
 } from "./fountainCommands";
 import { formatSelection } from "./touchCommands";
+import { TypewriterScroll } from "./typewriterScroll";
 
 interface ScreenplayEditorProps {
   sessionKey: string;
@@ -37,6 +38,8 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
   } = props;
 
   const hostRef = useRef<HTMLDivElement>(null);
+  const scrolling = useRef(new TypewriterScroll());
+  const centerFrameForScroll = useRef(0);
   const propsRef = useRef(props);
   propsRef.current = props;
 
@@ -84,35 +87,19 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
             beforeinput(event, editor) {
               return softwareEnter(editor, event);
             },
-            focus(event, editor) {
+            focus() {
               propsRef.current.onEditorFocus?.();
-              [0, 60, 160, 280].forEach((delay) => {
-                window.setTimeout(() => {
-                  if (!destroyed && editor) {
-                    editor.dispatch({
-                      effects: EditorView.scrollIntoView(
-                        editor.state.selection.main.head,
-                        { y: "center" }
-                      ),
-                    });
-                  }
-                }, delay);
-              });
             },
-            click(event, editor) {
-              propsRef.current.onEditorFocus?.();
-              [0, 60, 160, 280].forEach((delay) => {
-                window.setTimeout(() => {
-                  if (!destroyed && editor) {
-                    editor.dispatch({
-                      effects: EditorView.scrollIntoView(
-                        editor.state.selection.main.head,
-                        { y: "center" }
-                      ),
-                    });
-                  }
-                }, delay);
+            compositionend(_event, editor) {
+              cancelAnimationFrame(centerFrame);
+              centerFrame = requestAnimationFrame(() => {
+                if (!destroyed && scrolling.current.canCenter) {
+                  editor.dispatch({
+                    effects: EditorView.scrollIntoView(editor.state.selection.main.head, { y: "center" }),
+                  });
+                }
               });
+              centerFrameForScroll.current = centerFrame;
             },
           }),
           EditorView.updateListener.of((update) => {
@@ -128,7 +115,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
                 propsRef.current.onCursorChange(head);
               }
 
-              if (!update.view.composing) {
+              if (scrolling.current.shouldCenter(update.docChanged, update.view.composing)) {
                 cancelAnimationFrame(centerFrame);
                 centerFrame = requestAnimationFrame(() => {
                   if (!destroyed) {
@@ -140,6 +127,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
                     });
                   }
                 });
+                centerFrameForScroll.current = centerFrame;
               }
             }
           }),
@@ -168,6 +156,8 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     let touchStartY = 0;
 
     const onTouchStart = (event: TouchEvent) => {
+      scrolling.current.navigate();
+      cancelAnimationFrame(centerFrameForScroll.current);
       if (event.touches.length === 1) {
         touchStartY = event.touches[0].clientY;
       }
@@ -183,6 +173,8 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     };
 
     const onWheel = (event: WheelEvent) => {
+      scrolling.current.navigate();
+      cancelAnimationFrame(centerFrameForScroll.current);
       if (Math.abs(event.deltaY) > 5) {
         propsRef.current.onUserScroll?.();
       }
@@ -201,32 +193,10 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: [
-        updateHideSyntaxEffect.of(hideMarkup),
-        EditorView.scrollIntoView(
-          viewRef.current.state.selection.main.head,
-          { y: "center" }
-        ),
-      ],
+      effects: updateHideSyntaxEffect.of(hideMarkup),
     });
   }, [hideMarkup, viewRef]);
 
-  useEffect(() => {
-    const handleViewportResize = () => {
-      if (!viewRef.current) return;
-      viewRef.current.dispatch({
-        effects: EditorView.scrollIntoView(
-          viewRef.current.state.selection.main.head,
-          { y: "center" }
-        ),
-      });
-    };
-
-    window.visualViewport?.addEventListener("resize", handleViewportResize);
-    return () => {
-      window.visualViewport?.removeEventListener("resize", handleViewportResize);
-    };
-  }, [viewRef]);
 
   return (
     <section

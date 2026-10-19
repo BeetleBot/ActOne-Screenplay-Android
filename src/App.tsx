@@ -1,3 +1,5 @@
+import { trackViewport } from "./platform/viewport";
+import { saveProjectToFile } from "./document/saveProject";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { EditorView } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
@@ -130,6 +132,7 @@ export function App() {
   const lastEditTime = useRef(0);
   const isDirty = useRef(false);
   const isSaving = useRef(false);
+  const pendingSave = useRef<Promise<boolean> | null>(null);
   const messageTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -141,9 +144,7 @@ export function App() {
   useEffect(() => {
     const handleCheck = () => {
       void checkStoragePermission().then((granted) => {
-        if (granted) {
-          setHasPermission(true);
-        }
+        setHasPermission(granted);
       });
       void recentDrafts().then(setRecent);
     };
@@ -181,7 +182,7 @@ export function App() {
 
     const raw = error instanceof Error ? error.message : String(error);
     if (/Permission Denial|MANAGE_DOCUMENTS|grantUriPermission/i.test(raw)) {
-      return "Cannot overwrite original file (read-only folder). Your changes are safely saved on this device.";
+      return "Storage access was denied. Your changes are unsaved. Grant access or save a .actone copy before leaving.";
     }
 
     return raw;
@@ -196,7 +197,7 @@ export function App() {
     setProject(next);
   }
 
-  async function perform(action: () => Promise<void>) {
+  async function perform(action: () => Promise<unknown>) {
     setBusy(true);
     try {
       await action();
@@ -225,93 +226,51 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    let lastHeight = window.visualViewport?.height ?? window.innerHeight;
-    const updateAppHeight = () => {
-      const height = window.visualViewport?.height ?? window.innerHeight;
-      document.documentElement.style.setProperty(
-        "--app-height",
-        `${height}px`
-      );
-      if (height < lastHeight - 80) {
-        setHeaderVisible(false);
-      } else if (height > lastHeight + 80) {
-        setHeaderVisible(true);
-      }
-      lastHeight = height;
-    };
+  useEffect(() => trackViewport((keyboardVisible) => {
+    setHeaderVisible(!keyboardVisible);
+  }), []);
 
-    updateAppHeight();
-    window.visualViewport?.addEventListener("resize", updateAppHeight);
-    window.addEventListener("resize", updateAppHeight);
-    return () => {
-      window.visualViewport?.removeEventListener("resize", updateAppHeight);
-      window.removeEventListener("resize", updateAppHeight);
-    };
-  }, []);
-
-  async function saveCurrentProject() {
+  async function saveCurrentProject(): Promise<boolean> {
+    if (pendingSave.current) return pendingSave.current;
     const snapshot = currentProjectRef.current;
-    if (!snapshot || isSaving.current) {
-      return;
-    }
+    if (!snapshot) return true;
 
     isSaving.current = true;
     setStatus("Saving…");
-
-    try {
-      const bytes = projectBytes(snapshot);
-      let wroteToFile = false;
-      let readOnlyNotice: string | null = null;
-
-      // Write directly to disk at snapshot.filePath
-      if (snapshot.filePath) {
-        try {
-          await writeToPath(snapshot.filePath, bytes);
-          wroteToFile = true;
-          recordRecentProject(snapshot);
-        } catch (err: unknown) {
-          const errStr = err instanceof Error ? err.message : String(err);
-          if (/Permission Denial|permission|read-only|access denied/i.test(errStr)) {
-            // Detach read-only filePath so background autosaves don't repeatedly fail
-            snapshot.filePath = undefined;
-            if (currentProjectRef.current) {
-              currentProjectRef.current.filePath = undefined;
-            }
-            readOnlyNotice = "Original file is in a read-only folder (like Downloads). Your changes are safely saved on this device. Use 'Save .actone copy' to export.";
-          } else {
-            throw err;
-          }
-        }
+    const saving = (async () => {
+      try {
+        await saveProjectToFile(snapshot);
+        lastSaveTime.current = Date.now();
+        // An edit made during the write belongs to the next save.
+        const latest = currentProjectRef.current;
+        const unchanged = latest?.id === snapshot.id && latest.bundle === snapshot.bundle;
+        if (unchanged) isDirty.current = false;
+        setStatus(unchanged ? "Saved to file" : "Unsaved changes");
+        return true;
+      } catch (error) {
+        isDirty.current = true;
+        setStatus("Save failed — changes unsaved");
+        report(error);
+        return false;
+      } finally {
+        isSaving.current = false;
+        pendingSave.current = null;
       }
-
-      lastSaveTime.current = Date.now();
-      isDirty.current = false;
-      setStatus(wroteToFile ? "Saved to file" : "Saved on device");
-
-      if (readOnlyNotice) {
-        notify(readOnlyNotice);
-      }
-    } catch (error) {
-      setStatus("Save failed");
-      report(error);
-    } finally {
-      isSaving.current = false;
-    }
+    })();
+    pendingSave.current = saving;
+    return saving;
   }
 
   const handleBackToWelcome = useCallback(async () => {
-    try {
-      if (currentProjectRef.current && (isDirty.current || status !== "Saved to file")) {
-        await saveCurrentProject();
+    if (currentProjectRef.current) {
+      if (isDirty.current || pendingSave.current) {
+        await pendingSave.current;
+        if (isDirty.current && !await saveCurrentProject()) return;
       }
-    } catch (error) {
-      report(error);
-    } finally {
-      setWelcome(true);
-      void recentDrafts().then(setRecent);
     }
-  }, [saveCurrentProject, report, status]);
+    setWelcome(true);
+    void recentDrafts().then(setRecent).catch(report);
+  }, [saveCurrentProject, report]);
 
   // Android hardware/gesture back and browser history back handling
   useEffect(() => {
@@ -367,14 +326,17 @@ export function App() {
   }, []);
 
   async function flush() {
-    if (currentProjectRef.current && isDirty.current) {
-      await saveCurrentProject();
+    await pendingSave.current;
+    while (currentProjectRef.current && isDirty.current) {
+      if (!await saveCurrentProject()) {
+        throw new Error("Your changes could not be saved. Keep this screenplay open or save a .actone copy.");
+      }
     }
   }
 
   useEffect(() => {
     const handleHide = () => {
-      void flush();
+      void flush().catch(report);
     };
 
     document.addEventListener("visibilitychange", handleHide);
@@ -433,7 +395,10 @@ export function App() {
       const effectiveName = (cleanName && cleanName !== "Untitled" && !/^\d+$/.test(cleanName))
         ? cleanName
         : (fountainTitle || "Untitled");
-      next = updateProjectText(newProject(effectiveName, file.path), fountainContent, 0);
+      const path = await pickSaveLocation(safeFileName(effectiveName, "actone"));
+      if (!path) return;
+      next = updateProjectText(newProject(effectiveName, path), fountainContent, 0);
+      await saveProjectToFile(next);
     } else {
       next = openProject(file.bytes, cleanName, file.path);
     }
@@ -474,20 +439,17 @@ export function App() {
 
   async function saveFile() {
     const snapshot = currentProjectRef.current;
-    if (!snapshot) {
-      return;
-    }
-
-    await flush();
-    const success = await writeDocument(
-      safeFileName(snapshot.name, "actone"),
-      projectBytes(snapshot),
-      "application/octet-stream"
-    );
-
-    if (success) {
-      notify(".actone copy saved.");
-    }
+    if (!snapshot) return;
+    await pendingSave.current;
+    const path = await pickSaveLocation(safeFileName(snapshot.name, "actone"));
+    if (!path) return;
+    const next = { ...currentProjectRef.current!, filePath: path };
+    await saveProjectToFile(next);
+    commit(next);
+    isDirty.current = false;
+    lastSaveTime.current = Date.now();
+    setStatus("Saved to file");
+    notify(".actone copy saved.");
   }
 
   function persistPdfSettings(settings: PdfSettings) {
@@ -637,9 +599,11 @@ export function App() {
   return (
     <>
       <div className="app-surface" inert={panel !== null || busy}>
-        {hasPermission === false ? (
+        {hasPermission === null ? (
+          <div className="busy-overlay" role="status">Checking storage access…</div>
+        ) : hasPermission === false ? (
           <PermissionGate
-            onRequest={() => void requestStoragePermission()}
+            onRequest={() => void perform(requestStoragePermission)}
             busy={busy}
           />
         ) : welcome || !project ? (

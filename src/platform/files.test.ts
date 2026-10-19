@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isNative, pickSaveLocation, writeToPath } from "./files";
+import * as documents from "./documentPicker";
 
 describe("platform files", () => {
   beforeEach(() => {
@@ -8,6 +9,37 @@ describe("platform files", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    delete (window as unknown as { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__;
+    vi.doUnmock("@tauri-apps/api/core");
+    vi.doUnmock("@tauri-apps/plugin-fs");
+  });
+
+  it("fails closed when the native permission bridge is unavailable", async () => {
+    (window as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__ = {};
+    vi.doMock("@tauri-apps/api/core", () => ({ invoke: vi.fn().mockRejectedValue(new Error("JNI unavailable")) }));
+    const { checkStoragePermission } = await import("./files");
+    expect(await checkStoragePermission()).toBe(false);
+  });
+
+  it("keeps the persisted Android document URI as the save location", async () => {
+    vi.spyOn(documents, "usesAndroidDocuments").mockReturnValue(true);
+    const picker = vi.spyOn(documents, "pickAndroidDocument").mockResolvedValue("content://documents/new-script");
+    expect(await pickSaveLocation("Draft.actone")).toBe("content://documents/new-script");
+    expect(picker).toHaveBeenCalledWith("Draft.actone", "application/octet-stream");
+  });
+
+  it("reads opened Android documents through their granted URI", async () => {
+    (window as unknown as { __TAURI_INTERNALS__: object }).__TAURI_INTERNALS__ = {};
+    vi.spyOn(documents, "usesAndroidDocuments").mockReturnValue(true);
+    vi.spyOn(documents, "pickAndroidDocument").mockResolvedValue("content://documents/script");
+    vi.doMock("@tauri-apps/api/core", () => ({ invoke: vi.fn().mockResolvedValue("Draft.actone") }));
+    const readFile = vi.fn().mockResolvedValue(new Uint8Array([1, 2]));
+    vi.doMock("@tauri-apps/plugin-fs", () => ({ readFile }));
+    const { pickProject } = await import("./files");
+    const file = await pickProject();
+    expect(file?.path).toBe("content://documents/script");
+    expect(file?.name).toBe("Draft.actone");
+    expect(readFile).toHaveBeenCalledWith("content://documents/script");
   });
 
   it("identifies web environment when Tauri internals are not present", () => {
@@ -112,7 +144,7 @@ describe("platform files", () => {
       vi.doUnmock("@tauri-apps/plugin-fs");
     });
 
-    it("returns false gracefully when both native checks throw", async () => {
+    it("returns unknown when both native checks throw", async () => {
       const invokeMock = vi.fn().mockRejectedValue(new Error("Denied"));
       const existsMock = vi.fn().mockRejectedValue(new Error("Denied"));
       vi.doMock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
@@ -123,7 +155,7 @@ describe("platform files", () => {
       const { fileExists } = await import("./files");
       const exists = await fileExists("/storage/emulated/0/denied.actone");
 
-      expect(exists).toBe(false);
+      expect(exists).toBeNull();
 
       delete (window as unknown as { __TAURI_INTERNALS__?: object }).__TAURI_INTERNALS__;
       vi.doUnmock("@tauri-apps/api/core");
