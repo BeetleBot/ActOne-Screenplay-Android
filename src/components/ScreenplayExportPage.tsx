@@ -1,10 +1,9 @@
 import { useState } from "react";
-import {
-  Alert, Box, Button, CircularProgress, Dialog, FormControlLabel,
-  IconButton, Radio, RadioGroup, Switch, TextField, Typography,
-} from "@mui/material";
+import { Alert, CircularProgress, Switch } from "@mui/material";
 import { Icon } from "./Icons";
 import type { ScreenplayExportSettings, ScreenplayFormat } from "../screenplay/exportScreenplay";
+import "./exportPage.css";
+import "./screenplayExport.css";
 
 interface ScreenplayExportPageProps {
   title: string;
@@ -20,7 +19,10 @@ const formats: { id: ScreenplayFormat; label: string; description: string }[] = 
 
 export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExportPageProps) {
   const [settings, setSettings] = useState<ScreenplayExportSettings>({
-    format: "fountain", titlePage: true, sections: false, synopses: false,
+    format: "fountain",
+    titlePage: true,
+    sections: false,
+    synopses: false,
   });
   const [fileName, setFileName] = useState(title);
   const [exporting, setExporting] = useState(false);
@@ -43,56 +45,126 @@ export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExp
     }
   }
 
-  return <Dialog open fullScreen onClose={() => { if (!exporting) onClose(); }}
-    aria-labelledby="screenplay-export-title"
-    slotProps={{ paper: { sx: { bgcolor: "background.default", height: "var(--app-height, 100dvh)", m: 0 } } }}>
-    <Box component="header" sx={{ display: "flex", alignItems: "center", gap: 1,
-      px: 2, pt: "max(10px, env(safe-area-inset-top))", pb: 1, borderBottom: 1, borderColor: "divider" }}>
-      <IconButton aria-label="Close export screenplay" onClick={onClose} disabled={exporting}>
-        <Icon name="close" size={20} />
-      </IconButton>
-      <Box>
-        <Typography id="screenplay-export-title" variant="h6" sx={{ fontWeight: 700 }}>Export Screenplay</Typography>
-        <Typography variant="caption" color="text.secondary">{title}</Typography>
-      </Box>
-    </Box>
+  return (
+    <div className="screenplay-export-fullscreen" role="dialog" aria-modal="true" aria-labelledby="screenplay-export-title">
+      <header className="screenplay-export-header">
+        <button
+          type="button"
+          className="screenplay-export-close-btn"
+          aria-label="Close export screenplay"
+          onClick={onClose}
+          disabled={exporting}
+        >
+          <Icon name="close" size={22} />
+        </button>
+        <div>
+          <h1 id="screenplay-export-title" className="screenplay-export-title">
+            Export Screenplay
+          </h1>
+          <p className="screenplay-export-subtitle">{title}</p>
+        </div>
+      </header>
 
-    <Box component="main" sx={{ flex: 1, overflowY: "auto", width: "100%", maxWidth: 640, mx: "auto", p: 2.5 }}>
-      <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mb: 1.5 }}>FORMAT</Typography>
-      <RadioGroup value={settings.format} onChange={(event) => update({ format: event.target.value as ScreenplayFormat })}>
-        {formats.map((format) => <Box key={format.id} sx={{ bgcolor: "background.paper", border: 1,
-          borderColor: settings.format === format.id ? "text.primary" : "divider", borderRadius: 2, mb: 1 }}>
-          <FormControlLabel value={format.id} control={<Radio />} disabled={exporting}
-            label={<Box><Typography sx={{ fontWeight: 600, fontSize: 14 }}>{format.label}</Typography>
-              <Typography variant="caption" color="text.secondary">{format.description}</Typography></Box>}
-            sx={{ m: 0, p: 1, width: "100%", minHeight: 62 }} />
-        </Box>)}
-      </RadioGroup>
+      <main className="screenplay-export-body">
+        <span className="screenplay-export-section-label">Format</span>
+        <div className="screenplay-export-formats" role="radiogroup" aria-label="Export format">
+          {formats.map((format) => {
+            const isSelected = settings.format === format.id;
+            return (
+              <button
+                key={format.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                className={`format-card${isSelected ? " selected" : ""}`}
+                disabled={exporting}
+                onClick={() => update({ format: format.id })}
+              >
+                <div className="format-card-left">
+                  <div className="format-radio-indicator">
+                    {isSelected && <div className="format-radio-dot" />}
+                  </div>
+                  <div className="format-card-info">
+                    <span className="format-card-label">{format.label}</span>
+                    <span className="format-card-desc">{format.description}</span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
 
-      <Typography sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", mt: 3, mb: 1 }}>OPTIONS</Typography>
-      <FormControlLabel label="Include title page" labelPlacement="start" disabled={exporting}
-        control={<Switch checked={settings.titlePage} onChange={(event) => update({ titlePage: event.target.checked })} />}
-        sx={{ m: 0, width: "100%", minHeight: 56, justifyContent: "space-between" }} />
-      {settings.format === "fountain" && <>
-        <FormControlLabel label="Section headings (#)" labelPlacement="start" disabled={exporting}
-          control={<Switch checked={settings.sections} onChange={(event) => update({ sections: event.target.checked })} />}
-          sx={{ m: 0, width: "100%", minHeight: 56, justifyContent: "space-between" }} />
-        <FormControlLabel label="Synopses (=)" labelPlacement="start" disabled={exporting}
-          control={<Switch checked={settings.synopses} onChange={(event) => update({ synopses: event.target.checked })} />}
-          sx={{ m: 0, width: "100%", minHeight: 56, justifyContent: "space-between" }} />
-      </>}
-      <TextField fullWidth label="File name" value={fileName} disabled={exporting}
-        onChange={(event) => setFileName(event.target.value)} sx={{ mt: 3 }} />
-      {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-    </Box>
+        <span className="screenplay-export-section-label">Options</span>
+        <div className="screenplay-option-row">
+          <span className="screenplay-option-label">Include title page</span>
+          <Switch
+            checked={settings.titlePage}
+            disabled={exporting}
+            onChange={(e) => update({ titlePage: e.target.checked })}
+          />
+        </div>
 
-    <Box component="footer" sx={{ px: 2, pt: 1.5, pb: "max(16px, env(safe-area-inset-bottom))",
-      borderTop: 1, borderColor: "divider", bgcolor: "background.paper" }}>
-      <Button fullWidth variant="contained" disabled={exporting} onClick={() => void exportFile()}
-        startIcon={exporting ? <CircularProgress size={18} color="inherit" /> : <Icon name="file" size={20} />}
-        sx={{ minHeight: 52, maxWidth: 632, display: "flex", mx: "auto" }}>
-        {exporting ? "Exporting…" : `Export ${formats.find((format) => format.id === settings.format)?.label}`}
-      </Button>
-    </Box>
-  </Dialog>;
+        {settings.format === "fountain" && (
+          <>
+            <div className="screenplay-option-row">
+              <span className="screenplay-option-label">Section headings (#)</span>
+              <Switch
+                checked={settings.sections}
+                disabled={exporting}
+                onChange={(e) => update({ sections: e.target.checked })}
+              />
+            </div>
+            <div className="screenplay-option-row">
+              <span className="screenplay-option-label">Synopses (=)</span>
+              <Switch
+                checked={settings.synopses}
+                disabled={exporting}
+                onChange={(e) => update({ synopses: e.target.checked })}
+              />
+            </div>
+          </>
+        )}
+
+        <div className="screenplay-input-container">
+          <label htmlFor="screenplay-filename-input" className="screenplay-input-label">
+            File name
+          </label>
+          <input
+            id="screenplay-filename-input"
+            type="text"
+            className="screenplay-input-field"
+            value={fileName}
+            disabled={exporting}
+            onChange={(e) => setFileName(e.target.value)}
+          />
+        </div>
+
+        {error && (
+          <Alert severity="error" sx={{ mt: 2, borderRadius: "12px" }}>
+            {error}
+          </Alert>
+        )}
+      </main>
+
+      <footer className="screenplay-export-footer">
+        <button
+          type="button"
+          className="screenplay-export-submit-btn"
+          disabled={exporting}
+          onClick={() => void exportFile()}
+        >
+          {exporting ? (
+            <CircularProgress size={18} color="inherit" />
+          ) : (
+            <Icon name="file" size={20} />
+          )}
+          <span>
+            {exporting
+              ? "Exporting…"
+              : `Export ${formats.find((format) => format.id === settings.format)?.label}`}
+          </span>
+        </button>
+      </footer>
+    </div>
+  );
 }

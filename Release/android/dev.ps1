@@ -1,23 +1,35 @@
-# PowerShell script to launch Tauri Android dev with automatic ADB reverse port forwarding
+# Launch Tauri Android dev with ADB forwarding for the local Vite server.
 
-$ErrorActionPreference = "Continue"
+$sdkCandidates = @(
+    $env:ANDROID_HOME
+    $env:ANDROID_SDK_ROOT
+    $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Android\Sdk" })
+    $(if ($env:USERPROFILE) { Join-Path $env:USERPROFILE "AppData\Local\Android\Sdk" })
+) | Where-Object { $_ } | Select-Object -Unique
 
-# Locate adb
-$adb = "adb"
-if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
-    $sdkAdb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    if (Test-Path $sdkAdb) {
-        $adb = $sdkAdb
-    }
+$sdkPath = $sdkCandidates | Where-Object {
+    Test-Path -LiteralPath (Join-Path $_ "platform-tools\adb.exe")
+} | Select-Object -First 1
+
+if (-not $sdkPath) {
+    Write-Error "Android SDK with platform-tools was not found. Set ANDROID_HOME to your SDK directory."
+    exit 1
 }
 
-# Reverse port 5173 over ADB so localhost on the device maps to Vite on the host PC
-try {
-    & $adb reverse tcp:5173 tcp:5173 2>$null
+$env:ANDROID_HOME = $sdkPath
+$env:ANDROID_SDK_ROOT = $sdkPath
+$adb = Join-Path $sdkPath "platform-tools\adb.exe"
+
+Write-Host "[ActOne] Using Android SDK: $sdkPath"
+
+# Forward localhost on a connected emulator or device to the Vite server.
+& $adb reverse tcp:5173 tcp:5173 2>$null
+if ($LASTEXITCODE -eq 0) {
     Write-Host "[ActOne] ADB reverse port forwarding set: 127.0.0.1:5173 -> host:5173" -ForegroundColor Green
-} catch {
-    Write-Warning "[ActOne] Could not run adb reverse. Make sure a device or emulator is connected."
+} else {
+    Write-Error "ADB reverse failed. Start one emulator in Android Studio, then rerun this command."
+    exit 1
 }
 
-# Launch Tauri Android Dev with host 127.0.0.1
-& npx tauri android dev --host 127.0.0.1 $args
+& npx.cmd tauri android dev --host 127.0.0.1 $args
+exit $LASTEXITCODE

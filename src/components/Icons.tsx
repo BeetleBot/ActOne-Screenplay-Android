@@ -1,6 +1,7 @@
 import React from "react";
 import {
   CaretLeft,
+  CaretDown,
   Gear,
   Sidebar,
   DotsThreeCircle,
@@ -28,6 +29,7 @@ export type IconName =
   | "plus"
   | "folder"
   | "chevronLeft"
+  | "chevronDown"
   | "settings"
   | "sidebar"
   | "dotsThreeCircle";
@@ -52,6 +54,7 @@ const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   plus: Plus,
   folder: FolderOpen,
   chevronLeft: CaretLeft,
+  chevronDown: CaretDown,
   settings: Gear,
   sidebar: Sidebar,
 };

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
 import { filteredCommands, type WriterCommand } from "./CommandPalette";
+import "./commandPaletteDock.css";
 
 export interface EditorBottomBarProps {
   displayName: string;
@@ -103,30 +104,34 @@ export function EditorBottomBar({
         {isDropUpVisible && (
           <div
             className="dock-dropup-list"
-            role="listbox"
-            aria-label="Command suggestions"
           >
-            {options.length > 0 ? (
-              options.map((command, idx) => {
-                const isSelected = idx === selectedIndex;
-                return (
-                  <button
-                    key={command.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className={`dock-dropup-item${isSelected ? " selected" : ""}`}
-                    onClick={() => executeCommand(command)}
-                    onMouseEnter={() => setSelectedIndex(idx)}
-                  >
-                    <span className="dock-dropup-item-label">{command.label}</span>
-                    <Icon name="arrow" size={15} className="dock-dropup-item-arrow" />
-                  </button>
-                );
-              })
-            ) : (
-              <div className="dock-dropup-empty">No matching commands</div>
-            )}
+            <div className="dock-dropup-header">
+              <span>Commands</span>
+              <span>{options.length} {options.length === 1 ? "result" : "results"}</span>
+            </div>
+            <div className="dock-dropup-results" role="listbox" aria-label="Command suggestions">
+              {options.length > 0 ? (
+                options.map((command, idx) => {
+                  const isSelected = idx === selectedIndex;
+                  return (
+                    <button
+                      key={command.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`dock-dropup-item${isSelected ? " selected" : ""}`}
+                      onClick={() => executeCommand(command)}
+                      onMouseEnter={() => setSelectedIndex(idx)}
+                    >
+                      <span className="dock-dropup-item-label">{command.label}</span>
+                      <Icon name="arrow" size={15} className="dock-dropup-item-arrow" />
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="dock-dropup-empty">No matching commands</div>
+              )}
+            </div>
           </div>
         )}
 

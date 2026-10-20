@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, CircularProgress, Dialog, IconButton, Stack, Tab, Tabs, TextField, Typography } from "@mui/material";
+import { Alert, CircularProgress } from "@mui/material";
 import { Icon } from "../Icons";
 import { defaultPdfSettings, validatePdfSettings, type PdfSettings } from "../../pdf/pdfSettings";
 import { availablePdfFonts, detectScripts, SCRIPT_FONTS } from "../../pdf/scriptFonts";
 import { PdfDocumentOptions } from "./PdfDocumentOptions";
 import { PdfFormattingOptions } from "./PdfFormattingOptions";
 import { PdfWatermarkOptions } from "./PdfWatermarkOptions";
+import "../exportPage.css";
+import "./pdfExport.css";
 
 interface PdfExportPageProps {
   title: string;
@@ -16,77 +18,177 @@ interface PdfExportPageProps {
   onExport: (settings: PdfSettings, fileName: string) => Promise<boolean>;
 }
 
-export function PdfExportPage({ title, source, initialSettings, onSettingsChange, onClose, onExport }: PdfExportPageProps) {
+const TABS = ["Document", "Formatting", "Watermarks"];
+
+export function PdfExportPage({
+  title,
+  source,
+  initialSettings,
+  onSettingsChange,
+  onClose,
+  onExport,
+}: PdfExportPageProps) {
   const scripts = useMemo(() => detectScripts(source), [source]);
-  const [settings, setSettings] = useState(() => ({ ...initialSettings, scriptFonts: {
-    ...Object.fromEntries(scripts.map((script) => [script, SCRIPT_FONTS[script].fonts[0]])), ...initialSettings.scriptFonts,
-  } }));
+  const [settings, setSettings] = useState(() => ({
+    ...initialSettings,
+    scriptFonts: {
+      ...Object.fromEntries(scripts.map((script) => [script, SCRIPT_FONTS[script].fonts[0]])),
+      ...initialSettings.scriptFonts,
+    },
+  }));
   const [tab, setTab] = useState(0);
   const [fileName, setFileName] = useState(title);
   const [systemFonts, setSystemFonts] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
+
   useEffect(() => {
     let cancelled = false;
-    if (scripts.length) availablePdfFonts().then((fonts) => {
-      if (!cancelled) setSystemFonts(fonts);
-    }).catch(() => { /* Bundled script fonts remain available offline. */ });
-    return () => { cancelled = true; };
+    if (scripts.length) {
+      availablePdfFonts()
+        .then((fonts) => {
+          if (!cancelled) setSystemFonts(fonts);
+        })
+        .catch(() => {
+          /* Bundled script fonts remain available offline. */
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
   }, [scripts]);
+
   function update(next: PdfSettings) {
-    setSettings(next); onSettingsChange(next); setError("");
+    setSettings(next);
+    onSettingsChange(next);
+    setError("");
   }
+
   async function exportFile() {
     const validation = validatePdfSettings(settings);
-    if (validation) { setError(validation); setTab(2); return; }
-    setExporting(true); setError("");
+    if (validation) {
+      setError(validation);
+      setTab(2);
+      return;
+    }
+    setExporting(true);
+    setError("");
     try {
       onSettingsChange(settings);
       if (await onExport(settings, fileName.trim() || title)) onClose();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
-    } finally { setExporting(false); }
+    } finally {
+      setExporting(false);
+    }
   }
-  return <Dialog open fullScreen onClose={() => { if (!exporting) onClose(); }} aria-labelledby="pdf-export-title"
-    slotProps={{ paper: { sx: { bgcolor: "background.default", height: "var(--app-height, 100dvh)", m: 0 } } }}>
-    <Box component="header" sx={{ pt: "max(10px, env(safe-area-inset-top))", px: 2, pb: 1,
-      display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: 1, borderColor: "divider" }}>
-      <Box><Typography id="pdf-export-title" component="h1" sx={{ fontSize: 20, fontWeight: 700 }}>Export PDF</Typography>
-        <Typography variant="caption" color="text.secondary">{settings.paperSize === "a4" ? "A4" : "US Letter"} · {settings.fontFamily === "courier-prime" ? "Courier Prime" : "Courier Prime Sans"}</Typography>
-      </Box>
-      <IconButton aria-label="Close PDF export" disabled={exporting} onClick={onClose} sx={{ width: 48, height: 48 }}><Icon name="close" /></IconButton>
-    </Box>
-    <Tabs value={tab} onChange={(_, value: number) => { setTab(value); }} variant="fullWidth" aria-label="PDF export options"
-      sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", "& .MuiTab-root": { minHeight: 52, px: 1, fontSize: 13 } }}>
-      {["Document", "Formatting", "Watermarks"].map((label, index) => <Tab key={label} label={label} id={`pdf-tab-${index}`} aria-controls={`pdf-panel-${index}`} disabled={exporting} />)}
-    </Tabs>
-    <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
-      <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 680, mx: "auto" }}>
-        <fieldset disabled={exporting} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-          <Stack spacing={3}>
-            {error && <Alert severity="error" role="alert">{error}</Alert>}
-            <Box role="tabpanel" id={`pdf-panel-${tab}`} aria-labelledby={`pdf-tab-${tab}`}>
-              {tab === 0 && <Stack spacing={3}>
-                <TextField label="PDF file name" value={fileName} onChange={(event) => setFileName(event.target.value)} fullWidth helperText="Saved as a .pdf file" />
-                <PdfDocumentOptions settings={settings} onChange={update} scripts={scripts} systemFonts={systemFonts} />
-              </Stack>}
+
+  return (
+    <div className="pdf-export-fullscreen" role="dialog" aria-modal="true" aria-labelledby="pdf-export-title">
+      <header className="pdf-export-header">
+        <button
+          type="button"
+          className="pdf-export-close-btn"
+          aria-label="Close PDF export"
+          disabled={exporting}
+          onClick={onClose}
+        >
+          <Icon name="close" size={22} />
+        </button>
+        <div>
+          <h1 id="pdf-export-title" className="pdf-export-title">
+            Export PDF
+          </h1>
+          <p className="pdf-export-subtitle">
+            {settings.paperSize === "a4" ? "A4" : "US Letter"} ·{" "}
+            {settings.fontFamily === "courier-prime" ? "Courier Prime" : "Courier Prime Sans"}
+          </p>
+        </div>
+      </header>
+
+      {/* Static flex tab header that will never collapse in WebKit */}
+      <nav className="pdf-tabs-bar" role="tablist" aria-label="PDF export options">
+        {TABS.map((label, index) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={tab === index}
+            id={`pdf-tab-${index}`}
+            aria-controls={`pdf-panel-${index}`}
+            disabled={exporting}
+            className={`pdf-tab-btn${tab === index ? " active" : ""}`}
+            onClick={() => setTab(index)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <main className="pdf-export-content">
+        <fieldset className="pdf-export-fieldset" disabled={exporting}>
+          <div className="pdf-options-stack">
+            {error && <Alert severity="error" role="alert" sx={{ borderRadius: "12px" }}>{error}</Alert>}
+
+            <div role="tabpanel" id={`pdf-panel-${tab}`} aria-labelledby={`pdf-tab-${tab}`}>
+              {tab === 0 && (
+                <div className="pdf-options-stack">
+                  <div className="pdf-input-card">
+                    <label htmlFor="pdf-filename-field">PDF File Name</label>
+                    <input
+                      id="pdf-filename-field"
+                      type="text"
+                      value={fileName}
+                      onChange={(e) => setFileName(e.target.value)}
+                      placeholder="Screenplay title"
+                    />
+                  </div>
+                  <PdfDocumentOptions settings={settings} onChange={update} scripts={scripts} systemFonts={systemFonts} />
+                </div>
+              )}
+
               {tab === 1 && <PdfFormattingOptions settings={settings} onChange={update} />}
-              {tab === 2 && <PdfWatermarkOptions settings={settings.watermarkSettings} onChange={(watermarkSettings) => update({ ...settings, watermarkSettings })} />}
-            </Box>
-            <Button onClick={() => update(defaultPdfSettings())} disabled={exporting} sx={{ alignSelf: "flex-start" }}>Reset PDF options</Button>
-          </Stack>
+
+              {tab === 2 && (
+                <PdfWatermarkOptions
+                  settings={settings.watermarkSettings}
+                  onChange={(watermarkSettings) => update({ ...settings, watermarkSettings })}
+                />
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => update(defaultPdfSettings())}
+              disabled={exporting}
+              className="pdf-reset-btn"
+            >
+              Reset PDF options
+            </button>
+          </div>
         </fieldset>
-      </Box>
-    </Box>
-    <Box component="footer" sx={{ px: 2, pt: 1.5, pb: "max(16px, env(safe-area-inset-bottom))", borderTop: 1, borderColor: "divider", bgcolor: "background.paper" }}>
-      <Button fullWidth variant="contained" disabled={exporting} onClick={() => void exportFile()}
-        startIcon={exporting ? <CircularProgress size={18} color="inherit" /> : <Icon name="file" size={20} />}
-        sx={{ minHeight: 52, maxWidth: 632, display: "flex", mx: "auto" }}>
-        {exporting ? "Creating PDF…" : "Export to PDF"}
-      </Button>
-      <Typography role="status" variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 1 }}>
-        {exporting ? "Preparing your screenplay. Keep this page open." : "Choose where to save after the PDF is ready."}
-      </Typography>
-    </Box>
-  </Dialog>;
+      </main>
+
+      <footer className="pdf-export-footer">
+        <button
+          type="button"
+          className="pdf-export-submit-btn"
+          disabled={exporting}
+          onClick={() => void exportFile()}
+        >
+          {exporting ? (
+            <CircularProgress size={18} color="inherit" />
+          ) : (
+            <Icon name="file" size={20} />
+          )}
+          <span>{exporting ? "Creating PDF…" : "Export to PDF"}</span>
+        </button>
+        <span className="pdf-export-hint">
+          {exporting
+            ? "Preparing your screenplay. Keep this page open."
+            : "Choose where to save after the PDF is ready."}
+        </span>
+      </footer>
+    </div>
+  );
 }

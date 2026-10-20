@@ -1,31 +1,180 @@
-# Mobile Writer Design
+# ActOne Android Design Language
 
-Shared reference: `../../ActOne-Screenplay/docs/DESIGN.md`.
-Runtime styles: `src/index.css`, `src/theme/theme.ts`, and `src/fonts.css`.
+This is the design standard for ActOne Screenplay on Android. Use it for every new screen, control, menu, and UI revision. Keep this document and the runtime styles in sync.
 
-## Theme & Typography
+The design should feel calm, clear, responsive, and comfortable on a phone. Writing stays central. Controls should be easy to find and touch, with enough space to breathe and little visual noise.
 
-- **Classic Light by Default**: Matches the desktop ActOne design system with a soft gray canvas (`#f4f4f5`), pure white elevated card surfaces (`#ffffff`), subtle borders (`rgba(0, 0, 0, 0.08)`), and high-contrast dark text (`#18181b`).
-- **Screenplay Writing Font**: Defaults to `Courier Prime Sans` with bundled Indic script fallbacks (`Mukta Malar`, `Hind`, `Baloo`). Standard editor font size is 16px with a 1.45 line-height.
-- **Interface Font**: `Inter` UI font with Material Design token adaptations via MUI (`@mui/material`).
-- **Fountain Production Tags**: Marker and scene-color tags use the desktop Classic Light `--scene-color-*` palette. `[[marker red: Beat]]` and `[[color blue]]` show their named color in the editor; `[[storyline A, B]]` keeps the desktop note-tag decoration.
-- **Status Bar & Navigation Bar**: Configured with `isAppearanceLightStatusBars = true` and `android:windowLightStatusBar = true` so the Android status bar icons (time, battery, Wi-Fi, cellular) render crisply in black/dark-gray over the light app canvas.
+## 1. Design principles
 
-## Layout & Screenplay Margins
+- Use a soft neutral canvas, white surfaces, dark text, and restrained borders.
+- Establish hierarchy through spacing, type size, and weight before adding boxes or decoration.
+- Keep primary actions obvious and reachable. An export page must always show its export action.
+- Group related settings without turning every label and control into a separate heavy card.
+- Adapt to phones, tablets, landscape, system bars, display cutouts, and the software keyboard.
+- Preserve existing features, values, document behavior, and editor state during UI work.
+- Development and production must use the same layout, controls, styles, and motion.
 
-- **Screenplay Geometry**: Action and scene headings fill the page width. Character cues indent at 36%, dialogue insets at 13% margins, parentheticals at 22%/16%, and transitions align right.
-- **Editor Margin**: Left padding is comfortably spaced from the bezel (`max(34px, calc(env(safe-area-inset-left) + 16px))`). Top padding clears the minimal floating header when scrolled to the top.
-- **Responsive Tablet Breakpoint**: At 768px and above, the editor gains progressive desktop margins capped at 816px max-width.
+## 2. Color
 
-## Interaction & Controls
+Use the CSS variables in `src/index.css`. Match MUI palette values in `src/theme/theme.ts` to these variables when changing the theme.
 
-- **Welcome**: Centered transparent ActOne mark and title with generous spacing, one compact primary action, understated Open/Import controls, and an unboxed recent-project list with fine separators. Uses the Classic Light palette without promotional copy.
-- **Launch**: The HTML shell displays the transparent mark before React loads. Once React commits, a 650 ms transform/opacity reveal plays and the shell fades away. Reduced-motion preferences bypass the animation and delay.
+| Role | CSS variable | Current value |
+| --- | --- | --- |
+| App canvas | `--bg-app` | `#f4f4f5` |
+| Control/card surface | `--bg-surface` | `#ffffff` |
+| Elevated surface | `--bg-surface-elevated` | `#ffffff` |
+| Primary text | `--text-main` | `#18181b` |
+| Secondary text | `--text-muted` | `rgba(0, 0, 0, 0.54)` |
+| Subtle border | `--border-color` | `rgba(0, 0, 0, 0.08)` |
+| Emphasized border | `--border-strong` | `rgba(0, 0, 0, 0.16)` |
+| Primary action | `--accent-color` | `#18181b` |
+| Hover/focus wash | `--hover-bg` | `rgba(0, 0, 0, 0.04)` |
+| Text selection | `--selection-bg` | `rgba(0, 0, 0, 0.12)` |
 
-- **Minimal Floating Header**: The screenplay name and save status float at the top in a translucent frosted-glass capsule (`backdrop-filter: blur(12px)`). It takes minimal vertical space and has zero layout shift.
-  - **Auto-Hide on Typing**: Keystrokes smoothly slide the header up out of view (`transform: translateY(-100%); opacity: 0;`).
-  - **Show on Intentional Finger Scroll**: Scrolling with a finger brings the header smoothly back into view. Programmatic scrolls (e.g. Typewriter mode centering or pressing Enter) do not reveal the header.
-- **Bottom Controls and Keyboard**: The dock is anchored inside the editor frame. Android applies system-bar, cutout, and keyboard insets to the native content frame; native pages use its full height. Browser pages follow the visual viewport. Android does not reuse a cached visual-viewport height for dock positioning.
-- **Typewriter Scrolling**: Writing centres the active line, including after IME composition finishes. Taps, selection changes, viewport changes, and finger/wheel scrolling do not force centring. A navigation gesture cancels queued centring; typing resumes it.
-- **Files and Recents**: Android uses the system document picker with persistent read/write grants and retains the selected document URI. A failed save leaves the document dirty and attached to its original location. Leaving the editor is blocked if its edits cannot be saved; Save .actone copy provides a new location. Recents removes only confirmed missing files and retains bookmarks while access is unavailable. JNI document helpers are preserved during release optimization.
-- **Touch & Zoom Lock**: Pinch-to-zoom is completely disabled across the viewport meta tag, CSS `touch-action: pan-x pan-y`, multi-touch event interceptors, and native Android WebView zoom controls.
+Reserve color for meaning: errors, warnings, screenplay scene colors, and document annotations. Use neutral selection surfaces for ordinary menus. Do not add colored vertical accent bars to scene items or lists.
+
+## 3. Typography and icons
+
+### Fonts
+
+- Interface: bundled **Inter**, through `--font-ui`.
+- Screenplay editor: bundled **Courier Prime Sans**, through `--font-editor`.
+- Indic text: the bundled fallback stack in `--font-editor-indic`.
+- Register fonts in `src/fonts.css`; avoid network font dependencies.
+
+### Type scale
+
+| Use | Size | Weight | Line height |
+| --- | --- | --- | --- |
+| Screen title | 19px | 700 | 1.2 |
+| Menu/sheet title | 16px | 700 | 1.25 |
+| Primary action | 15px | 600 | 1.2 |
+| Setting or option | 14px | 500–600 | 1.35 |
+| Compact command/document row | 13px | 500–600 | 1.3 |
+| Supporting text | 12px | 400–500 | 1.35 |
+| Section/field label | 11px | 700 | 1.35 |
+| Editable text field | 16px | 500 | 1.35 |
+
+Use sentence case for titles, buttons, and options. Small section labels may use uppercase with restrained letter spacing. Keep long descriptions readable with wrapping. Truncate filenames and compact single-line metadata with an ellipsis; they must never push adjacent controls outside the screen.
+
+### Icons
+
+Icons should look similar to those in the ActOne Screenplay desktop app. Keep their definitions in `src/components/Icons.tsx`, using one consistent family and stroke weight. Most icons are 18–22px, with 16px reserved for small indicators. Keep icons inside a larger touch target and give icon-only buttons an accessible label.
+
+## 4. Spacing, shape, and elevation
+
+Use a consistent spacing scale: **4, 8, 12, 16, 24, 32px**. Use small optical adjustments only when alignment needs them.
+
+| Element | Standard |
+| --- | --- |
+| Phone screen side inset | 16px, expanded for safe areas |
+| Section separation | 24px |
+| Related control gap | 8–12px |
+| Card inner padding | 12–16px |
+| Setting row height | At least 56px |
+| Menu/document row height | At least 48px |
+| Primary export action height | At least 52px |
+| Icon touch target | At least 44 × 44px |
+
+Use radii by role: **6px** for small badges and grouped toggles, **8px** for menu choices and tabs, **10px** for fields and setting rows, **12px** for primary buttons and format cards, and **14–16px** for floating panels. Reserve pill shapes for compact capsules and the resting editor dock.
+
+Borders are usually 1px in `--border-color`. Use `--border-strong` for subtle focus emphasis. Avoid thick black borders, nested outlines, and multiple borders around one text field.
+
+Use shadows only to separate floating layers. A floating panel may use `0 16px 40px rgba(0, 0, 0, 0.16)`. Ordinary fields and setting cards do not need permanent shadows. Prefer opaque menu surfaces over large blurred layers.
+
+## 5. Controls
+
+### Buttons
+
+Primary actions use a dark neutral fill with white text. Secondary actions use a subtle border or transparent surface. Keep button labels short, centered, and readable. Disabled and busy states retain the button's size and position. Show progress without moving the surrounding layout.
+
+### Text fields
+
+Use one subtle outer field container with a small label above the editable value. The input or textarea inside has a transparent background and no separate border, bevel, or shadow. Focus gently strengthens the container border and adds a faint outer wash. Text entry must never show a heavy black inner rectangle.
+
+Keep labels visible after typing. Allow textareas to grow or scroll without covering actions. Use 16px text for editable fields and maintain clear cursor and selection visibility.
+
+### Dropdown choices
+
+Use the shared `PdfSelectField` pattern for PDF settings. The closed field shows its label, current value, and a small downward caret. Choices expand inside the page beneath the value, with a subtle divider and a neutral selected row. Long lists scroll within a bounded area.
+
+Keep every existing option and stored value. Support touch, keyboard navigation, Escape, outside dismissal, and accessible selection state. Avoid the inconsistent Android WebView select modal for these styled settings.
+
+### Switches and grouped toggles
+
+Place a setting label on the left and its control on the right. Labels may wrap; switches must not shrink. Keep grouped formatting controls together, and wrap the row on narrow screens rather than clipping the controls. A selected state must remain clear without relying only on color.
+
+### Focus and accessibility
+
+Text controls show focus on their outer container. Keyboard-operated buttons and menu options need a clear focus state. Do not remove focus feedback without providing an equivalent. Use semantic labels, selected/expanded states, and readable contrast. Respect reduced motion preferences.
+
+## 6. Screen and panel patterns
+
+### Export pages
+
+Use a full-height column with three stable regions: a compact header, a scrollable settings body, and a visible bottom action bar. PDF pages also have a compact three-column tab strip beneath the header.
+
+The settings body must have `min-height: 0` and its own vertical scrolling. The header, tabs, and footer must not shrink. Give the footer an opaque surface and safe-area padding. Long content, landscape orientation, or the software keyboard must not push the export button outside the available frame.
+
+Keep form content centered with a maximum width around 680–720px on tablets. Tabs divide the available width equally and fit on narrow phones. Use neutral filled tabs rather than heavy underlines. Switching a tab must not change the placement of the page header or action bar.
+
+### Command palette
+
+The editor dock expands into a compact search surface. Results appear directly above it in a floating panel with a small title/count header and a scrolling list. The input, result rows, and action icons share consistent spacing and touch targets.
+
+Use a faint focused-container treatment around search. Keep the input itself free of black outlines or native bevels. Bound the results panel to the available viewport, including when the keyboard is open. Use an opaque panel and a simple dimmed backdrop to keep rendering light.
+
+### Project drop-up
+
+Anchor the panel above the document dock with safe side insets. Show the project name and file count in a compact header. Only the document list scrolls; the New Document action stays visible at the bottom.
+
+Use a soft neutral selected row, compact document-type badges, and a check for the current document. Keep long names contained. Preserve the existing enabled/disabled behavior of each document type. Avoid heavy black selected cards, large blur effects, and decorative separators between every row.
+
+### Welcome and editor
+
+The welcome screen uses a centered ActOne mark, a clear primary action, understated secondary actions, and a simple recent-project list. Favor open spacing over extra boxed sections.
+
+Editor controls float above the writing surface without changing screenplay geometry. Preserve focus, selection, undo history, IME composition, and existing visibility behavior when styling the dock or header. Keep screenplay formatting separate from source text.
+
+## 7. Motion and performance
+
+Motion should explain where a surface came from and respond promptly to touch.
+
+| Interaction | Duration | Treatment |
+| --- | --- | --- |
+| Press feedback | 120–160ms | Small scale change, generally 0.985 for large controls |
+| Color/focus feedback | 150–160ms | Color, border color, or a faint shadow |
+| Menu entrance | 180–220ms | Opacity with 8–12px vertical translation |
+| Full-page entrance | About 220ms | Opacity with a small vertical translation |
+
+Use `cubic-bezier(0.25, 1, 0.5, 1)` for surface motion. Avoid large bounce effects, dramatic scaling, and long delays. Animate transform and opacity for entrances. Avoid `transition: all`, continuously animated shadows or blur, and animations that repeatedly recalculate layout.
+
+Reduced motion removes decorative movement and unnecessary delays. Keep feedback immediate. Do not animate the editor cursor, selection, screenplay row positions, or typewriter scrolling through decorative easing.
+
+## 8. Android layout and release parity
+
+- Use the actual app frame height through `--app-height`, with `100dvh` as the fallback.
+- Respect system bars, cutouts, safe areas, and Android's resized WebView when the keyboard opens.
+- Use flexible widths, `min-width: 0`, wrapping, and bounded scrolling instead of fixed phone dimensions.
+- Keep essential layout and control resets in static CSS. MUI runtime styles must not be the only source of core geometry.
+- Keep global resets low in specificity so component backgrounds, borders, padding, and margins remain effective. The custom button reset uses `:where(...)` for this reason.
+- Explicitly normalize buttons, text inputs, textareas, SVGs, radios, and interactive surfaces so Android user-agent styles cannot introduce native bevels or unexpected sizing.
+- Do not isolate MUI or Emotion into asynchronous chunks. Preserve the release-style contract tests.
+- Use bundled assets and fonts. Avoid adding heavy animation dependencies for simple UI transitions.
+
+## 9. Implementation references and review
+
+| Concern | Runtime source |
+| --- | --- |
+| Theme colors, global resets, editor frame | `src/index.css` |
+| MUI palette and component defaults | `src/theme/theme.ts` |
+| Bundled fonts | `src/fonts.css` |
+| Shared export layout | `src/components/exportPage.css` |
+| Screenplay export controls | `src/components/screenplayExport.css` |
+| PDF settings and choice fields | `src/components/pdf/pdfExport.css`, `PdfSelectField.tsx` |
+| Command search surface | `src/components/commandPaletteDock.css` |
+| Project documents panel | `src/components/documentDropdownMenu.css` |
+
+Before completing UI work, check spacing, long labels, narrow widths, keyboard space, scrolling boundaries, focus states, disabled/busy states, reduced motion, and action visibility. Run the relevant automated tests plus typecheck, lint, and the production build. Follow `AGENTS.md` for verification limits; manual device testing belongs to the user.
+
+When a design rule changes, update this guide and its corresponding runtime styles together. Do not introduce a second visual language for a new screen.

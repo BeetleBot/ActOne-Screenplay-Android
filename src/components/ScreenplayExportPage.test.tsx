@@ -22,8 +22,9 @@ describe("ScreenplayExportPage", () => {
     expect(document.body.textContent).toContain("Final Draft");
     expect(document.body.textContent).toContain("Fade In");
 
-    const fdx = document.body.querySelector('input[value="fdx"]') as HTMLInputElement;
-    await act(async () => { fdx.click(); });
+    const fdx = Array.from(document.body.querySelectorAll("button"))
+      .find((button) => button.textContent?.includes("Final Draft"));
+    await act(async () => { fdx?.click(); });
     expect(document.body.textContent).not.toContain("Synopses (=");
 
     const exportButton = Array.from(document.body.querySelectorAll("button"))

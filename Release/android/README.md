@@ -1,5 +1,9 @@
 # ActOne Screenplay Android Build Scripts
 
+## Run in an Android emulator
+
+Start the virtual device in Android Studio, then run `npm run android:dev` from the project root. The script finds the Android SDK in `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or the standard user SDK location, and forwards port 5173 so the emulator can reach Vite. If the SDK is elsewhere, set `ANDROID_HOME` to its directory before running the command.
+
 ## Development APK
 
 Run `build-dev.bat` to create the existing development/test APK in `Release/artifacts/`.
