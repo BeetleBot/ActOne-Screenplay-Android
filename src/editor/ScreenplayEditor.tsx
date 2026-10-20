@@ -115,7 +115,8 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
                 propsRef.current.onCursorChange(head);
               }
 
-              if (scrolling.current.shouldCenter(update.docChanged, update.view.composing)) {
+              if (scrolling.current.shouldCenter(update.docChanged, update.view.composing,
+                update.transactions.some((transaction) => transaction.isUserEvent("move.scene")) || Boolean(update.view.dom.closest("[inert]")))) {
                 cancelAnimationFrame(centerFrame);
                 centerFrame = requestAnimationFrame(() => {
                   if (!destroyed) {

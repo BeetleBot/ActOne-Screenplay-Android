@@ -39,10 +39,12 @@ import { ToastNotification } from "./components/ToastNotification";
 import { PdfExportPage } from "./components/pdf/PdfExportPage";
 import { pdfSettingsFromProject, type PdfSettings } from "./pdf/pdfSettings";
 import { ScreenplayExportPage } from "./components/ScreenplayExportPage";
+import { SceneNavigatorPage } from "./components/navigator/SceneNavigatorPage";
+import { createNavigatorSession, type NavigatorSession } from "./components/navigator/useNavigatorOutline";
 import { importScreenplay } from "./screenplay/importScreenplay";
 import { screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/exportScreenplay";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -108,6 +110,7 @@ export function shouldTriggerAutosave(timeSinceSave: number, timeSinceEdit: numb
 }
 
 export function App() {
+  const navigatorSessions = useRef(new Map<string, NavigatorSession>());
   const [project, setProject] = useState<Project | null>(null);
   const currentProjectRef = useRef<Project | null>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -262,6 +265,14 @@ export function App() {
   // Android hardware/gesture back and browser history back handling
   useEffect(() => {
     const handleBack = () => {
+      if (panel === "navigator") {
+        window.dispatchEvent(new Event("actone:navigator-back", { cancelable: true }));
+        return true;
+      }
+      if (panel !== null) {
+        setPanel(null);
+        return true;
+      }
       if (!welcome) {
         void handleBackToWelcome();
         return true;
@@ -272,9 +283,7 @@ export function App() {
     (window as unknown as { __handleAndroidBack?: () => boolean }).__handleAndroidBack = handleBack;
 
     const onPopState = () => {
-      if (!welcome) {
-        void handleBackToWelcome();
-      }
+      handleBack();
     };
     window.addEventListener("popstate", onPopState);
 
@@ -282,7 +291,7 @@ export function App() {
       delete (window as unknown as { __handleAndroidBack?: () => boolean }).__handleAndroidBack;
       window.removeEventListener("popstate", onPopState);
     };
-  }, [welcome, handleBackToWelcome]);
+  }, [welcome, handleBackToWelcome, panel]);
 
   useEffect(() => {
     if (!welcome) {
@@ -536,6 +545,12 @@ export function App() {
       run: () => setPanel("pdf"),
     },
     {
+      id: "navigator",
+      label: "Scene Navigator",
+      keywords: "outline scenes sections search colors storylines move",
+      run: () => setPanel("navigator"),
+    },
+    {
       id: "screenplayExport",
       label: "Export Screenplay",
       keywords: "fountain fdx fadein final draft file",
@@ -582,6 +597,17 @@ export function App() {
   ];
 
   const displayName = getDocumentPillTitle(project);
+  const navigatorKey = project ? `${project.id}:${project.activeScript}` : "";
+  let navigatorSession = navigatorSessions.current.get(navigatorKey);
+  if (project && !navigatorSession) {
+    navigatorSession = createNavigatorSession();
+    navigatorSessions.current.set(navigatorKey, navigatorSession);
+  }
+  const closeNavigator = () => {
+    setPanel(null);
+    setHeaderVisible(true);
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Activity Buttons"]')?.focus({ preventScroll: true }));
+  };
 
   return (
     <>
@@ -658,12 +684,30 @@ export function App() {
               isSaving={status === "Saving…"}
               visible={headerVisible}
               commands={commands}
-              onOpenActivityBar={() => notify("Activity bar coming soon")}
+              onOpenNavigator={() => setPanel("navigator")}
               onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
             />
           </main>
         )}
       </div>
+
+      {panel === "navigator" && project && navigatorSession && viewRef.current && <SceneNavigatorPage
+        key={navigatorKey}
+        title={project.bundle.scripts[project.activeScript].name || project.name}
+        source={project.bundle.scripts[project.activeScript].content}
+        editor={viewRef.current}
+        session={navigatorSession}
+        prose={project.bundle.scripts[project.activeScript].type === "markdown"}
+        onClose={closeNavigator}
+        onNavigate={(line) => {
+          const view = viewRef.current;
+          if (!view || view.composing) return;
+          const target = view.state.doc.line(Math.min(Math.max(1, line + 1), view.state.doc.lines)).from;
+          view.dispatch({ selection: { anchor: target }, effects: EditorView.scrollIntoView(target, { y: "center" }) });
+          setPanel(null);
+          requestAnimationFrame(() => viewRef.current?.focus());
+        }}
+      />}
 
       {panel === "pdf" && project && <PdfExportPage
         key={`${project.id}:${project.activeScript}`}

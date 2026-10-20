@@ -14,11 +14,33 @@ import {
   ArrowClockwise,
   Command,
   ListBullets,
+  Rows,
+  CheckSquareOffset,
+  FilePlus,
+  Garage,
+  MagnifyingGlass,
+  Faders,
+  DotsThree,
+  Copy,
+  Check,
+  Info,
+  ArrowsDownUp,
   type IconProps as PhosphorProps,
 } from "@phosphor-icons/react";
 
 export type IconName =
   | "activity"
+  | "navigator"
+  | "markers"
+  | "notepad"
+  | "parking"
+  | "search"
+  | "filters"
+  | "more"
+  | "copy"
+  | "check"
+  | "info"
+  | "move"
   | "command"
   | "all"
   | "close"
@@ -43,6 +65,17 @@ interface IconProps {
 
 const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   activity: DotsThreeCircle,
+  navigator: Rows,
+  markers: CheckSquareOffset,
+  notepad: FilePlus,
+  parking: Garage,
+  search: MagnifyingGlass,
+  filters: Faders,
+  more: DotsThree,
+  copy: Copy,
+  check: Check,
+  info: Info,
+  move: ArrowsDownUp,
   dotsThreeCircle: DotsThreeCircle,
   command: Command,
   all: ListBullets,

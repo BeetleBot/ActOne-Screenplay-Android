@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
+import { ActivityButtons } from "./ActivityButtons";
 import { filteredCommands, type WriterCommand } from "./CommandPalette";
 import "./commandPaletteDock.css";
 
@@ -9,9 +10,9 @@ export interface EditorBottomBarProps {
   isSaving: boolean;
   visible?: boolean;
   commands?: WriterCommand[];
-  onOpenActivityBar: () => void;
   onOpenDocumentMenu: (element: HTMLElement) => void;
   onOpenCommandPalette?: () => void;
+  onOpenNavigator?: () => void;
 }
 
 export function EditorBottomBar({
@@ -19,12 +20,13 @@ export function EditorBottomBar({
   isSaving,
   visible = true,
   commands,
-  onOpenActivityBar,
   onOpenDocumentMenu,
   onOpenCommandPalette,
+  onOpenNavigator,
 }: EditorBottomBarProps) {
   const [showSavingFlash, setShowSavingFlash] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -84,7 +86,7 @@ export function EditorBottomBar({
     }
   };
 
-  const effectiveVisible = visible || isSearching;
+  const effectiveVisible = visible || isSearching || isActivityOpen;
 
   return (
     <>
@@ -135,25 +137,22 @@ export function EditorBottomBar({
           </div>
         )}
 
-        {/* Activity Bar Button (Left - hidden during command search) */}
-        <button
-          type="button"
-          className={`bottom-dock-action-button${isSearching ? " dock-item-hidden" : ""}`}
-          aria-label="Activity Bar (Coming soon)"
-          disabled
-          onClick={onOpenActivityBar}
-          title="Activity Bar (Coming soon)"
-          style={{ opacity: isSearching ? 0 : 0.35, cursor: "default" }}
-        >
-          <Icon name="activity" size={22} />
-        </button>
+        <ActivityButtons
+          open={isActivityOpen}
+          hidden={isSearching || !effectiveVisible}
+          onOpenChange={setIsActivityOpen}
+          onOpenNavigator={onOpenNavigator}
+        />
 
         {/* Document Selector Pill (Center - hidden during command search) */}
         <button
           type="button"
           className={`bottom-dock-doc-pill${showSavingFlash ? " saving" : ""}${isSearching ? " dock-item-hidden" : ""}`}
           aria-label="Switch document"
-          onClick={(e) => onOpenDocumentMenu(e.currentTarget)}
+          onClick={(e) => {
+            setIsActivityOpen(false);
+            onOpenDocumentMenu(e.currentTarget);
+          }}
         >
           <span className="bottom-dock-doc-text">
             {showSavingFlash ? "Saving..." : displayName}
@@ -210,6 +209,7 @@ export function EditorBottomBar({
             className="bottom-dock-action-button command"
             aria-label="Open command palette"
             onClick={() => {
+              setIsActivityOpen(false);
               if (commands && commands.length > 0) {
                 setIsSearching(true);
               } else if (onOpenCommandPalette) {

@@ -130,11 +130,29 @@ Anchor the panel above the document dock with safe side insets. Show the project
 
 Use a soft neutral selected row, compact document-type badges, and a check for the current document. Keep long names contained. Preserve the existing enabled/disabled behavior of each document type. Avoid heavy black selected cards, large blur effects, and decorative separators between every row.
 
+### Activity Buttons
+
+The leftmost editor dock control opens a vertical stack of four round Activity Buttons: Scene Navigator, Marker list, Notepad, and Parking. Use the matching desktop Phosphor icons, 48px opaque neutral circles, 8px gaps, and small readable labels beside the circles. Scene Navigator opens the full-screen Navigator page. Marker list, Notepad, and Parking remain placeholders; expose “Coming soon” to assistive technology without opening those panels or changing the screenplay.
+
+Animate the circles from the trigger with transform and opacity: 180ms entrances staggered by 12ms, using `cubic-bezier(0.25, 1, 0.5, 1)`, with no bounce. Collapse them toward the trigger on dismissal. Remove movement and delays for reduced motion. Keep the stack scrollable in short viewports, preserve editor focus on touch, and support keyboard navigation, Escape, outside dismissal, and dismissal when another dock control opens.
+
 ### Welcome and editor
 
 The welcome screen uses a centered ActOne mark, a clear primary action, understated secondary actions, and a simple recent-project list. Favor open spacing over extra boxed sections.
 
 Editor controls float above the writing surface without changing screenplay geometry. Preserve focus, selection, undo history, IME composition, and existing visibility behavior when styling the dock or header. Keep screenplay formatting separate from source text.
+
+### Scene Navigator
+
+Open Scene Navigator as a full-screen page inside the app, like export pages, on both phones and tablets. Keep the editor mounted underneath so its selection, composition state, and undo history survive. Use a compact safe-area header, search/filter toolbar, independently scrolling outline, and a stable bottom bar for Undo/Redo and the gesture hint. Center the outline within 960px on tablets.
+
+Keep the desktop outline anatomy: a continuous list, indented sections, scene-number badges, readable synopses beneath their owner, and small rectangular storyline tags. Use approximately 48px scene rows with 2px gaps; allow long headings and optional details to grow naturally. Keep action and collapse targets at least 44px. Put scene color on the number badge, never on a vertical accent bar. Use a neutral wash for the current row and restrained section typography.
+
+Filters offer scene colors and storylines with counts, combine with search, and remain visible as removable active filters. Display options toggle sections, scenes, synopses, and storyline tags and offer Small/Normal/Large outline text. Expand and collapse sections directly in the list; do not duplicate these controls as Expand all/Collapse all options. On phones, open options in bounded bottom panels with their own scrolling; tablets use a narrower panel on the right.
+
+Hold a scene or section row still for 400ms, then drag it; there is no drag handle. Moving before the hold activates must continue ordinary scrolling. Show a small floating heading preview, before/after insertion lines, an inside-section highlight, and a root drop target. Hovering a collapsed section while dragging expands it; proximity to list edges scrolls. Escape, touch cancellation, or Back cancels the drag. Keep the list at its current scroll position after moves and filter changes. A row's actions also provide an accessible Move destination panel and Copy scene for scenes.
+
+Moving a section carries its entire subtree and adjusts Fountain section depths. Moving a scene carries its complete text, synopsis, and metadata. Preserve editor selections with their source text and make each move one undo step. A scene or synopsis tap closes Navigator and navigates to that source line. Support keyboard row navigation, section expansion, Enter to jump, focus containment, reduced motion, and Back/Escape dismissing the current options panel before the page.
 
 ## 7. Motion and performance
 
@@ -174,6 +192,8 @@ Reduced motion removes decorative movement and unnecessary delays. Keep feedback
 | PDF settings and choice fields | `src/components/pdf/pdfExport.css`, `PdfSelectField.tsx` |
 | Command search surface | `src/components/commandPaletteDock.css` |
 | Project documents panel | `src/components/documentDropdownMenu.css` |
+| Activity Buttons | `src/components/ActivityButtons.tsx`, `activityButtons.css` |
+| Scene Navigator | `src/components/navigator/SceneNavigatorPage.tsx`, `sceneNavigator.css` |
 
 Before completing UI work, check spacing, long labels, narrow widths, keyboard space, scrolling boundaries, focus states, disabled/busy states, reduced motion, and action visibility. Run the relevant automated tests plus typecheck, lint, and the production build. Follow `AGENTS.md` for verification limits; manual device testing belongs to the user.
 

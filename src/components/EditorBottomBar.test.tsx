@@ -1,13 +1,132 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { EditorBottomBar } from "./EditorBottomBar";
+import { EditorBottomBar, type EditorBottomBarProps } from "./EditorBottomBar";
 
 // @ts-expect-error React 19 testing flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+async function renderDock(props: Partial<EditorBottomBarProps> = {}) {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(<EditorBottomBar displayName="Draft.fountain" isSaving={false} onOpenDocumentMenu={() => {}} {...props} />);
+  });
+  return {
+    container,
+    trigger: container.querySelector<HTMLButtonElement>('button[aria-label="Activity Buttons"]')!,
+    list: container.querySelector<HTMLElement>('[role="group"][aria-label="Activity Buttons"]')!,
+    async cleanup() {
+      await act(async () => root.unmount());
+      container.remove();
+    },
+  };
+}
+
 describe("EditorBottomBar", () => {
-  it("renders activity button (disabled), document pill, and command palette trigger", async () => {
+  it("opens Scene Navigator from the activity stack and closes the stack", async () => {
+    const onOpenNavigator = vi.fn();
+    const dock = await renderDock({ onOpenNavigator });
+    await act(async () => dock.trigger.click());
+    const navigator = dock.list.querySelector<HTMLButtonElement>('[aria-label="Scene Navigator"]')!;
+    expect(navigator.hasAttribute("aria-disabled")).toBe(false);
+    await act(async () => navigator.click());
+    expect(onOpenNavigator).toHaveBeenCalledOnce();
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
+    await dock.cleanup();
+  });
+  it("toggles exactly the four placeholder activities without opening panels", async () => {
+    const dock = await renderDock();
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(dock.list.hasAttribute("inert")).toBe(true);
+
+    await act(async () => dock.trigger.click());
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(dock.list.hasAttribute("inert")).toBe(false);
+    const placeholders = Array.from(dock.list.querySelectorAll("button"));
+    expect(placeholders.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Scene Navigator", "Marker list", "Notepad", "Parking",
+    ]);
+    for (const button of placeholders) {
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe("Coming soon");
+      await act(async () => button.click());
+    }
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => dock.trigger.click());
+    expect(dock.list.getAttribute("aria-hidden")).toBe("true");
+    await dock.cleanup();
+  });
+
+  it("supports keyboard navigation and returns focus on Escape", async () => {
+    const dock = await renderDock();
+    dock.trigger.focus();
+    await act(async () => {
+      dock.trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    });
+    const buttons = Array.from(dock.list.querySelectorAll("button"));
+    expect(document.activeElement).toBe(buttons[0]);
+    await act(async () => {
+      buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    });
+    expect(document.activeElement).toBe(buttons[3]);
+    await act(async () => {
+      buttons[3].dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    });
+    expect(document.activeElement).toBe(buttons[0]);
+    await act(async () => {
+      buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(document.activeElement).toBe(dock.trigger);
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
+    await dock.cleanup();
+  });
+
+  it("preserves the writing selection on pointer use and dismisses outside without stealing focus", async () => {
+    const editor = document.createElement("textarea");
+    editor.value = "INT. ROOM - DAY";
+    document.body.appendChild(editor);
+    const dock = await renderDock();
+    editor.focus();
+    editor.setSelectionRange(5, 9);
+    const pointerDown = new Event("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => {
+      dock.trigger.dispatchEvent(pointerDown);
+      dock.trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    });
+    expect(pointerDown.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(editor);
+    expect([editor.selectionStart, editor.selectionEnd]).toEqual([5, 9]);
+    await act(async () => {
+      editor.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(editor);
+    expect(editor.value).toBe("INT. ROOM - DAY");
+    await dock.cleanup();
+    editor.remove();
+  });
+
+  it("closes activities before switching documents or opening command search", async () => {
+    const onOpenDocumentMenu = vi.fn();
+    const dock = await renderDock({
+      onOpenDocumentMenu,
+      commands: [{ id: "save", label: "Save", keywords: "save", run: vi.fn() }],
+    });
+    await act(async () => dock.trigger.click());
+    await act(async () => dock.container.querySelector<HTMLButtonElement>('[aria-label="Switch document"]')!.click());
+    expect(onOpenDocumentMenu).toHaveBeenCalledTimes(1);
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => dock.trigger.click());
+    await act(async () => dock.container.querySelector<HTMLButtonElement>('[aria-label="Open command palette"]')!.click());
+    expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(dock.trigger.closest(".activity-buttons")?.hasAttribute("inert")).toBe(true);
+    expect(dock.container.querySelector('[aria-label="Search commands"]')).not.toBeNull();
+    await dock.cleanup();
+  });
+
+  it("renders Activity Buttons, document pill, and command palette trigger", async () => {
     const handleDocumentMenu = vi.fn();
     const handleCommandPalette = vi.fn();
     const container = document.createElement("div");
@@ -19,7 +138,6 @@ describe("EditorBottomBar", () => {
         <EditorBottomBar
           displayName="Test.actone -> Scene1.fountain"
           isSaving={false}
-          onOpenActivityBar={() => {}}
           onOpenDocumentMenu={handleDocumentMenu}
           onOpenCommandPalette={handleCommandPalette}
         />
@@ -27,7 +145,7 @@ describe("EditorBottomBar", () => {
     });
 
     const activityButton = container.querySelector(
-      'button[aria-label="Activity Bar (Coming soon)"]'
+      'button[aria-label="Activity Buttons"]'
     ) as HTMLButtonElement;
     const docPill = container.querySelector(
       'button[aria-label="Switch document"]'
@@ -37,7 +155,7 @@ describe("EditorBottomBar", () => {
     ) as HTMLButtonElement;
 
     expect(activityButton).toBeDefined();
-    expect(activityButton.disabled).toBe(true);
+    expect(activityButton.disabled).toBe(false);
     expect(docPill).toBeDefined();
     expect(docPill.textContent).toContain("Test.actone -> Scene1.fountain");
     expect(commandButton).toBeDefined();
@@ -66,7 +184,6 @@ describe("EditorBottomBar", () => {
         <EditorBottomBar
           displayName="Movie.actone -> Draft.fountain"
           isSaving={true}
-          onOpenActivityBar={() => {}}
           onOpenDocumentMenu={() => {}}
           onOpenCommandPalette={() => {}}
         />
@@ -97,7 +214,6 @@ describe("EditorBottomBar", () => {
           displayName="Movie.actone -> Draft.fountain"
           isSaving={false}
           visible={false}
-          onOpenActivityBar={() => {}}
           onOpenDocumentMenu={() => {}}
           onOpenCommandPalette={() => {}}
         />
@@ -131,7 +247,6 @@ describe("EditorBottomBar", () => {
           displayName="Movie.actone -> Draft.fountain"
           isSaving={false}
           commands={commands}
-          onOpenActivityBar={() => {}}
           onOpenDocumentMenu={() => {}}
         />
       );
@@ -154,9 +269,9 @@ describe("EditorBottomBar", () => {
 
     // Activity button and doc pill should be hidden during search
     const activityBtn = container.querySelector(
-      'button[aria-label="Activity Bar (Coming soon)"]'
+      'button[aria-label="Activity Buttons"]'
     ) as HTMLElement;
-    expect(activityBtn.classList.contains("dock-item-hidden")).toBe(true);
+    expect(activityBtn.closest(".activity-buttons")?.classList.contains("dock-item-hidden")).toBe(true);
 
     // Type "pdf" into search bar -> drop-up list appears
     await act(async () => {

@@ -14,7 +14,8 @@ export class TypewriterScroll {
     return !this.navigating;
   }
 
-  shouldCenter(documentChanged: boolean, composing: boolean): boolean {
+  shouldCenter(documentChanged: boolean, composing: boolean, externalNavigation = false): boolean {
+    if (externalNavigation) return false;
     if (documentChanged) this.write();
     return documentChanged && !composing && this.canCenter;
   }
