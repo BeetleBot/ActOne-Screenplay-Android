@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Box, Drawer } from "@mui/material";
 
 interface SheetProps {
@@ -8,6 +8,15 @@ interface SheetProps {
 }
 
 export function Sheet({ label, children, onClose }: SheetProps) {
+  useEffect(() => {
+    const handleBackPressed = (event: Event) => {
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener("actone:back-pressed", handleBackPressed);
+    return () => window.removeEventListener("actone:back-pressed", handleBackPressed);
+  }, [onClose]);
+
   return (
     <Drawer
       anchor="bottom"

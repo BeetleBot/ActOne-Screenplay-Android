@@ -53,13 +53,13 @@ export function EditorHeader({
   );
 }
 
-export interface EditorTopBarProps {
+export interface EditorButtonsProps {
   onBack: () => void;
   onOpenSettings: () => void;
   visible?: boolean;
 }
 
-export function EditorTopBar({ onBack, onOpenSettings, visible = true }: EditorTopBarProps) {
+export function EditorButtons({ onBack, onOpenSettings, visible = true }: EditorButtonsProps) {
   return (
     <div className={`editor-top-actions${visible ? "" : " hidden"}`}>
       <button
@@ -84,3 +84,7 @@ export function EditorTopBar({ onBack, onOpenSettings, visible = true }: EditorT
     </div>
   );
 }
+
+// Backward compatibility alias
+export const EditorTopBar = EditorButtons;
+export type EditorTopBarProps = EditorButtonsProps;

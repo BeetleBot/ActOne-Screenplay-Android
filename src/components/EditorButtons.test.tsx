@@ -1,12 +1,12 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { EditorTopBar } from "./EditorTopBar";
+import { EditorButtons } from "./EditorButtons";
 
 // @ts-expect-error React 19 testing flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("EditorTopBar", () => {
+describe("EditorButtons", () => {
   it("renders back and settings buttons and handles clicks", async () => {
     const handleBack = vi.fn();
     const handleSettings = vi.fn();
@@ -16,7 +16,7 @@ describe("EditorTopBar", () => {
 
     await act(async () => {
       root.render(
-        <EditorTopBar onBack={handleBack} onOpenSettings={handleSettings} />
+        <EditorButtons onBack={handleBack} onOpenSettings={handleSettings} />
       );
     });
 

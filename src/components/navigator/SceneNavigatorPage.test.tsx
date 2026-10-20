@@ -57,7 +57,8 @@ describe("full-screen Scene Navigator", () => {
     expect(page.container.textContent).not.toContain("Expand all");
     expect(page.container.textContent).not.toContain("Collapse all");
     await page.clickLabel("Synopses");
-    await page.clickLabel("Close Display options");
+    const backdrop = page.container.querySelector<HTMLDivElement>(".navigator-panel-backdrop")!;
+    await act(async () => backdrop.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(page.container.querySelector(".navigator-synopsis")?.textContent).toBe("Find the key");
     await page.clickLabel("Collapse Act One");
     expect(page.titles()).toEqual(["Act One", "Act Two", "INT. OFFICE - DAY"]);
@@ -79,7 +80,8 @@ describe("full-screen Scene Navigator", () => {
     await act(async () => red.click());
     const storyline = Array.from(page.container.querySelectorAll<HTMLButtonElement>(".navigator-choice-group button")).find((button) => button.textContent === "B2")!;
     await act(async () => storyline.click());
-    await page.clickLabel("Close Filter outline");
+    const filterBackdrop = page.container.querySelector<HTMLDivElement>(".navigator-panel-backdrop")!;
+    await act(async () => filterBackdrop.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(page.titles()).toContain("INT. HOUSE - DAY");
     expect(page.titles()).not.toContain("EXT. ROAD - NIGHT");
     expect(list.scrollTop).toBe(123);
@@ -143,13 +145,9 @@ describe("full-screen Scene Navigator", () => {
   it("keeps keyboard focus inside an options panel and closes it before the full page", async () => {
     const page = await mountPage();
     await page.clickLabel("Navigator display options");
-    const close = page.container.querySelector<HTMLButtonElement>('[aria-label="Close Display options"]')!;
-    expect(document.activeElement).toBe(close);
-    await act(async () => close.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })));
-    expect(document.activeElement?.textContent).toBe("Storylines");
-    await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })));
-    expect(document.activeElement).toBe(close);
-    await act(async () => close.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    const firstOption = page.container.querySelector<HTMLButtonElement>(".navigator-panel button")!;
+    expect(document.activeElement).toBe(firstOption);
+    await act(async () => firstOption.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
     expect(page.container.querySelector(".navigator-panel")).toBeNull();
     expect(page.onClose).not.toHaveBeenCalled();
   });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "./Icons";
 import { NewDocumentDialog } from "./ProjectDialogs";
 import type { Project } from "../document/project";
@@ -21,6 +21,20 @@ export function DocumentDropdownMenu({
   onAddScript,
 }: DocumentDropdownMenuProps) {
   const [isNewDialogOpen, setIsNewDialogOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleBackPressed = (event: Event) => {
+      event.preventDefault();
+      if (isNewDialogOpen) {
+        setIsNewDialogOpen(false);
+      } else {
+        onClose();
+      }
+    };
+    window.addEventListener("actone:back-pressed", handleBackPressed);
+    return () => window.removeEventListener("actone:back-pressed", handleBackPressed);
+  }, [open, isNewDialogOpen, onClose]);
 
   if (!open || !project) {
     return null;

@@ -30,8 +30,8 @@ import {
 } from "./platform/files";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import type { WriterCommand } from "./components/CommandPalette";
-import { EditorTopBar } from "./components/EditorTopBar";
-import { EditorBottomBar } from "./components/EditorBottomBar";
+import { EditorButtons } from "./components/EditorButtons";
+import { ActionDock } from "./components/ActionDock";
 import { NewProjectDialog, RenameProjectDialog } from "./components/ProjectDialogs";
 import { DocumentDropdownMenu } from "./components/DocumentDropdownMenu";
 import { ToastNotification } from "./components/ToastNotification";
@@ -263,14 +263,31 @@ export function App() {
   // Android hardware/gesture back and browser history back handling
   useEffect(() => {
     const handleBack = () => {
+      // 1. If an active modal dialog/sheet has registered a back handler, let it close first
+      const handled = window.dispatchEvent(new CustomEvent("actone:back-pressed", { cancelable: true }));
+      if (!handled) {
+        return true;
+      }
+
+      // 2. If dropdown menu (e.g. project files dropup) is open, close it
+      if (dropdownAnchor) {
+        setDropdownAnchor(null);
+        return true;
+      }
+
+      // 3. If navigator is open, pass back event into it (closes overlay panel first, then navigator)
       if (panel === "navigator") {
         window.dispatchEvent(new Event("actone:navigator-back", { cancelable: true }));
         return true;
       }
+
+      // 4. If any top-level panel is open (PDF, Export, Rename, etc.), close it
       if (panel !== null) {
         setPanel(null);
         return true;
       }
+
+      // 5. Only when on the bare editor screen with nothing open, back gesture goes to Welcome screen
       if (!welcome) {
         void handleBackToWelcome();
         return true;
@@ -289,7 +306,7 @@ export function App() {
       delete (window as unknown as { __handleAndroidBack?: () => boolean }).__handleAndroidBack;
       window.removeEventListener("popstate", onPopState);
     };
-  }, [welcome, handleBackToWelcome, panel]);
+  }, [welcome, handleBackToWelcome, panel, dropdownAnchor]);
 
   useEffect(() => {
     if (!welcome) {
@@ -478,9 +495,6 @@ export function App() {
       "application/pdf"
     );
 
-    if (success) {
-      notify("PDF exported.");
-    }
     return success;
   }
 
@@ -494,7 +508,6 @@ export function App() {
     const mime = settings.format === "fdx" ? "application/xml" :
       settings.format === "fountain" ? "text/plain" : "application/zip";
     const success = await writeDocument(name, bytes, mime);
-    if (success) notify(`${settings.format === "fdx" ? "FDX" : settings.format === "fadein" ? "Fade In" : "Fountain"} exported.`);
     return success;
   }
 
@@ -640,7 +653,7 @@ export function App() {
           />
         ) : (
           <main className="writer">
-            <EditorTopBar
+            <EditorButtons
               onBack={() => void handleBackToWelcome()}
               onOpenSettings={() => notify("Quick settings coming soon")}
               visible={headerVisible}
@@ -677,7 +690,7 @@ export function App() {
               }}
             />
 
-            <EditorBottomBar
+            <ActionDock
               displayName={displayName}
               isSaving={status === "Saving…"}
               visible={headerVisible}

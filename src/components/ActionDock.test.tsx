@@ -1,17 +1,17 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { EditorBottomBar, type EditorBottomBarProps } from "./EditorBottomBar";
+import { ActionDock, type ActionDockProps } from "./ActionDock";
 
 // @ts-expect-error React 19 testing flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-async function renderDock(props: Partial<EditorBottomBarProps> = {}) {
+async function renderDock(props: Partial<ActionDockProps> = {}) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => {
-    root.render(<EditorBottomBar displayName="Draft.fountain" isSaving={false} onOpenDocumentMenu={() => {}} {...props} />);
+    root.render(<ActionDock displayName="Draft.fountain" isSaving={false} onOpenDocumentMenu={() => {}} {...props} />);
   });
   return {
     container,
@@ -24,7 +24,7 @@ async function renderDock(props: Partial<EditorBottomBarProps> = {}) {
   };
 }
 
-describe("EditorBottomBar", () => {
+describe("ActionDock", () => {
   it("opens Scene Navigator from the activity stack and closes the stack", async () => {
     const onOpenNavigator = vi.fn();
     const dock = await renderDock({ onOpenNavigator });
@@ -135,7 +135,7 @@ describe("EditorBottomBar", () => {
 
     await act(async () => {
       root.render(
-        <EditorBottomBar
+        <ActionDock
           displayName="Test.actone -> Scene1.fountain"
           isSaving={false}
           onOpenDocumentMenu={handleDocumentMenu}
@@ -181,7 +181,7 @@ describe("EditorBottomBar", () => {
 
     await act(async () => {
       root.render(
-        <EditorBottomBar
+        <ActionDock
           displayName="Movie.actone -> Draft.fountain"
           isSaving={true}
           onOpenDocumentMenu={() => {}}
@@ -210,7 +210,7 @@ describe("EditorBottomBar", () => {
 
     await act(async () => {
       root.render(
-        <EditorBottomBar
+        <ActionDock
           displayName="Movie.actone -> Draft.fountain"
           isSaving={false}
           visible={false}
@@ -243,7 +243,7 @@ describe("EditorBottomBar", () => {
 
     await act(async () => {
       root.render(
-        <EditorBottomBar
+        <ActionDock
           displayName="Movie.actone -> Draft.fountain"
           isSaving={false}
           commands={commands}

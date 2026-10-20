@@ -1,8 +1,10 @@
 import React, { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { CircularProgress } from "@mui/material";
 import { Icon, type IconName } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
 import { filteredCommands, type WriterCommand } from "./CommandPalette";
 import "./commandPaletteDock.css";
+import "./actionDock.css";
 
 const activities: { icon: IconName; label: string }[] = [
   { icon: "navigator", label: "Scene Navigator" },
@@ -103,11 +105,14 @@ export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator }:
               }
             }}
           >
-            <span className="activity-button-orb"><Icon name={activity.icon} size={22} /></span>
-            <span className="activity-button-label" aria-hidden="true">{activity.label}</span>
+            <span className="activity-button-orb">
+              <Icon name={activity.icon} size={22} />
+            </span>
+            <span className="activity-button-label">{activity.label}</span>
           </button>
         ))}
       </div>
+
       <button
         ref={triggerRef}
         type="button"
@@ -138,7 +143,7 @@ export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator }:
   );
 }
 
-export interface EditorBottomBarProps {
+export interface ActionDockProps {
   displayName: string;
   isSaving: boolean;
   visible?: boolean;
@@ -148,7 +153,7 @@ export interface EditorBottomBarProps {
   onOpenNavigator?: () => void;
 }
 
-export function EditorBottomBar({
+export function ActionDock({
   displayName,
   isSaving,
   visible = true,
@@ -156,8 +161,8 @@ export function EditorBottomBar({
   onOpenDocumentMenu,
   onOpenCommandPalette,
   onOpenNavigator,
-}: EditorBottomBarProps) {
-  const [showSavingFlash, setShowSavingFlash] = useState(false);
+}: ActionDockProps) {
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [isSearching, setIsSearching] = useState(false);
   const [isActivityOpen, setIsActivityOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -165,20 +170,24 @@ export function EditorBottomBar({
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const wasSavingRef = useRef(false);
 
   useEffect(() => {
     let timer: number | undefined;
     if (isSaving) {
-      setShowSavingFlash(true);
-    } else if (showSavingFlash) {
+      setSaveStatus("saving");
+      wasSavingRef.current = true;
+    } else if (wasSavingRef.current) {
+      wasSavingRef.current = false;
+      setSaveStatus("saved");
       timer = window.setTimeout(() => {
-        setShowSavingFlash(false);
-      }, 1200);
+        setSaveStatus("idle");
+      }, 1500);
     }
     return () => {
       if (timer) window.clearTimeout(timer);
     };
-  }, [isSaving, showSavingFlash]);
+  }, [isSaving]);
 
   useEffect(() => {
     if (isSearching) {
@@ -276,15 +285,16 @@ export function EditorBottomBar({
 
         <button
           type="button"
-          className={`bottom-dock-doc-pill${showSavingFlash ? " saving" : ""}${isSearching ? " dock-item-hidden" : ""}`}
+          className={`bottom-dock-doc-pill${saveStatus !== "idle" ? ` ${saveStatus}` : ""}${isSearching ? " dock-item-hidden" : ""}`}
           aria-label="Switch document"
           onClick={(e) => {
             setIsActivityOpen(false);
             onOpenDocumentMenu(e.currentTarget);
           }}
         >
+          {saveStatus === "saved" && <Icon name="check" size={14} className="bottom-dock-status-icon" />}
           <span className="bottom-dock-doc-text">
-            {showSavingFlash ? "Saving..." : displayName}
+            {saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved Successfully" : displayName}
           </span>
         </button>
 
@@ -351,5 +361,124 @@ export function EditorBottomBar({
         )}
       </nav>
     </>
+  );
+}
+
+// Backward compatibility alias
+export const EditorBottomBar = ActionDock;
+export type EditorBottomBarProps = ActionDockProps;
+
+/* -------------------------------------------------------------------------- */
+/* Button Action Dock (for Export Pages)                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface ButtonActionDockProps {
+  label: string;
+  loadingLabel?: string;
+  successLabel?: string;
+  isLoading?: boolean;
+  isSuccess?: boolean;
+  disabled?: boolean;
+  icon?: IconName;
+  onClick: () => void;
+}
+
+export function ButtonActionDock({
+  label,
+  loadingLabel = "Exporting…",
+  successLabel = "Export Successful",
+  isLoading = false,
+  isSuccess = false,
+  disabled = false,
+  icon = "file",
+  onClick,
+}: ButtonActionDockProps) {
+  return (
+    <nav className="action-dock action-dock-button" aria-label="Action Dock">
+      <button
+        type="button"
+        className={`action-dock-submit-btn${isSuccess ? " success" : ""}`}
+        disabled={disabled || isLoading || isSuccess}
+        onClick={onClick}
+      >
+        {isLoading ? (
+          <CircularProgress size={18} color="inherit" />
+        ) : isSuccess ? (
+          <Icon name="check" size={20} />
+        ) : (
+          <Icon name={icon} size={20} />
+        )}
+        <span>{isLoading ? loadingLabel : isSuccess ? successLabel : label}</span>
+      </button>
+    </nav>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Navigator Action Dock                                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface NavigatorActionDockProps {
+  query: string;
+  placeholder?: string;
+  activeFiltersCount?: number;
+  onQueryChange: (query: string) => void;
+  onOpenFilters: () => void;
+  onOpenDisplayOptions: () => void;
+}
+
+export function NavigatorActionDock({
+  query,
+  placeholder = "Search outline…",
+  activeFiltersCount = 0,
+  onQueryChange,
+  onOpenFilters,
+  onOpenDisplayOptions,
+}: NavigatorActionDockProps) {
+  return (
+    <nav className="action-dock action-dock-navigator" aria-label="Outline navigation controls">
+      <button
+        type="button"
+        className={`bottom-dock-action-button navigator-dock-filter-btn navigator-filter-button${activeFiltersCount > 0 ? " active" : ""}`}
+        aria-label={`Filter outline${activeFiltersCount ? ` (${activeFiltersCount} active)` : ""}`}
+        onClick={onOpenFilters}
+        title="Filter outline"
+      >
+        <Icon name="filters" size={20} />
+        {activeFiltersCount > 0 && <span className="navigator-dock-badge">{activeFiltersCount}</span>}
+      </button>
+
+      <div className="navigator-dock-search-container">
+        <Icon name="search" size={18} className="navigator-dock-search-icon" />
+        <input
+          type="search"
+          className="navigator-dock-search-input"
+          value={query}
+          placeholder={placeholder}
+          aria-label="Search outline"
+          onChange={(e) => onQueryChange(e.target.value)}
+        />
+        {query && (
+          <button
+            type="button"
+            className="navigator-dock-clear-btn"
+            aria-label="Clear search"
+            onClick={() => onQueryChange("")}
+          >
+            <Icon name="close" size={16} />
+          </button>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="bottom-dock-action-button navigator-dock-display-btn"
+        aria-label="Navigator display options"
+        onClick={onOpenDisplayOptions}
+        title="Navigator display options"
+      >
+        <Icon name="more" size={20} />
+      </button>
+    </nav>
   );
 }

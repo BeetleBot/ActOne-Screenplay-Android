@@ -1,0 +1,246 @@
+/* Dynamic Island Action Dock Styles & Fluid Animations */
+
+.action-dock {
+  position: absolute;
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  max-width: 540px;
+  margin: 0 auto;
+  height: 52px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px;
+  z-index: 35;
+  box-sizing: border-box;
+  animation: dynamic-island-bounce-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              width 260ms cubic-bezier(0.16, 1, 0.3, 1),
+              height 260ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 220ms ease,
+              border-color 220ms ease,
+              box-shadow 260ms ease,
+              border-radius 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dynamic-island-bounce-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Button Action Dock (Export PDF, Export Screenplay) */
+.action-dock-button {
+  padding: 4px;
+}
+
+.action-dock-submit-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--accent-color);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 200ms ease;
+}
+
+.action-dock-submit-btn:not(:disabled):hover {
+  filter: brightness(1.05);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.action-dock-submit-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.action-dock-submit-btn:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
+.action-dock-submit-btn.success {
+  background: #10b981;
+  color: #fff;
+  animation: dynamic-island-success-pulse 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes dynamic-island-success-pulse {
+  0% { transform: scale(0.96); }
+  50% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+/* Navigator Action Dock */
+.action-dock-navigator {
+  gap: 8px;
+}
+
+.navigator-dock-filter-btn,
+.navigator-dock-display-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease;
+}
+
+.navigator-dock-filter-btn:active,
+.navigator-dock-display-btn:active {
+  transform: scale(0.92);
+}
+
+.navigator-dock-filter-btn.active {
+  background: var(--selection-bg);
+  color: var(--accent-color);
+}
+
+.navigator-dock-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 9999px;
+  background: var(--accent-color);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+  animation: dynamic-island-badge-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes dynamic-island-badge-pop {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.navigator-dock-search-container {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.navigator-dock-search-container:focus-within {
+  background: rgba(0, 0, 0, 0.07);
+  border-color: var(--border-strong);
+}
+
+.navigator-dock-search-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.navigator-dock-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 500;
+  -webkit-appearance: none;
+}
+
+.navigator-dock-search-input::placeholder {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.navigator-dock-clear-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.navigator-dock-clear-btn:hover {
+  background: rgba(0, 0, 0, 0.14);
+  color: var(--text-main);
+}
+
+/* Save State Dynamic Flash in Document Pill */
+.bottom-dock-doc-pill.saving {
+  color: var(--accent-color);
+  animation: dynamic-island-pulse 1.4s infinite ease-in-out;
+}
+
+.bottom-dock-doc-pill.saved {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #059669 !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+  animation: dynamic-island-success-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.bottom-dock-status-icon {
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+@keyframes dynamic-island-pulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.99); }
+  50% { opacity: 1; transform: scale(1.01); }
+}
+
+@keyframes dynamic-island-success-pop {
+  0% { transform: scale(0.95); }
+  60% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}

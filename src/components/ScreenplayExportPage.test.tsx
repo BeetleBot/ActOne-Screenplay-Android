@@ -33,7 +33,8 @@ describe("ScreenplayExportPage", () => {
     expect(onExport).toHaveBeenCalledWith({
       format: "fdx", titlePage: true, sections: false, synopses: false,
     }, "Draft");
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(document.body.textContent).toContain("Export Successful");
+    expect(onClose).not.toHaveBeenCalled();
 
     await act(async () => { root.unmount(); });
     host.remove();

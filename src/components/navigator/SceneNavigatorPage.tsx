@@ -6,6 +6,7 @@ import { LineType, parseScreenplay } from "../../parser";
 import { copyText } from "../../platform/clipboard";
 import { getSceneBlockAtLine } from "../../editor/sceneBlock";
 import { Icon } from "../Icons";
+import { NavigatorActionDock } from "../ActionDock";
 import {
   buildNavigatorRows,
   defaultNavigatorOptions,
@@ -86,11 +87,14 @@ interface NavigatorPanelProps {
 
 function NavigatorPanel({ title, children, footer, onClose }: NavigatorPanelProps) {
   const titleId = useId();
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const previous = document.activeElement;
-    closeRef.current?.focus();
+    const firstFocusable = panelRef.current?.querySelector<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), [tabindex="0"]'
+    );
+    firstFocusable?.focus();
     return () => {
       requestAnimationFrame(() => {
         if (previous instanceof HTMLElement && previous.isConnected && !previous.closest("[inert]")) previous.focus();
@@ -100,12 +104,9 @@ function NavigatorPanel({ title, children, footer, onClose }: NavigatorPanelProp
 
   return (
     <div className="navigator-panel-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="navigator-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <section ref={panelRef} className="navigator-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <header>
           <h2 id={titleId}>{title}</h2>
-          <button ref={closeRef} type="button" className="navigator-icon-button" aria-label={`Close ${title}`} onClick={onClose}>
-            <Icon name="close" />
-          </button>
         </header>
         <div className="navigator-panel-body">{children}</div>
         {footer && <footer>{footer}</footer>}
@@ -436,23 +437,18 @@ export function SceneNavigatorPage({ title, source, editor, session, prose = fal
   return (
     <div ref={rootRef} className="scene-navigator-page" role="dialog" aria-modal="true"
       aria-labelledby="scene-navigator-title" onKeyDown={handleKeys}>
-      <div className="navigator-page-content" inert={Boolean(overlay)}>
-        <header className="navigator-header">
+      <div className="navigator-page-content">
+        <header className="navigator-header" inert={Boolean(overlay)}>
           <button ref={closeRef} type="button" className="navigator-back-button" aria-label="Close Scene Navigator" onClick={onClose}><Icon name="chevronLeft" size={22} /></button>
           <div className="navigator-header-title"><h1 id="scene-navigator-title">{prose ? "Table of contents" : "Scene Navigator"}</h1><p>{title}</p></div>
+          {!prose && <>
+            <button type="button" className="navigator-icon-button" aria-label="Undo" disabled={undoDepth(editor.state) === 0} onClick={() => undo(editor)}><Icon name="undo" /></button>
+            <button type="button" className="navigator-icon-button" aria-label="Redo" disabled={redoDepth(editor.state) === 0} onClick={() => redo(editor)}><Icon name="redo" /></button>
+          </>}
           <button type="button" className="navigator-icon-button" aria-label="Using Navigator" onClick={() => setOverlay("help")}><Icon name="info" /></button>
-          <button type="button" className="navigator-icon-button" aria-label="Navigator display options" onClick={() => setOverlay("display")}><Icon name="more" /></button>
         </header>
-        <div className="navigator-workspace">
-          <div className="navigator-toolbar">
-            <label className="navigator-search"><Icon name="search" size={20} /><span className="navigator-sr-only">Search outline</span>
-              <input type="search" value={options.query} placeholder={prose ? "Search headings…" : "Search outline…"} onChange={(event) => changeOptions({ query: event.target.value })} />
-              {options.query && <button type="button" className="navigator-icon-button" aria-label="Clear search" onClick={() => changeOptions({ query: "" })}><Icon name="close" size={18} /></button>}
-            </label>
-            {!prose && <button type="button" className={`navigator-filter-button${activeFilters ? " active" : ""}`} aria-label={`Filter outline${activeFilters ? ` (${activeFilters} active)` : ""}`}
-              onClick={() => setOverlay("filters")}><Icon name="filters" size={20} /><span>Filters</span>{activeFilters > 0 && <b>{activeFilters}</b>}</button>}
-          </div>
-          {activeFilters > 0 && <div className="navigator-active-filters">
+        <div className="navigator-workspace" inert={Boolean(overlay)}>
+          {activeFilters > 0 && <div className="navigator-active-filters" style={{ paddingTop: 8 }}>
             {options.color && <button type="button" onClick={() => changeOptions({ color: null })}>Color: {options.color}<Icon name="close" size={14} /></button>}
             {options.storyline && <button type="button" onClick={() => changeOptions({ storyline: null })}>{options.storyline}<Icon name="close" size={14} /></button>}
           </div>}
@@ -475,13 +471,14 @@ export function SceneNavigatorPage({ title, source, editor, session, prose = fal
             {hold.drag && <div className={`navigator-root-target${hold.drag.target?.placement === "root" ? " active" : ""}`} data-nav-root>Move outside all sections</div>}
           </div>
         </div>
-        <footer className="navigator-footer">
-          <span className="navigator-footer-hint">{prose ? "Tap a heading to return to the page." : hold.drag ? "Release to move · Escape to cancel" : "Tap to jump · Hold a row to move"}</span>
-          {!prose && <div className="navigator-history-actions">
-            <button type="button" className="navigator-icon-button" aria-label="Undo" disabled={undoDepth(editor.state) === 0} onClick={() => undo(editor)}><Icon name="undo" /></button>
-            <button type="button" className="navigator-icon-button" aria-label="Redo" disabled={redoDepth(editor.state) === 0} onClick={() => redo(editor)}><Icon name="redo" /></button>
-          </div>}
-        </footer>
+        <NavigatorActionDock
+          query={options.query}
+          placeholder={prose ? "Search headings…" : "Search outline…"}
+          activeFiltersCount={activeFilters}
+          onQueryChange={(query) => changeOptions({ query })}
+          onOpenFilters={() => setOverlay("filters")}
+          onOpenDisplayOptions={() => setOverlay("display")}
+        />
       </div>
       {status && <div className="navigator-status" role="status" aria-live="polite">{status}</div>}
       {hold.drag && <div className="navigator-drag-preview" aria-hidden="true" style={{ transform: `translate(${Math.max(16, Math.min(hold.drag.x + 12, window.innerWidth - 296))}px, ${Math.max(16, hold.drag.y - 52)}px)` }}>{getSceneTitle(hold.drag.item.line)}</div>}

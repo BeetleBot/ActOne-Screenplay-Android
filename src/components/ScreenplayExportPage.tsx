@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Alert, CircularProgress, Switch } from "@mui/material";
-import { Icon } from "./Icons";
+import { Alert, Switch } from "@mui/material";
+import { ButtonActionDock } from "./ActionDock";
 import type { ScreenplayExportSettings, ScreenplayFormat } from "../screenplay/screenplayTransfer";
 import "./exportPage.css";
 import "./screenplayExport.css";
@@ -26,6 +26,7 @@ export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExp
   });
   const [fileName, setFileName] = useState(title);
   const [exporting, setExporting] = useState(false);
+  const [exportSuccess, setExportSuccess] = useState(false);
   const [error, setError] = useState("");
 
   function update(patch: Partial<ScreenplayExportSettings>) {
@@ -37,7 +38,13 @@ export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExp
     setExporting(true);
     setError("");
     try {
-      if (await onExport(settings, fileName.trim() || title)) onClose();
+      const saved = await onExport(settings, fileName.trim() || title);
+      if (saved) {
+        setExportSuccess(true);
+        setTimeout(() => {
+          setExportSuccess(false);
+        }, 3000);
+      }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -48,20 +55,10 @@ export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExp
   return (
     <div className="screenplay-export-fullscreen" role="dialog" aria-modal="true" aria-labelledby="screenplay-export-title">
       <header className="screenplay-export-header">
-        <button
-          type="button"
-          className="screenplay-export-close-btn"
-          aria-label="Close export screenplay"
-          onClick={onClose}
-          disabled={exporting}
-        >
-          <Icon name="close" size={22} />
-        </button>
         <div>
           <h1 id="screenplay-export-title" className="screenplay-export-title">
             Export Screenplay
           </h1>
-          <p className="screenplay-export-subtitle">{title}</p>
         </div>
       </header>
 
@@ -146,25 +143,14 @@ export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExp
         )}
       </main>
 
-      <footer className="screenplay-export-footer">
-        <button
-          type="button"
-          className="screenplay-export-submit-btn"
-          disabled={exporting}
-          onClick={() => void exportFile()}
-        >
-          {exporting ? (
-            <CircularProgress size={18} color="inherit" />
-          ) : (
-            <Icon name="file" size={20} />
-          )}
-          <span>
-            {exporting
-              ? "Exporting…"
-              : `Export ${formats.find((format) => format.id === settings.format)?.label}`}
-          </span>
-        </button>
-      </footer>
+      <ButtonActionDock
+        label={`Export ${formats.find((format) => format.id === settings.format)?.label}`}
+        loadingLabel="Exporting…"
+        successLabel="Export Successful"
+        isLoading={exporting}
+        isSuccess={exportSuccess}
+        onClick={() => void exportFile()}
+      />
     </div>
   );
 }

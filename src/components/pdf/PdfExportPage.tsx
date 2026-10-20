@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, CircularProgress } from "@mui/material";
-import { Icon } from "../Icons";
+import { Alert } from "@mui/material";
 import { defaultPdfSettings, validatePdfSettings, type PdfSettings } from "../../pdf/pdfSettings";
 import { availablePdfFonts, detectScripts, SCRIPT_FONTS } from "../../pdf/scriptFonts";
 import { PdfDocumentOptions } from "./PdfDocumentOptions";
 import { PdfFormattingOptions } from "./PdfFormattingOptions";
 import { PdfWatermarkOptions } from "./PdfWatermarkOptions";
+import { ButtonActionDock } from "../ActionDock";
 import "../exportPage.css";
 import "./pdfExport.css";
 
@@ -41,6 +41,7 @@ export function PdfExportPage({
   const [systemFonts, setSystemFonts] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [exportSuccess, setExportSuccess] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +76,13 @@ export function PdfExportPage({
     setError("");
     try {
       onSettingsChange(settings);
-      if (await onExport(settings, fileName.trim() || title)) onClose();
+      const saved = await onExport(settings, fileName.trim() || title);
+      if (saved) {
+        setExportSuccess(true);
+        setTimeout(() => {
+          setExportSuccess(false);
+        }, 3000);
+      }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -86,23 +93,10 @@ export function PdfExportPage({
   return (
     <div className="pdf-export-fullscreen" role="dialog" aria-modal="true" aria-labelledby="pdf-export-title">
       <header className="pdf-export-header">
-        <button
-          type="button"
-          className="pdf-export-close-btn"
-          aria-label="Close PDF export"
-          disabled={exporting}
-          onClick={onClose}
-        >
-          <Icon name="close" size={22} />
-        </button>
         <div>
           <h1 id="pdf-export-title" className="pdf-export-title">
             Export PDF
           </h1>
-          <p className="pdf-export-subtitle">
-            {settings.paperSize === "a4" ? "A4" : "US Letter"} ·{" "}
-            {settings.fontFamily === "courier-prime" ? "Courier Prime" : "Courier Prime Sans"}
-          </p>
         </div>
       </header>
 
@@ -169,26 +163,14 @@ export function PdfExportPage({
         </fieldset>
       </main>
 
-      <footer className="pdf-export-footer">
-        <button
-          type="button"
-          className="pdf-export-submit-btn"
-          disabled={exporting}
-          onClick={() => void exportFile()}
-        >
-          {exporting ? (
-            <CircularProgress size={18} color="inherit" />
-          ) : (
-            <Icon name="file" size={20} />
-          )}
-          <span>{exporting ? "Creating PDF…" : "Export to PDF"}</span>
-        </button>
-        <span className="pdf-export-hint">
-          {exporting
-            ? "Preparing your screenplay. Keep this page open."
-            : "Choose where to save after the PDF is ready."}
-        </span>
-      </footer>
+      <ButtonActionDock
+        label="Export to PDF"
+        loadingLabel="Exporting…"
+        successLabel="Export Successful"
+        isLoading={exporting}
+        isSuccess={exportSuccess}
+        onClick={() => void exportFile()}
+      />
     </div>
   );
 }
