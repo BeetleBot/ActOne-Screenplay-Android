@@ -5,8 +5,8 @@ import { EditorView } from "@codemirror/view";
 import { history } from "@codemirror/commands";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lineTypesField } from "../../editor/fountainSyntax";
-import { SceneNavigatorPage } from "./SceneNavigatorPage";
-import { createNavigatorSession } from "./useNavigatorOutline";
+import { SceneNavigatorPage, createNavigatorSession } from "./SceneNavigatorPage";
+
 
 // @ts-expect-error React 19 testing flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -172,3 +172,4 @@ describe("full-screen Scene Navigator", () => {
     expect(page.onClose).toHaveBeenCalledOnce();
   });
 });
+

@@ -40,7 +40,7 @@ import { PdfExportPage } from "./components/pdf/PdfExportPage";
 import { pdfSettingsFromProject, type PdfSettings } from "./pdf/pdfSettings";
 import { ScreenplayExportPage } from "./components/ScreenplayExportPage";
 import { SceneNavigatorPage } from "./components/navigator/SceneNavigatorPage";
-import { createNavigatorSession, type NavigatorSession } from "./components/navigator/useNavigatorOutline";
+import { type NavigatorSession, createNavigatorSession } from "./components/navigator/SceneNavigatorPage";
 import { importScreenplay } from "./screenplay/importScreenplay";
 import { screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/exportScreenplay";
 
@@ -790,3 +790,5 @@ export function App() {
     </>
   );
 }
+
+

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent, type RefObject } from "react";
 import { LineType } from "../../parser";
-import { outlineBlockEnd, outlineKey, type OutlineItem } from "./navigatorModel";
-import type { OutlineDropTarget } from "../../editor/moveOutlineBlock";
+import { outlineBlockEnd, outlineKey, type OutlineItem, type OutlineDropTarget } from "./navigatorModel";
+
 
 export const HOLD_TO_DRAG_MS = 400;
 
@@ -174,3 +174,4 @@ export function useHoldToDrag(options: HoldToDragOptions) {
     onTouchStart,
   };
 }
+
