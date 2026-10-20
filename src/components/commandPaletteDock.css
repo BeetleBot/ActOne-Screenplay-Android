@@ -1,3 +1,144 @@
+.activity-buttons {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+
+.activity-buttons .activity-buttons-trigger {
+  width: 44px;
+  height: 44px;
+  transition: background-color 150ms ease, color 150ms ease, transform 140ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.activity-buttons-open .activity-buttons-trigger {
+  background: var(--accent-color);
+  color: var(--bg-surface);
+}
+
+.activity-buttons-list {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: -10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 64px));
+  /* --app-height is 100% on Android; percentages here would resolve against the 44px trigger. */
+  max-height: max(0px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 112px));
+  padding: 8px;
+  overflow: visible;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 200ms;
+}
+
+.activity-buttons-list::-webkit-scrollbar { display: none; }
+
+.activity-buttons-open .activity-buttons-list {
+  pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.activity-button {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: default;
+  opacity: 0;
+  transform: translateY(var(--activity-rise));
+  transition: transform 160ms cubic-bezier(0.25, 1, 0.5, 1), opacity 120ms ease;
+  transition-delay: var(--activity-exit-delay);
+}
+
+.activity-buttons-open .activity-button {
+  opacity: 1;
+  transform: translateY(0);
+  transition-duration: 180ms, 150ms;
+  transition-delay: var(--activity-enter-delay);
+}
+
+.activity-button-orb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: var(--bg-surface-elevated);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.10);
+}
+
+.activity-button:not([aria-disabled="true"]) { cursor: pointer; }
+
+.activity-button-label {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.activity-buttons-open .activity-button-label { opacity: 1; transition-delay: 60ms; }
+.activity-buttons .activity-buttons-trigger:active { transform: scale(0.96); }
+.activity-buttons-trigger:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.activity-button:focus-visible { outline: none; }
+.activity-button:focus-visible .activity-button-orb { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+.activity-buttons-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.editor-bottom-dock.dock-hidden .activity-buttons {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.activity-buttons.dock-item-hidden {
+  flex-basis: 0;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Bound the stack when landscape or the software keyboard leaves little room. */
+@media (max-height: 400px) {
+  .activity-buttons-list { overflow-y: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-buttons *, .activity-buttons-list {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 body .dock-search-backdrop {
   background: rgba(16, 16, 18, 0.28);
   backdrop-filter: none;
@@ -128,3 +269,4 @@ body .dock-search-backdrop {
   .editor-bottom-dock.search-active .dock-dropup-list { animation: none; }
   .editor-bottom-dock.search-active * { transition-duration: 0.01ms !important; }
 }
+

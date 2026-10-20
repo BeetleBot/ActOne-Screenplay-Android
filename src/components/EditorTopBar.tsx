@@ -1,6 +1,59 @@
+import { useEffect, useState, type MouseEvent } from "react";
 import { Icon } from "./Icons";
 
-interface EditorTopBarProps {
+export interface EditorHeaderProps {
+  displayName: string;
+  isSaving: boolean;
+  typewriter?: boolean;
+  visible: boolean;
+  onClick: (e: MouseEvent<HTMLButtonElement>) => void;
+}
+
+export function EditorHeader({
+  displayName,
+  isSaving,
+  typewriter,
+  visible,
+  onClick,
+}: EditorHeaderProps) {
+  const [showSavingFlash, setShowSavingFlash] = useState(false);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    if (isSaving) {
+      setShowSavingFlash(true);
+    } else if (showSavingFlash) {
+      timer = window.setTimeout(() => {
+        setShowSavingFlash(false);
+      }, 1200);
+    }
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [isSaving, showSavingFlash]);
+
+  const isPillVisible = visible || showSavingFlash;
+
+  return (
+    <header className={`editor-top-bar${isPillVisible ? "" : " hidden"}`}>
+      <button
+        type="button"
+        className={`document-title-button${showSavingFlash ? " saving" : ""}`}
+        aria-label="Switch document"
+        onClick={onClick}
+      >
+        <span className="document-title-text">
+          {showSavingFlash ? "Saving..." : displayName}
+        </span>
+        {typewriter && !showSavingFlash && (
+          <span className="document-typewriter-dot" title="Typewriter mode" />
+        )}
+      </button>
+    </header>
+  );
+}
+
+export interface EditorTopBarProps {
   onBack: () => void;
   onOpenSettings: () => void;
   visible?: boolean;
