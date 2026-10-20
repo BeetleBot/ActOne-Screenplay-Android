@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { strToU8, zipSync } from "fflate";
-import { importScreenplay } from "./importScreenplay";
-import { screenplayExportBytes } from "./exportScreenplay";
+import { importScreenplay } from "./screenplayTransfer";
+import { screenplayExportBytes } from "./screenplayTransfer";
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
@@ -57,3 +57,4 @@ describe("screenplay export", () => {
     })).rejects.toThrow("Android app");
   });
 });
+

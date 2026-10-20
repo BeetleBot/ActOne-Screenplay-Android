@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, CircularProgress, Switch } from "@mui/material";
 import { Icon } from "./Icons";
-import type { ScreenplayExportSettings, ScreenplayFormat } from "../screenplay/exportScreenplay";
+import type { ScreenplayExportSettings, ScreenplayFormat } from "../screenplay/screenplayTransfer";
 import "./exportPage.css";
 import "./screenplayExport.css";
 
@@ -168,3 +168,4 @@ export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExp
     </div>
   );
 }
+
