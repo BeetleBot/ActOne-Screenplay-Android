@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "./Icons";
-import { NewDocumentDialog } from "./NewDocumentDialog";
+import { NewDocumentDialog } from "./ProjectDialogs";
 import type { Project } from "../document/project";
 import "./documentDropdownMenu.css";
 
@@ -108,3 +108,4 @@ export function DocumentDropdownMenu({
     </>
   );
 }
+

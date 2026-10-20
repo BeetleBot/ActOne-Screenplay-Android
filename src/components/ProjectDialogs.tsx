@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import {
   Box,
   Button,
@@ -11,7 +11,134 @@ import {
 } from "@mui/material";
 import { Sheet } from "./Sheet";
 
-interface NewDocumentDialogProps {
+export interface NewProjectDialogProps {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (projectName: string) => void;
+}
+
+export function NewProjectDialog({
+  open,
+  onClose,
+  onSubmit,
+}: NewProjectDialogProps) {
+  const [name, setName] = useState("Untitled");
+
+  if (!open) return null;
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = name.trim() || "Untitled";
+    onSubmit(trimmed);
+  };
+
+  return (
+    <Sheet label="New project" onClose={onClose}>
+      <Box
+        component="form"
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+        onSubmit={handleSubmit}
+      >
+        <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
+          New Project
+        </Typography>
+
+        <TextField
+          id="new-project-title"
+          label="Project name"
+          autoFocus
+          value={name}
+          slotProps={{ htmlInput: { maxLength: 100 } }}
+          onChange={(event) => setName(event.target.value)}
+          fullWidth
+          size="small"
+        />
+
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={!name.trim()}
+          sx={{
+            minHeight: 48,
+            backgroundColor: "primary.main",
+            "&:hover": { backgroundColor: "primary.dark" },
+          }}
+        >
+          Create Project
+        </Button>
+      </Box>
+    </Sheet>
+  );
+}
+
+export interface RenameProjectDialogProps {
+  open: boolean;
+  initialName: string;
+  onClose: () => void;
+  onRename: (newName: string) => void;
+}
+
+export function RenameProjectDialog({
+  open,
+  initialName,
+  onClose,
+  onRename,
+}: RenameProjectDialogProps) {
+  const [name, setName] = useState(initialName);
+
+  useEffect(() => {
+    setName(initialName);
+  }, [initialName]);
+
+  if (!open) return null;
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed) onRename(trimmed);
+    onClose();
+  };
+
+  return (
+    <Sheet label="Rename screenplay" onClose={onClose}>
+      <Box
+        component="form"
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+        onSubmit={handleSubmit}
+      >
+        <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
+          Rename Screenplay
+        </Typography>
+
+        <TextField
+          id="draft-name"
+          label="Screenplay name"
+          autoFocus
+          value={name}
+          slotProps={{ htmlInput: { maxLength: 100 } }}
+          onChange={(event) => setName(event.target.value)}
+          fullWidth
+          size="small"
+        />
+
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={!name.trim()}
+          sx={{
+            minHeight: 48,
+            backgroundColor: "primary.main",
+            "&:hover": { backgroundColor: "primary.dark" },
+          }}
+        >
+          Save
+        </Button>
+      </Box>
+    </Sheet>
+  );
+}
+
+export interface NewDocumentDialogProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (documentName: string, documentType: "fountain" | "markdown") => void;
@@ -25,9 +152,7 @@ export function NewDocumentDialog({
   const [name, setName] = useState("");
   const [docType, setDocType] = useState<"fountain" | "markdown">("fountain");
 
-  if (!open) {
-    return null;
-  }
+  if (!open) return null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

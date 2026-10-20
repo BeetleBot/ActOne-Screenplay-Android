@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Box, Button, Divider, Typography } from "@mui/material";
 import { Sheet } from "./Sheet";
 import { Icon } from "./Icons";
-import { NewDocumentDialog } from "./NewDocumentDialog";
+import { NewDocumentDialog } from "./ProjectDialogs";
 import type { Project } from "../document/project";
 
 interface ScriptSelectorSheetProps {
@@ -178,3 +178,4 @@ export function ScriptSelectorSheet({
     </>
   );
 }
+

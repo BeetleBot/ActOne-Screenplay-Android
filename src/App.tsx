@@ -32,8 +32,7 @@ import { WelcomeScreen } from "./components/WelcomeScreen";
 import type { WriterCommand } from "./components/CommandPalette";
 import { EditorTopBar } from "./components/EditorTopBar";
 import { EditorBottomBar } from "./components/EditorBottomBar";
-import { NewProjectDialog } from "./components/NewProjectDialog";
-import { RenameProjectDialog } from "./components/RenameProjectDialog";
+import { NewProjectDialog, RenameProjectDialog } from "./components/ProjectDialogs";
 import { DocumentDropdownMenu } from "./components/DocumentDropdownMenu";
 import { ToastNotification } from "./components/ToastNotification";
 import { PdfExportPage } from "./components/pdf/PdfExportPage";
@@ -789,6 +788,8 @@ export function App() {
     </>
   );
 }
+
+
 
 
 
