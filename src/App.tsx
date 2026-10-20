@@ -705,8 +705,7 @@ export function App() {
           const target = view.state.doc.line(Math.min(Math.max(1, line + 1), view.state.doc.lines)).from;
           view.dispatch({ selection: { anchor: target }, effects: EditorView.scrollIntoView(target, { y: "center" }) });
           setPanel(null);
-          requestAnimationFrame(() => viewRef.current?.focus());
-        }}
+                  }}
       />}
 
       {panel === "pdf" && project && <PdfExportPage
@@ -790,5 +789,6 @@ export function App() {
     </>
   );
 }
+
 
 
