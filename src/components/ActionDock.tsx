@@ -247,7 +247,7 @@ export function ActionDock({
         {isDropUpVisible && (
           <div className="dock-dropup-list">
             <div className="dock-dropup-header">
-              <span>Commands</span>
+              <span>Command Palette</span>
               <span>{options.length} {options.length === 1 ? "result" : "results"}</span>
             </div>
             <div className="dock-dropup-results" role="listbox" aria-label="Command suggestions">

@@ -86,6 +86,21 @@
 
 .activity-button:not([aria-disabled="true"]) { cursor: pointer; }
 
+.activity-button[aria-disabled="true"] {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.activity-button[aria-disabled="true"] .activity-button-orb {
+  background: var(--hover-bg);
+  box-shadow: none;
+  color: var(--text-muted);
+}
+
+.activity-button[aria-disabled="true"] .activity-button-label {
+  color: var(--text-muted);
+}
+
 .activity-button-label {
   min-width: 0;
   padding: 6px 10px;

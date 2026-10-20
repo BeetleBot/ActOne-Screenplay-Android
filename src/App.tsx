@@ -556,12 +556,6 @@ export function App() {
       run: () => setPanel("pdf"),
     },
     {
-      id: "navigator",
-      label: "Scene Navigator",
-      keywords: "outline scenes sections search colors storylines move",
-      run: () => setPanel("navigator"),
-    },
-    {
       id: "screenplayExport",
       label: "Export Screenplay",
       keywords: "fountain fdx fadein final draft file",
