@@ -250,6 +250,9 @@ body .dock-search-backdrop {
   -webkit-overflow-scrolling: touch;
 }
 
+.command-category-heading { flex: 0 0 auto; margin: 10px 0 2px; padding: 4px 12px; color: var(--text-muted); font: 700 10px/24px var(--font-ui); letter-spacing: .05em; text-transform: uppercase; list-style: none; }
+.command-category-heading:first-child { margin-top: 0; }
+
 .editor-bottom-dock.search-active .dock-dropup-item {
   flex: 0 0 auto;
   min-height: 48px;

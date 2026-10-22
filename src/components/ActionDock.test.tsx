@@ -25,6 +25,23 @@ async function renderDock(props: Partial<ActionDockProps> = {}) {
 }
 
 describe("ActionDock", () => {
+  it("organizes All commands by category without a results count and executes grouped options", async () => {
+    const runUndo = vi.fn();
+    const dock = await renderDock({ commands: [
+      { id: "undo", category: "Edit", label: "Undo", keywords: "", run: runUndo },
+      { id: "save", category: "File", label: "Save", keywords: "", run: vi.fn() },
+      { id: "markup", category: "View", label: "Hide markup", keywords: "", run: vi.fn() },
+    ] });
+    await act(async () => dock.container.querySelector<HTMLButtonElement>('[aria-label="Open command palette"]')!.click());
+    await act(async () => dock.container.querySelector<HTMLButtonElement>('[aria-label="Show all commands"]')!.click());
+    expect(Array.from(dock.container.querySelectorAll(".command-category-heading")).map((node) => node.textContent)).toEqual(["File", "Edit", "View"]);
+    expect(dock.container.querySelector(".dock-dropup-header")!.textContent).toBe("Command Palette");
+    const options = dock.container.querySelectorAll<HTMLButtonElement>('[role="option"]');
+    expect(Array.from(options).map((option) => option.textContent)).toEqual(["Save", "Undo", "Hide markup"]);
+    await act(async () => options[1].click());
+    expect(runUndo).toHaveBeenCalledOnce();
+    await dock.cleanup();
+  });
   it("activates Marker list, Notepad, Parking and Tasks and closes the activity stack", async () => {
     const callbacks = { onOpenMarkers: vi.fn(), onOpenNotepad: vi.fn(), onOpenParking: vi.fn(), onOpenTasks: vi.fn() };
     const dock = await renderDock(callbacks);

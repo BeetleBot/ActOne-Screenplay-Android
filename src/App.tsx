@@ -536,69 +536,77 @@ export function App() {
   const commands: WriterCommand[] = [
     {
       id: "new",
+      category: "File",
       label: "New project",
       keywords: "create draft project",
       run: promptNewProject,
     },
     {
       id: "open",
+      category: "File",
       label: "Open .actone",
       keywords: "file project",
       run: () => void perform(open),
     },
     {
       id: "importScreenplay",
+      category: "File",
       label: "Import Screenplay",
       keywords: "pdf fountain fdx fadein final draft",
       run: () => void perform(importFile),
     },
     {
       id: "save",
+      category: "File",
       label: "Save",
       keywords: "save write disk",
       run: () => void perform(saveCurrentProject),
     },
     {
       id: "saveCopy",
+      category: "File",
       label: "Save .actone copy",
       keywords: "download file save as copy",
       run: () => void perform(saveFile),
     },
     {
       id: "pdf",
+      category: "File",
       label: "Export PDF",
       keywords: "print document",
       run: () => setPanel("pdf"),
     },
     {
       id: "screenplayExport",
+      category: "File",
       label: "Export Screenplay",
       keywords: "fountain fdx fadein final draft file",
       run: () => setPanel("screenplayExport"),
     },
     {
       id: "rename",
+      category: "File",
       label: "Rename screenplay",
       keywords: "title name",
       run: promptRename,
     },
     {
       id: "scripts",
+      category: "Navigation",
       label: "Switch screenplay in project",
       keywords: "script episode files",
       run: () => setPanel("scripts"),
     },
-    ...([ ["markers", "Marker list"], ["notepad", "Notepad"], ["parking", "Parking"], ["tasks", "Tasks"] ] as const).map(([id, label]) => ({
-      id, label, keywords: `${id} activity screenplay`, run: () => setPanel(id),
-    })),
     {
       id: "markup",
+      category: "View",
       label: `${hideMarkup ? "Show" : "Hide"} Fountain markup`,
       keywords: "syntax formatting markers",
       run: () => updatePreferences({ hideMarkup: !hideMarkup }),
     },
     {
       id: "undo",
+      category: "Edit",
       label: "Undo",
       keywords: "edit",
       run: () => {
@@ -609,6 +617,7 @@ export function App() {
     },
     {
       id: "redo",
+      category: "Edit",
       label: "Redo",
       keywords: "edit",
       run: () => {

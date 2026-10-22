@@ -1,7 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import { filteredCommands, type WriterCommand } from "./CommandPalette";
+import { commandCategoryHeading, filteredCommands, type WriterCommand } from "./CommandPalette";
 
 describe("CommandPalette filtering", () => {
+  it("groups all commands in desktop category order while preserving order within each category", () => {
+    const commands: WriterCommand[] = [
+      { id: "view", category: "View", label: "Hide markup", keywords: "", run: vi.fn() },
+      { id: "new", category: "File", label: "New project", keywords: "", run: vi.fn() },
+      { id: "undo", category: "Edit", label: "Undo", keywords: "", run: vi.fn() },
+      { id: "save", category: "File", label: "Save", keywords: "", run: vi.fn() },
+      { id: "switch", category: "Navigation", label: "Switch screenplay", keywords: "", run: vi.fn() },
+    ];
+    const grouped = filteredCommands(commands, "", true);
+    expect(grouped.map((command) => command.id)).toEqual(["new", "save", "undo", "switch", "view"]);
+    expect(grouped.map((_, index) => commandCategoryHeading(grouped, index, true))).toEqual(["File", null, "Edit", "Navigation", "View"]);
+    expect(filteredCommands(commands, "file", true).map((command) => command.id)).toEqual(["new", "save"]);
+    expect(commandCategoryHeading(grouped, 0, false)).toBeNull();
+    expect(commands[0].id).toBe("view");
+  });
   const sampleCommands: WriterCommand[] = [
     { id: "home", label: "Go to Welcome screen", keywords: "home recent documents", run: vi.fn() },
     { id: "new", label: "New project", keywords: "create draft project", run: vi.fn() },

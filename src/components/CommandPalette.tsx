@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   Box,
   Dialog,
@@ -13,21 +13,32 @@ import {
 } from "@mui/material";
 import { Icon } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
+import "./commandPaletteDock.css";
+
+const commandCategories = ["File", "Edit", "Navigation", "View", "Format", "Settings", "Other"] as const;
+export type CommandCategory = typeof commandCategories[number];
 
 export interface WriterCommand {
   id: string;
   label: string;
   keywords: string;
+  category?: CommandCategory;
   run: () => void;
 }
 
 export function filteredCommands(commands: WriterCommand[], query: string, showAll: boolean) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return !terms.length && !showAll
+  const matches = !terms.length && !showAll
     ? []
     : commands.filter((command) =>
-        terms.every((term) => `${command.label} ${command.keywords}`.toLowerCase().includes(term))
+        terms.every((term) => `${command.label} ${command.keywords} ${command.category ?? ""}`.toLowerCase().includes(term))
       );
+  return showAll ? matches.sort((a, b) => commandCategories.indexOf(a.category ?? "Other") - commandCategories.indexOf(b.category ?? "Other")) : matches;
+}
+
+export function commandCategoryHeading(commands: WriterCommand[], index: number, showAll: boolean): string | null {
+  const category = commands[index]?.category ?? "Other";
+  return showAll && (index === 0 || category !== (commands[index - 1]?.category ?? "Other")) ? category : null;
 }
 
 interface CommandPaletteProps {
@@ -122,7 +133,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
                     size="small"
                     aria-label="Show all commands"
                     aria-pressed={showAll}
-                    onClick={() => setShowAll((v) => !v)}
+                    onClick={() => { setShowAll((v) => !v); setSelectedIndex(0); }}
                     sx={{
                       bgcolor: showAll ? "action.selected" : "transparent",
                       borderRadius: "6px",
@@ -155,6 +166,8 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
               {options.map((command, idx) => {
                 const isSelected = idx === selectedIndex;
                 return (
+                  <Fragment key={command.id}>
+                  {commandCategoryHeading(options, idx, showAll) && <li className="command-category-heading" role="presentation">{commandCategoryHeading(options, idx, showAll)}</li>}
                   <ListItemButton
                     key={command.id}
                     selected={isSelected}
@@ -188,6 +201,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
                       <Icon name="arrow" size={15} />
                     </Box>
                   </ListItemButton>
+                  </Fragment>
                 );
               })}
             </List>

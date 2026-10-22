@@ -1,8 +1,8 @@
-import React, { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import React, { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { CircularProgress } from "@mui/material";
 import { Icon, type IconName } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
-import { filteredCommands, type WriterCommand } from "./CommandPalette";
+import { commandCategoryHeading, filteredCommands, type WriterCommand } from "./CommandPalette";
 import "./commandPaletteDock.css";
 import "./actionDock.css";
 
@@ -265,13 +265,14 @@ export function ActionDock({
           <div className="dock-dropup-list">
             <div className="dock-dropup-header">
               <span>Command Palette</span>
-              <span>{options.length} {options.length === 1 ? "result" : "results"}</span>
             </div>
             <div className="dock-dropup-results" role="listbox" aria-label="Command suggestions">
               {options.length > 0 ? (
                 options.map((command, idx) => {
                   const isSelected = idx === selectedIndex;
                   return (
+                    <Fragment key={command.id}>
+                    {commandCategoryHeading(options, idx, showAll) && <div className="command-category-heading" role="presentation">{commandCategoryHeading(options, idx, showAll)}</div>}
                     <button
                       key={command.id}
                       type="button"
@@ -284,6 +285,7 @@ export function ActionDock({
                       <span className="dock-dropup-item-label">{command.label}</span>
                       <Icon name="arrow" size={15} className="dock-dropup-item-arrow" />
                     </button>
+                    </Fragment>
                   );
                 })
               ) : (
@@ -350,7 +352,7 @@ export function ActionDock({
                 className={`dock-search-action-btn${showAll ? " active" : ""}`}
                 aria-label="Show all commands"
                 aria-pressed={showAll}
-                onClick={() => setShowAll((v) => !v)}
+                    onClick={() => { setShowAll((v) => !v); setSelectedIndex(0); }}
                 title="Show all commands"
               >
                 <Icon name="all" size={18} />

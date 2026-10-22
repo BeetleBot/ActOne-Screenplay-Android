@@ -126,6 +126,8 @@ Keep form content centered with a maximum width around 680–720px on tablets. T
 
 ### Command palette
 
+All commands groups the available mobile commands under desktop-style category headings: File, Edit, Navigation, and View. Omit empty groups, preserve command order within each group, and keep headings compact with readable secondary text. Do not show a results count. Activity pages remain available from Activity Buttons rather than the command palette.
+
 The editor dock expands into a compact search surface. Results appear directly above it in a floating panel with a small title/count header and a scrolling list. The input, result rows, and action icons share consistent spacing and touch targets.
 
 Use a faint focused-container treatment around search. Keep the input itself free of black outlines or native bevels. Bound the results panel to the available viewport, including when the keyboard is open. Use an opaque panel and a simple dimmed backdrop to keep rendering light.
