@@ -42,11 +42,12 @@ import { SceneNavigatorPage } from "./components/navigator/SceneNavigatorPage";
 import { type NavigatorSession, createNavigatorSession } from "./components/navigator/SceneNavigatorPage";
 import { ActivityPages } from "./components/activities/ActivityPages";
 import { SettingsPage } from "./components/settings/SettingsPage";
+import { TitlePageEditorPage } from "./components/titlePage/TitlePageEditorPage";
 import { useEditorPreferences } from "./components/settings/editorPreferences";
 import { readNotepad, readParking, readTasks, updateActivityData, type ActivityDataKey, type ActivityPage, type ParkedItem, type TaskItem } from "./components/activities/activityModel";
 import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/screenplayTransfer";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | ActivityPage | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | ActivityPage | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -605,6 +606,13 @@ export function App() {
       run: () => updatePreferences({ hideMarkup: !hideMarkup }),
     },
     {
+      id: "titlePage",
+      category: "Format",
+      label: "Edit Title Page",
+      keywords: "title author credit source notes contact draft date metadata cover",
+      run: () => setPanel("titlePage"),
+    },
+    {
       id: "undo",
       category: "Edit",
       label: "Undo",
@@ -730,6 +738,16 @@ export function App() {
           </main>
         )}
       </div>
+
+      {panel === "titlePage" && project && viewRef.current && <TitlePageEditorPage
+        key={`${project.id}:${project.activeScript}`}
+        editor={viewRef.current}
+        onClose={() => {
+          setPanel(null);
+          setHeaderVisible(true);
+          requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Open command palette"]')?.focus({ preventScroll: true }));
+        }}
+      />}
 
       {panel === "settings" && <SettingsPage preferences={preferences} onChange={updatePreferences} onClose={() => {
         setPanel(null);

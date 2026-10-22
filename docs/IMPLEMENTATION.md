@@ -45,6 +45,11 @@ Per local architectural guidelines, monolithic files and micro-fragmentation are
 
 ## Persistence & File Access
 
+### Title Page editor
+
+- `components/titlePage/TitlePageEditorPage.tsx` provides the full-screen mobile form through Format → Edit Title Page in the command palette. The editor stays mounted underneath. The form initializes from the current editor document and supports desktop fields, multiline contact/notes, common Authors/Credits/Date aliases, Clear, Back cancellation, and Apply.
+- `titlePageModel.ts` ports desktop title-page extraction/serialization and preserves custom metadata. Apply replaces only the title-page prefix using an isolated CodeMirror transaction, preserving source body and mapped selection, and joins the existing project/save pipeline. Tests cover prefill, edit/create/clear, cancellation, one-step undo/redo, custom metadata, and `.actone` save/reopen.
+
 ### Editor settings
 
 - `components/settings/SettingsPage.tsx` groups font previews, Auto Save and interval, editing assists, and display preferences into touch rows. `editorPreferences.ts` validates and persists device preferences using desktop storage keys. Autocomplete defaults off and retains explicit opt-in; other defaults match desktop. Its compact inline chip accepts touch input without a return-key symbol. These preferences stay outside screenplay bundles.

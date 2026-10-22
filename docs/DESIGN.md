@@ -124,9 +124,13 @@ The settings body must have `min-height: 0` and its own vertical scrolling. The 
 
 Keep form content centered with a maximum width around 680–720px on tablets. Tabs divide the available width equally and fit on narrow phones. Use neutral filled tabs rather than heavy underlines. Switching a tab must not change the placement of the page header or action bar.
 
+### Title Page editor
+
+Open Edit Title Page from the command palette as a full-screen Form-only page. Prefill Title, Author, Credit, Source, Notes, Contact, and Draft Date from the active screenplay's existing Fountain title page. Use surface-filled fields without borders, a compact back/Clear header, and an Apply Changes bottom Action Dock above the keyboard. Notes and Contact support consecutive multiline text. Use one column on phones and two on tablets, with Notes/Contact spanning the width. Preserve custom metadata, the screenplay body, selection, and undo history. Clear stays local until applied; Back cancels uncommitted changes. There is no Raw tab.
+
 ### Command palette
 
-All commands groups the available mobile commands under desktop-style category headings: File, Edit, Navigation, and View. Omit empty groups, preserve command order within each group, and keep headings compact with readable secondary text. Do not show a results count. Activity pages remain available from Activity Buttons rather than the command palette.
+All commands groups the available mobile commands under desktop-style category headings: File, Edit, Navigation, View, and Format. Omit empty groups, preserve command order within each group, and keep headings compact with readable secondary text. Do not show a results count. Activity pages remain available from Activity Buttons rather than the command palette. Format includes Edit Title Page.
 
 The editor dock expands into a compact search surface. Results appear directly above it in a floating panel with a small title/count header and a scrolling list. The input, result rows, and action icons share consistent spacing and touch targets.
 
