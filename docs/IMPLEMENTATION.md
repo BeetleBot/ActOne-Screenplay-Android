@@ -12,26 +12,45 @@ Screenplay format import and export are described in [SCREENPLAY_TRANSFER.md](SC
 
 ## Architecture & Modularity
 
-Per local architectural guidelines, monolithic files are strictly avoided. Functionality is organized into focused, single-responsibility modules:
+Per local architectural guidelines, monolithic files and micro-fragmentation are avoided. Functionality is organized into focused, feature-scoped modules (~150–400 lines sweet spot):
 
 - `src/components/WelcomeScreen.tsx`: Material UI floating island cards, New/Open project actions, recent screenplay list with relative timestamps.
-- `src/components/EditorHeader.tsx`: Minimal translucent top capsule displaying document title and save status, smoothly animated on type/scroll.
-- `src/components/FloatingCommandButton.tsx`: Floating action button that adapts to software keyboard position via `visualViewport` event tracking.
-- `src/components/CommandPalette.tsx`: MUI Dialog-based command search with keyboard navigation and shortcut execution.
-- `src/components/ActivityButtons.tsx`: The leftmost editor dock control opens staggered circular Activity Buttons using the desktop icons. Scene Navigator opens a full-screen page; Marker list, Notepad, and Parking remain placeholders. Includes outside/Escape dismissal, keyboard navigation, reduced motion, and touch focus preservation.
-- `src/components/navigator/SceneNavigatorPage.tsx`: Full-screen phone/tablet Navigator, with the editor mounted underneath. Includes desktop outline hierarchy, number/color badges, synopses, storyline tags, search, combined color/storyline filters and counts, visibility toggles, persisted outline size, section collapse, original Fountain scene copying, keyboard navigation, Undo/Redo, and per-document view/scroll state. The model also supports Markdown heading navigation; the app's existing prose-editing restrictions remain in place.
-- `src/components/navigator/useHoldToDrag.ts`: Stationary hold activates row dragging without a grip. Early movement remains native touch scrolling. Provides insertion/inside/root targets, delayed section expansion, edge autoscrolling, Escape/Back cancellation, and click suppression after release. The row actions provide an alternative Move destination panel.
-- `src/editor/moveOutlineBlock.ts`: Desktop semantic scene/section move transactions. Retains scene text and metadata, moves section subtrees, adjusts hash depths, maps all editor selection ranges to their original content, and isolates each move in history. Navigation edits do not trigger typewriter recentering. Saves continue through the existing project update/autosave path.
-- `src/components/NewProjectDialog.tsx`: Dialog for creating a new `.actone` screenplay and invoking the native save file picker.
-- `src/components/RenameProjectDialog.tsx`: Dialog for renaming the active project.
-- `src/components/ScriptSelectorSheet.tsx`: Bottom sheet for switching between screenplay files in a multi-script project bundle.
+- `src/components/EditorButtons.tsx`: Floating circular top actions (Back to Welcome Screen, Quick Settings) with safe-area padding and auto-fade on editing.
+- `src/components/ActionDock.tsx`: Unified dock across the app. Adapts per view mode:
+  - **Editor**: Activity Buttons on left, document title / breadcrumb pill with dynamic saving pulse (`Saving...` -> `Saved Successfully` check badge) in center, and Command Palette trigger on right.
+  - **Scene Navigator (`NavigatorActionDock`)**: Left filter button with active count badge, centered search outline bar, right display options button.
+  - **Export Pages (`ButtonActionDock`)**: Single full-width primary pill action with fluid transition from export action to spinner (`Exporting…`) to success confirmation (`Export Successful`).
+- `src/components/actionDock.css`: Dynamic Island spring animations (`cubic-bezier(0.34, 1.56, 0.64, 1)`), pill frosted blur backdrop (`backdrop-filter: blur(20px)`), and state transitions.
+- `src/components/CommandPalette.tsx`: Searchable command list and dropup palette with keyboard navigation and shortcut execution.
+- `src/components/navigator/SceneNavigatorPage.tsx`: Full-screen phone/tablet Navigator, with the editor mounted underneath. Includes desktop outline hierarchy, number/color badges, synopses, storyline tags, bottom Action Dock search, combined color/storyline filters and counts, visibility toggles, section collapse, original Fountain scene copying, keyboard navigation, top Undo/Redo actions, list scrolling fluidly behind the Action Dock, and per-document view/scroll state.
+- `src/components/navigator/useHoldToDrag.ts`: Stationary hold activates row dragging without a grip. Early movement remains native touch scrolling. Provides insertion/inside/root targets, delayed section expansion, edge autoscrolling, Escape/Back cancellation, and click suppression after release.
+- `src/editor/sceneBlock.ts`: Semantic scene block utilities and outline line helpers.
+- `src/components/ProjectDialogs.tsx`: Consolidated project dialogs (New Project, Rename Project, New Document) using unified bottom Sheet components with full Android back gesture handling.
+- `src/components/DocumentDropdownMenu.tsx`: Project document dropup card displaying all bundled scripts, with new document creation and back gesture dismissal.
+- `src/components/pdf/PdfExportPage.tsx`: Dedicated full-screen PDF export screen with dynamic island Action Dock export action.
+- `src/components/ScreenplayExportPage.tsx`: Full-screen format export screen (Fountain, Final Draft FDX, Fade In) with dynamic island Action Dock export action.
 - `src/components/ToastNotification.tsx`: Toast notifications with optional download actions.
 - `src/platform/preventZoom.ts`: Multi-touch, gesture, and mousewheel zoom interceptor.
 - `src/platform/files.ts`: Storage permissions, native file picking, and path resolution for `.actone` and `.fountain` files.
-- `src/document/project.ts`: Pure serialization/deserialization for desktop-compatible `.actone` zip archives.
+- `src/document/project.ts`: Pure serialization/deserialization for desktop-compatible `.actone` zip archives and unified project saving logic.
+- `src/screenplay/screenplayTransfer.ts`: Consolidated screenplay import, export, and format byte serialization.
 - `src/document/storage.ts`: IndexedDB draft persistence and sequential write queue.
 
 ## Persistence & File Access
+
+### Rail
+
+- `src/editor/rail.ts` installs the editor's Rail as a CodeMirror view plugin. It builds scene stops from the Fountain parser after edits settle, then reuses that map while scrolling. A page of manual scrolling reveals the tick rail; idle hides it. All ticks have equal contrast, with a wider current-scene marker and a heading preview during drag.
+- Pointer capture and one retargetable animation loop keep scene scrubbing responsive. Geometry reads use CodeMirror's measurement cycle and estimated line blocks for offscreen scenes. Navigation suspends typewriter centering without changing editor text, selection, focus, or history. Cancellation, resumed typing, reduced motion, and editor teardown stop motion cleanly.
+- `src/editor/rail.css` defines the right-edge touch target and solid ticks. `rail.test.ts` covers scene offsets, reveal/idle behavior, touch scrubbing, release/cancellation, IME protection, editing, and real editor mounting/cleanup. Page-based stops are a future addition; the feature is named Rail.
+
+### Marker list, Notepad, Parking and Tasks
+
+- `src/components/activities/ActivityPages.tsx` provides touch-oriented full-screen pages. Marker list includes search, color counts/filtering, line numbers, scene context, storyline tags, and jump-to-line navigation, styled as a continuous list like Scene Navigator. Notepad edits a screenplay's notes. Parking offers search, insert/delete, and on-screen Undo/Redo, without an add button.
+- `activityModel.ts` reads and updates filename-keyed `notepad`, `parking`, and `todos` settings, retaining other screenplays and legacy shared data. The existing bundle writer saves these as `notepad.json`, `parking.json`, and `todos.json`; marker annotations remain in Fountain source. Tests reopen saved bundles through both mobile and desktop readers.
+- Tasks in `ActivityPages.tsx` matches desktop add/toggle/delete behavior, Pending/Completed row badges, completion timestamps, and the collapsible Completed group, using mobile touch controls and the shared activity save path.
+- Parking text and metadata share CodeMirror history transactions through a state field and inverted effects. Each add, insert, or delete is undoable as one operation. The editor's parking-change callback updates the current project alongside source changes. Activity data is flushed to the actual `.actone` file after 800ms idle and on closing the page, using the existing save/error handling.
+- `SelectionActions.tsx` exposes a guarded selected-text bridge. Android `MainActivity.onActionModeStarted` adds Add to parking to the native selection toolbar only for a selected, active screenplay. It preserves the native actions and waits for text capture before dismissing the selection toolbar. Browser development uses a context-menu fallback. Background/inert editors and IME composition cannot park text.
 
 PDF export uses the desktop Rust renderer through a mobile export page. See [PDF_EXPORT.md](PDF_EXPORT.md) for supported options and the browser development bridge.
 

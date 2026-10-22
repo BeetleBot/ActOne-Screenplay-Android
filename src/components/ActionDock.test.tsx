@@ -25,6 +25,19 @@ async function renderDock(props: Partial<ActionDockProps> = {}) {
 }
 
 describe("ActionDock", () => {
+  it("activates Marker list, Notepad, Parking and Tasks and closes the activity stack", async () => {
+    const callbacks = { onOpenMarkers: vi.fn(), onOpenNotepad: vi.fn(), onOpenParking: vi.fn(), onOpenTasks: vi.fn() };
+    const dock = await renderDock(callbacks);
+    for (const [label, callback] of [["Marker list", callbacks.onOpenMarkers], ["Notepad", callbacks.onOpenNotepad], ["Parking", callbacks.onOpenParking], ["Tasks", callbacks.onOpenTasks]] as const) {
+      await act(async () => dock.trigger.click());
+      const button = dock.list.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
+      expect(button.hasAttribute("aria-disabled")).toBe(false);
+      await act(async () => button.click());
+      expect(callback).toHaveBeenCalledOnce();
+      expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
+    }
+    await dock.cleanup();
+  });
   it("opens Scene Navigator from the activity stack and closes the stack", async () => {
     const onOpenNavigator = vi.fn();
     const dock = await renderDock({ onOpenNavigator });
@@ -36,7 +49,7 @@ describe("ActionDock", () => {
     expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
     await dock.cleanup();
   });
-  it("toggles exactly the four placeholder activities without opening panels", async () => {
+  it("toggles all five activities without opening panels when no handlers are supplied", async () => {
     const dock = await renderDock();
     expect(dock.trigger.getAttribute("aria-expanded")).toBe("false");
     expect(dock.list.hasAttribute("inert")).toBe(true);
@@ -46,7 +59,7 @@ describe("ActionDock", () => {
     expect(dock.list.hasAttribute("inert")).toBe(false);
     const placeholders = Array.from(dock.list.querySelectorAll("button"));
     expect(placeholders.map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Scene Navigator", "Marker list", "Notepad", "Parking",
+      "Scene Navigator", "Marker list", "Notepad", "Parking", "Tasks",
     ]);
     for (const button of placeholders) {
       expect(button.getAttribute("aria-disabled")).toBe("true");
@@ -70,9 +83,9 @@ describe("ActionDock", () => {
     await act(async () => {
       buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
     });
-    expect(document.activeElement).toBe(buttons[3]);
+    expect(document.activeElement).toBe(buttons.at(-1));
     await act(async () => {
-      buttons[3].dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+      buttons.at(-1)!.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
     });
     expect(document.activeElement).toBe(buttons[0]);
     await act(async () => {

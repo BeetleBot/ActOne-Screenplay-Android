@@ -14,7 +14,7 @@ interface PdfExportPageProps {
   source: string;
   initialSettings: PdfSettings;
   onSettingsChange: (settings: PdfSettings) => void;
-  onClose: () => void;
+  onClose?: () => void;
   onExport: (settings: PdfSettings, fileName: string) => Promise<boolean>;
 }
 
@@ -25,7 +25,6 @@ export function PdfExportPage({
   source,
   initialSettings,
   onSettingsChange,
-  onClose,
   onExport,
 }: PdfExportPageProps) {
   const scripts = useMemo(() => detectScripts(source), [source]);

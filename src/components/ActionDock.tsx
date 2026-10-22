@@ -11,6 +11,7 @@ const activities: { icon: IconName; label: string }[] = [
   { icon: "markers", label: "Marker list" },
   { icon: "notepad", label: "Notepad" },
   { icon: "parking", label: "Parking" },
+  { icon: "tasks", label: "Tasks" },
 ];
 
 export interface ActivityButtonsProps {
@@ -18,9 +19,14 @@ export interface ActivityButtonsProps {
   hidden: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenNavigator?: () => void;
+  onOpenMarkers?: () => void;
+  onOpenNotepad?: () => void;
+  onOpenParking?: () => void;
+  onOpenTasks?: () => void;
 }
 
-export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator }: ActivityButtonsProps) {
+export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator, onOpenMarkers, onOpenNotepad, onOpenParking, onOpenTasks }: ActivityButtonsProps) {
+  const handlers: Partial<Record<IconName, () => void>> = { navigator: onOpenNavigator, markers: onOpenMarkers, notepad: onOpenNotepad, parking: onOpenParking, tasks: onOpenTasks };
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -89,9 +95,9 @@ export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator }:
             type="button"
             className="activity-button"
             aria-label={activity.label}
-            aria-disabled={activity.icon === "navigator" && onOpenNavigator ? undefined : true}
-            aria-describedby={activity.icon === "navigator" && onOpenNavigator ? undefined : hintId}
-            title={activity.icon === "navigator" && onOpenNavigator ? activity.label : `${activity.label} (Coming soon)`}
+            aria-disabled={handlers[activity.icon] ? undefined : true}
+            aria-describedby={handlers[activity.icon] ? undefined : hintId}
+            title={handlers[activity.icon] ? activity.label : `${activity.label} (Coming soon)`}
             style={{
               "--activity-rise": `${(activities.length - index) * 56 + 2}px`,
               "--activity-enter-delay": `${(activities.length - index - 1) * 12}ms`,
@@ -99,9 +105,10 @@ export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator }:
             } as CSSProperties}
             onPointerDown={(event) => event.preventDefault()}
             onClick={() => {
-              if (activity.icon === "navigator" && onOpenNavigator) {
+              const handler = handlers[activity.icon];
+              if (handler) {
                 onOpenChange(false);
-                onOpenNavigator();
+                handler();
               }
             }}
           >
@@ -149,8 +156,13 @@ export interface ActionDockProps {
   visible?: boolean;
   commands?: WriterCommand[];
   onOpenDocumentMenu: (element: HTMLElement) => void;
+  onCloseOverlays?: () => void;
   onOpenCommandPalette?: () => void;
   onOpenNavigator?: () => void;
+  onOpenMarkers?: () => void;
+  onOpenNotepad?: () => void;
+  onOpenParking?: () => void;
+  onOpenTasks?: () => void;
 }
 
 export function ActionDock({
@@ -159,8 +171,13 @@ export function ActionDock({
   visible = true,
   commands,
   onOpenDocumentMenu,
+  onCloseOverlays,
   onOpenCommandPalette,
   onOpenNavigator,
+  onOpenMarkers,
+  onOpenNotepad,
+  onOpenParking,
+  onOpenTasks,
 }: ActionDockProps) {
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [isSearching, setIsSearching] = useState(false);
@@ -279,8 +296,17 @@ export function ActionDock({
         <ActivityButtons
           open={isActivityOpen}
           hidden={isSearching || !effectiveVisible}
-          onOpenChange={setIsActivityOpen}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen && onCloseOverlays) {
+              onCloseOverlays();
+            }
+            setIsActivityOpen(nextOpen);
+          }}
           onOpenNavigator={onOpenNavigator}
+          onOpenMarkers={onOpenMarkers}
+          onOpenNotepad={onOpenNotepad}
+          onOpenParking={onOpenParking}
+          onOpenTasks={onOpenTasks}
         />
 
         <button
@@ -308,7 +334,7 @@ export function ActionDock({
               ref={inputRef}
               type="text"
               className="bottom-dock-search-input"
-              placeholder="Type a command or search…"
+              placeholder="Search commands…"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -348,6 +374,9 @@ export function ActionDock({
             aria-label="Open command palette"
             onClick={() => {
               setIsActivityOpen(false);
+              if (onCloseOverlays) {
+                onCloseOverlays();
+              }
               if (commands && commands.length > 0) {
                 setIsSearching(true);
               } else if (onOpenCommandPalette) {

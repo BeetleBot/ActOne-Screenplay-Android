@@ -12,6 +12,9 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
@@ -22,7 +25,10 @@ import java.io.File
 import java.lang.ref.WeakReference
 
 class MainActivity : TauriActivity() {
+  private var selectionActionMode: ActionMode? = null
+
   companion object {
+    private const val PARKING_ACTION_ID = 0x0a710001
     @Volatile
     private var currentActivity: WeakReference<MainActivity>? = null
 
@@ -322,6 +328,38 @@ class MainActivity : TauriActivity() {
   override fun onResume() {
     super.onResume()
     currentActivity = WeakReference(this)
+  }
+
+  override fun onActionModeStarted(mode: ActionMode) {
+    super.onActionModeStarted(mode)
+    selectionActionMode = mode
+    val webView = findWebView(findViewById<android.view.ViewGroup>(android.R.id.content)) ?: return
+    webView.post {
+      webView.evaluateJavascript(
+        "typeof window.__actoneParkingSelection === 'function' && window.__actoneParkingSelection('available')"
+      ) { available ->
+        if (selectionActionMode === mode && available == "true" && mode.menu.findItem(PARKING_ACTION_ID) == null) {
+          mode.menu.add(Menu.NONE, PARKING_ACTION_ID, 100, "Add to parking").apply {
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            setOnMenuItemClickListener {
+              webView.evaluateJavascript(
+                "typeof window.__actoneParkingSelection === 'function' && window.__actoneParkingSelection('park')"
+              ) { parked ->
+                // Finish only after JS has captured and moved the current selection.
+                if (parked == "true" && selectionActionMode === mode) mode.finish()
+              }
+              true
+            }
+          }
+          mode.invalidate()
+        }
+      }
+    }
+  }
+
+  override fun onActionModeFinished(mode: ActionMode) {
+    if (selectionActionMode === mode) selectionActionMode = null
+    super.onActionModeFinished(mode)
   }
 
   override fun onDestroy() {

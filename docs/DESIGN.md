@@ -13,6 +13,8 @@ The design should feel calm, clear, responsive, and comfortable on a phone. Writ
 - Adapt to phones, tablets, landscape, system bars, display cutouts, and the software keyboard.
 - Preserve existing features, values, document behavior, and editor state during UI work.
 - Development and production must use the same layout, controls, styles, and motion.
+- Disable text selection on interface labels, lists, and help text. Allow native selection in inputs, textareas, and editable content (including formatted editor text); preserve the editor's native selection toolbar and Add to parking action.
+- Activity pages have no routine save-status footer. Keep save failures visible when they occur.
 
 ## 2. Color
 
@@ -132,15 +134,31 @@ Use a soft neutral selected row, compact document-type badges, and a check for t
 
 ### Activity Buttons
 
-The leftmost editor dock control opens a vertical stack of four round Activity Buttons: Scene Navigator, Marker list, Notepad, and Parking. Use the matching desktop Phosphor icons, 48px opaque neutral circles, 8px gaps, and small readable labels beside the circles. Scene Navigator opens the full-screen Navigator page. Marker list, Notepad, and Parking remain placeholders; expose “Coming soon” to assistive technology without opening those panels or changing the screenplay.
+The leftmost editor dock control opens a vertical stack of five round Activity Buttons: Scene Navigator, Marker list, Notepad, Parking, and Tasks. Use the matching desktop Phosphor icons, 48px opaque neutral circles, 8px gaps, and small readable labels beside the circles. All five open their respective full-screen pages. Closing a page returns to the existing editor without recreating it.
 
 Animate the circles from the trigger with transform and opacity: 180ms entrances staggered by 12ms, using `cubic-bezier(0.25, 1, 0.5, 1)`, with no bounce. Collapse them toward the trigger on dismissal. Remove movement and delays for reduced motion. Keep the stack scrollable in short viewports, preserve editor focus on touch, and support keyboard navigation, Escape, outside dismissal, and dismissal when another dock control opens.
+
+### Marker list, Notepad and Parking
+
+These pages use the same compact, safe-area-aware full-screen layout on phones and tablets. Keep touch controls at least 44px and bound scrolling to the resized app frame. Android Back closes marker filters before the page. Do not add desktop keyboard navigation or shortcuts to these pages.
+
+Marker list follows Scene Navigator's compact outlined rows: neutral surfaces with 12px corners and 6px gaps, small line/scene badges, inline scene or section context, and rectangular storyline tags. Put marker color on the line badge; do not use colored row backgrounds or vertical accent bars. Use the bottom floating search/filter dock, color filters with counts in a floating panel, and tapping to return to the source line.
+
+Tasks mirrors desktop: an add field with a plus button, pending rows with circle controls and Pending badges, and an expandable Completed group with checked circles, struck-through text, and Completed badges. Place the add field and plus button in the bottom Action Dock, above the software keyboard, with the list starting at the top and enough bottom scroll space to reveal the last row above the dock. Tapping a row toggles completion; each row has a separate delete control. Keep touch targets at least 44px, use the desktop ClipboardText icon, and save tasks per screenplay in the bundle's `todos.json`. Do not add desktop keyboard navigation.
+
+Notepad uses a plain, labeled, multiline writing surface with 16px text and a subtle focus treatment. Notes belong to the active screenplay and are saved inside the `.actone` bundle, using the desktop filename-keyed `notepad.json` format.
+
+Parking shows parked passages, Insert at cursor and Delete actions, search, and on-screen Undo/Redo. There is no Add to parking control on this page. Select text in the screenplay and hold the selection to use Add to parking in Android's existing selected-text menu alongside its standard actions. Move the exact selection into parking; keep its whitespace and formatting. Insert removes the item from parking. Adding, inserting, and deleting each form one undo step covering both text and parking data. Save each screenplay's items inside the bundle's desktop-compatible `parking.json`. Persist notes and parking after a short idle period and when closing their pages.
 
 ### Welcome and editor
 
 The welcome screen uses a centered ActOne mark, a clear primary action, understated secondary actions, and a simple recent-project list. Favor open spacing over extra boxed sections.
 
 Editor controls float above the writing surface without changing screenplay geometry. Preserve focus, selection, undo history, IME composition, and existing visibility behavior when styling the dock or header. Keep screenplay formatting separate from source text.
+
+### Rail
+
+The editor's Rail is a temporary scene scrubber at the right edge, revealed after roughly one viewport of manual scrolling and dismissed after scrolling stops. Show one solid tick per scene with equal contrast throughout the track; emphasize the current scene by width, without fading other ticks. Use a 44px touch area, keep the visible marks slim, and avoid the header, bottom dock, and system insets. Dragging previews the scene number and heading and scrolls toward the latest scene target with one animation loop. Never move the writing selection, focus, or undo history. Respect reduced motion and stop immediately on cancellation or resumed writing. Keep the name Rail; page-based stops may be added later.
 
 ### Scene Navigator
 

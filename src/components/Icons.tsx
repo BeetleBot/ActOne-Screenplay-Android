@@ -25,6 +25,10 @@ import {
   Check,
   Info,
   ArrowsDownUp,
+  Trash,
+  ClipboardText,
+  Circle,
+  CheckCircle,
   type IconProps as PhosphorProps,
 } from "@phosphor-icons/react";
 
@@ -34,6 +38,9 @@ export type IconName =
   | "markers"
   | "notepad"
   | "parking"
+  | "tasks"
+  | "circle"
+  | "checkCircle"
   | "search"
   | "filters"
   | "more"
@@ -41,6 +48,7 @@ export type IconName =
   | "check"
   | "info"
   | "move"
+  | "trash"
   | "command"
   | "all"
   | "close"
@@ -69,6 +77,9 @@ const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   markers: CheckSquareOffset,
   notepad: FilePlus,
   parking: Garage,
+  tasks: ClipboardText,
+  circle: Circle,
+  checkCircle: CheckCircle,
   search: MagnifyingGlass,
   filters: Faders,
   more: DotsThree,
@@ -76,6 +87,7 @@ const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   check: Check,
   info: Info,
   move: ArrowsDownUp,
+  trash: Trash,
   dotsThreeCircle: DotsThreeCircle,
   command: Command,
   all: ListBullets,

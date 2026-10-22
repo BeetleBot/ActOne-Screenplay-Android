@@ -7,7 +7,7 @@ import "./screenplayExport.css";
 
 interface ScreenplayExportPageProps {
   title: string;
-  onClose: () => void;
+  onClose?: () => void;
   onExport: (settings: ScreenplayExportSettings, fileName: string) => Promise<boolean>;
 }
 
@@ -17,7 +17,7 @@ const formats: { id: ScreenplayFormat; label: string; description: string }[] = 
   { id: "fadein", label: "Fade In", description: "Fade In project (.fadein)" },
 ];
 
-export function ScreenplayExportPage({ title, onClose, onExport }: ScreenplayExportPageProps) {
+export function ScreenplayExportPage({ title, onExport }: ScreenplayExportPageProps) {
   const [settings, setSettings] = useState<ScreenplayExportSettings>({
     format: "fountain",
     titlePage: true,

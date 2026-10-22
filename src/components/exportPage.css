@@ -76,34 +76,6 @@
 .screenplay-export-subtitle {
   display: none;
 }
-  touch-action: manipulation;
-  transition: background-color 160ms ease, transform 160ms cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-.pdf-export-close-btn:active:not(:disabled),
-.screenplay-export-close-btn:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.pdf-export-title,
-.screenplay-export-title {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-
-.pdf-export-subtitle,
-.screenplay-export-subtitle {
-  overflow: hidden;
-  margin: 4px 0 0;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .pdf-export-content,
 .screenplay-export-body {

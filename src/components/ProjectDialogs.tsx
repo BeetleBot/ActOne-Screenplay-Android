@@ -1,15 +1,9 @@
 import { useState, useEffect, type FormEvent } from "react";
-import {
-  Box,
-  Button,
-  FormControl,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
-  TextField,
-  Typography,
-} from "@mui/material";
 import { Sheet } from "./Sheet";
+
+/* -------------------------------------------------------------------------- */
+/* New Project Dialog                                                         */
+/* -------------------------------------------------------------------------- */
 
 export interface NewProjectDialogProps {
   open: boolean;
@@ -34,53 +28,56 @@ export function NewProjectDialog({
 
   return (
     <Sheet label="New project" onClose={onClose}>
-      <Box
-        component="form"
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-        onSubmit={handleSubmit}
-      >
-        <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
-          New Project
-        </Typography>
+      <form className="dialog-form" onSubmit={handleSubmit}>
+        <h2 className="dialog-title">New Project</h2>
 
-        <TextField
-          id="new-project-title"
-          label="Project name"
-          autoFocus
-          value={name}
-          slotProps={{ htmlInput: { maxLength: 100 } }}
-          onChange={(event) => setName(event.target.value)}
-          fullWidth
-          size="small"
-        />
+        <div className="dialog-field-group">
+          <label htmlFor="new-project-title" className="dialog-field-label">
+            Project name
+          </label>
+          <input
+            id="new-project-title"
+            type="text"
+            className="dialog-input"
+            autoFocus
+            maxLength={100}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Untitled"
+          />
+        </div>
 
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={!name.trim()}
-          sx={{
-            minHeight: 48,
-            backgroundColor: "primary.main",
-            "&:hover": { backgroundColor: "primary.dark" },
-          }}
-        >
-          Create Project
-        </Button>
-      </Box>
+        <div className="dialog-actions">
+          <button type="button" className="dialog-btn-cancel" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="dialog-btn-submit"
+            disabled={!name.trim()}
+          >
+            Create Project
+          </button>
+        </div>
+      </form>
     </Sheet>
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* Rename Project Dialog                                                      */
+/* -------------------------------------------------------------------------- */
+
 export interface RenameProjectDialogProps {
   open: boolean;
-  initialName: string;
+  initialName?: string;
   onClose: () => void;
   onRename: (newName: string) => void;
 }
 
 export function RenameProjectDialog({
   open,
-  initialName,
+  initialName = "",
   onClose,
   onRename,
 }: RenameProjectDialogProps) {
@@ -101,47 +98,50 @@ export function RenameProjectDialog({
 
   return (
     <Sheet label="Rename screenplay" onClose={onClose}>
-      <Box
-        component="form"
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-        onSubmit={handleSubmit}
-      >
-        <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
-          Rename Screenplay
-        </Typography>
+      <form className="dialog-form" onSubmit={handleSubmit}>
+        <h2 className="dialog-title">Rename Screenplay</h2>
 
-        <TextField
-          id="draft-name"
-          label="Screenplay name"
-          autoFocus
-          value={name}
-          slotProps={{ htmlInput: { maxLength: 100 } }}
-          onChange={(event) => setName(event.target.value)}
-          fullWidth
-          size="small"
-        />
+        <div className="dialog-field-group">
+          <label htmlFor="draft-name" className="dialog-field-label">
+            Screenplay name
+          </label>
+          <input
+            id="draft-name"
+            type="text"
+            className="dialog-input"
+            autoFocus
+            maxLength={100}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Screenplay name"
+          />
+        </div>
 
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={!name.trim()}
-          sx={{
-            minHeight: 48,
-            backgroundColor: "primary.main",
-            "&:hover": { backgroundColor: "primary.dark" },
-          }}
-        >
-          Save
-        </Button>
-      </Box>
+        <div className="dialog-actions">
+          <button type="button" className="dialog-btn-cancel" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="dialog-btn-submit"
+            disabled={!name.trim()}
+          >
+            Save
+          </button>
+        </div>
+      </form>
     </Sheet>
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* New Document Dialog                                                        */
+/* -------------------------------------------------------------------------- */
+
 export interface NewDocumentDialogProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (documentName: string, documentType: "fountain" | "markdown") => void;
+  onSubmit: (name: string, type: "fountain" | "markdown") => void;
 }
 
 export function NewDocumentDialog({
@@ -165,131 +165,65 @@ export function NewDocumentDialog({
 
   return (
     <Sheet label="New document" onClose={onClose}>
-      <Box
-        component="form"
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-        onSubmit={handleSubmit}
-      >
-        <Typography sx={{ fontSize: 16, fontWeight: 700 }}>
-          New Document
-        </Typography>
+      <form className="dialog-form" onSubmit={handleSubmit}>
+        <h2 className="dialog-title">New Document</h2>
 
-        <TextField
-          id="new-document-name"
-          label="Document name"
-          placeholder="e.g. Chapter 1 or Episode 2"
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          fullWidth
-          size="small"
-        />
+        <div className="dialog-field-group">
+          <label htmlFor="new-document-name" className="dialog-field-label">
+            Document name
+          </label>
+          <input
+            id="new-document-name"
+            type="text"
+            className="dialog-input"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Chapter 1 or Episode 2"
+          />
+        </div>
 
-        <FormControl component="fieldset">
-          <Typography
-            sx={{
-              fontSize: 11,
-              fontWeight: 700,
-              color: "text.secondary",
-              mb: 1,
-              textTransform: "uppercase",
-              letterSpacing: "0.06em",
-            }}
-          >
-            Document Type
-          </Typography>
-          <RadioGroup
-            value={docType}
-            onChange={(e) => setDocType(e.target.value as "fountain" | "markdown")}
-          >
-            <Box
-              sx={{
-                p: 1.25,
-                mb: 1,
-                borderRadius: "8px",
-                border: "1px solid",
-                borderColor: docType === "fountain" ? "text.primary" : "divider",
-                bgcolor: docType === "fountain" ? "action.hover" : "transparent",
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-              }}
-              onClick={() => setDocType("fountain")}
-            >
-              <FormControlLabel
+        <div className="dialog-field-group">
+          <span className="dialog-field-label">Document Type</span>
+          <div className="dialog-radio-group" role="radiogroup" aria-label="Document Type">
+            <label className="dialog-radio-card">
+              <input
+                type="radio"
+                name="document-type"
                 value="fountain"
-                control={<Radio size="small" />}
-                label={
-                  <Box>
-                    <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
-                      Screenplay (.fountain)
-                    </Typography>
-                    <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>
-                      Industry-standard screenplay formatting
-                    </Typography>
-                  </Box>
-                }
-                sx={{ m: 0, width: "100%" }}
+                checked={docType === "fountain"}
+                onChange={() => setDocType("fountain")}
               />
-            </Box>
+              <span className="dialog-radio-label">Screenplay (.fountain)</span>
+            </label>
 
-            <Box
-              sx={{
-                p: 1.25,
-                borderRadius: "8px",
-                border: "1px solid",
-                borderColor: "divider",
-                bgcolor: "transparent",
-                opacity: 0.45,
-                cursor: "not-allowed",
-              }}
-            >
-              <FormControlLabel
+            <label className="dialog-radio-card disabled" title="Prose editing is coming soon">
+              <input
+                type="radio"
+                name="document-type"
                 value="markdown"
                 disabled
-                control={<Radio size="small" disabled />}
-                label={
-                  <Box>
-                    <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: "text.disabled" }}>
-                      Prose (.md) — Coming soon
-                    </Typography>
-                    <Typography sx={{ fontSize: 11.5, color: "text.disabled" }}>
-                      Novels, treatments, and rich markdown prose
-                    </Typography>
-                  </Box>
-                }
-                sx={{ m: 0, width: "100%" }}
+                checked={docType === "markdown"}
+                onChange={() => setDocType("markdown")}
               />
-            </Box>
-          </RadioGroup>
-        </FormControl>
+              <span className="dialog-radio-label">Prose (.md) — Coming soon</span>
+            </label>
+          </div>
+        </div>
 
-        <Box sx={{ display: "flex", gap: 1, mt: 0.5 }}>
-          <Button
-            variant="outlined"
-            onClick={onClose}
-            sx={{ flex: 1, py: 1, borderRadius: "8px", textTransform: "none" }}
-          >
+        <div className="dialog-actions">
+          <button type="button" className="dialog-btn-cancel" onClick={onClose}>
             Cancel
-          </Button>
-          <Button
-            variant="contained"
+          </button>
+          <button
             type="submit"
+            className="dialog-btn-submit"
             disabled={!name.trim()}
-            sx={{
-              flex: 1,
-              py: 1,
-              borderRadius: "8px",
-              bgcolor: "#18181b",
-              color: "#ffffff",
-              textTransform: "none",
-              fontWeight: 600,
-              "&:hover": { bgcolor: "#27272a" },
-            }}
           >
             Create
-          </Button>
-        </Box>
-      </Box>
+          </button>
+        </div>
+      </form>
     </Sheet>
   );
 }

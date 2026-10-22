@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
@@ -15,6 +15,9 @@ import {
 } from "./fountainCommands";
 import { formatSelection } from "./touchCommands";
 import { TypewriterScroll } from "./typewriterScroll";
+import { rail } from "./rail";
+import { parkingEffect, parkingField, parkingHistory, type ParkedItem } from "../components/activities/activityModel";
+import { installSelectionActions, SelectionContextMenu, type SelectionMenuState } from "../components/activities/SelectionActions";
 
 interface ScreenplayEditorProps {
   sessionKey: string;
@@ -26,6 +29,8 @@ interface ScreenplayEditorProps {
   onUserScroll?: () => void;
   onEditorFocus?: () => void;
   hideMarkup: boolean;
+  initialParking?: ParkedItem[];
+  onParkingChange?: (items: ParkedItem[]) => void;
 }
 
 export function ScreenplayEditor(props: ScreenplayEditorProps) {
@@ -41,6 +46,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
   const scrolling = useRef(new TypewriterScroll());
   const centerFrameForScroll = useRef(0);
   const propsRef = useRef(props);
+  const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null);
   propsRef.current = props;
 
   useEffect(() => {
@@ -57,7 +63,12 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
         extensions: [
           lineTypesField,
           fountainHighlightPlugin,
+          rail(() => {
+            scrolling.current.navigate();
+            cancelAnimationFrame(centerFrameForScroll.current);
+          }),
           history(),
+          parkingHistory(propsRef.current.initialParking ?? []),
           keymap.of([
             { key: "Enter", run: smartEnter },
             { key: "(", run: continueParenthetical },
@@ -103,7 +114,11 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
             },
           }),
           EditorView.updateListener.of((update) => {
+            if (update.transactions.some((transaction) => transaction.effects.some((effect) => effect.is(parkingEffect)))) {
+              propsRef.current.onParkingChange?.(update.state.field(parkingField));
+            }
             if (update.docChanged || update.selectionSet) {
+              if (update.docChanged) setSelectionMenu(null);
               const head = update.state.selection.main.head;
 
               if (update.docChanged) {
@@ -137,6 +152,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     });
 
     viewRef.current = view;
+    const removeSelectionActions = installSelectionActions(view, setSelectionMenu);
     view.dispatch({
       effects: updateHideSyntaxEffect.of(propsRef.current.hideMarkup),
     });
@@ -144,6 +160,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     return () => {
       destroyed = true;
       cancelAnimationFrame(centerFrame);
+      removeSelectionActions();
       viewRef.current = null;
       view.destroy();
     };
@@ -200,10 +217,10 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
 
   return (
-    <section
+    <><section
       className="editor-host typewriter"
       ref={hostRef}
       aria-label="Screenplay writer"
-    />
+    />{selectionMenu && <SelectionContextMenu menu={selectionMenu} onClose={() => setSelectionMenu(null)} />}</>
   );
 }

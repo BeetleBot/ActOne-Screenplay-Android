@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: rgba(16, 16, 18, 0.3);
+  background: rgba(16, 16, 18, 0.32);
   animation: project-backdrop-enter 180ms ease-out both;
 }
 
@@ -11,7 +11,7 @@
   right: max(16px, env(safe-area-inset-right));
   bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px));
   left: max(16px, env(safe-area-inset-left));
-  z-index: 50;
+  z-index: 55;
   display: flex;
   flex-direction: column;
   width: auto;

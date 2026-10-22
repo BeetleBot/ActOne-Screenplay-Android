@@ -40,9 +40,11 @@ import { pdfSettingsFromProject, type PdfSettings } from "./pdf/pdfSettings";
 import { ScreenplayExportPage } from "./components/ScreenplayExportPage";
 import { SceneNavigatorPage } from "./components/navigator/SceneNavigatorPage";
 import { type NavigatorSession, createNavigatorSession } from "./components/navigator/SceneNavigatorPage";
+import { ActivityPages } from "./components/activities/ActivityPages";
+import { readNotepad, readParking, readTasks, updateActivityData, type ActivityDataKey, type ActivityPage, type ParkedItem, type TaskItem } from "./components/activities/activityModel";
 import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/screenplayTransfer";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | ActivityPage | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -131,6 +133,8 @@ export function App() {
   const isSaving = useRef(false);
   const pendingSave = useRef<Promise<boolean> | null>(null);
   const messageTimeoutRef = useRef<number | null>(null);
+  const activitySaveTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (activitySaveTimer.current !== null) window.clearTimeout(activitySaveTimer.current); }, []);
 
   useEffect(() => {
     const handleCheck = () => {
@@ -478,6 +482,20 @@ export function App() {
     } } });
   }
 
+  function persistActivityData(key: ActivityDataKey, value: string | ParkedItem[] | TaskItem[]) {
+    const snapshot = currentProjectRef.current;
+    if (!snapshot) return;
+    isDirty.current = true;
+    lastEditTime.current = Date.now();
+    setStatus("Unsaved changes");
+    commit(updateActivityData(snapshot, key, value));
+    if (activitySaveTimer.current !== null) window.clearTimeout(activitySaveTimer.current);
+    activitySaveTimer.current = window.setTimeout(() => {
+      activitySaveTimer.current = null;
+      void flush().catch(report);
+    }, 800);
+  }
+
   async function exportPdf(settings: PdfSettings, fileName: string): Promise<boolean> {
     const snapshot = currentProjectRef.current;
     if (!snapshot) {
@@ -573,6 +591,9 @@ export function App() {
       keywords: "script episode files",
       run: () => setPanel("scripts"),
     },
+    ...([ ["markers", "Marker list"], ["notepad", "Notepad"], ["parking", "Parking"], ["tasks", "Tasks"] ] as const).map(([id, label]) => ({
+      id, label, keywords: `${id} activity screenplay`, run: () => setPanel(id),
+    })),
     {
       id: "markup",
       label: `${hideMarkup ? "Show" : "Hide"} Fountain markup`,
@@ -659,6 +680,8 @@ export function App() {
               initialCursor={project.cursor}
               viewRef={viewRef}
               hideMarkup={hideMarkup}
+              initialParking={readParking(project)}
+              onParkingChange={(items) => persistActivityData("parking", items)}
               onChange={(text, cursor) => {
                 setHeaderVisible(false);
                 if (currentProjectRef.current) {
@@ -690,11 +713,39 @@ export function App() {
               visible={headerVisible}
               commands={commands}
               onOpenNavigator={() => setPanel("navigator")}
+              onOpenMarkers={() => setPanel("markers")}
+              onOpenNotepad={() => setPanel("notepad")}
+              onOpenParking={() => setPanel("parking")}
+              onOpenTasks={() => setPanel("tasks")}
               onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
+              onCloseOverlays={() => setDropdownAnchor(null)}
             />
           </main>
         )}
       </div>
+
+      {(panel === "markers" || panel === "notepad" || panel === "parking" || panel === "tasks") && project && viewRef.current && <ActivityPages
+        key={`${project.id}:${project.activeScript}:${panel}`}
+        page={panel}
+        title={project.bundle.scripts[project.activeScript].name || project.name}
+        source={project.bundle.scripts[project.activeScript].content}
+        notepad={readNotepad(project)}
+        parking={readParking(project)}
+        tasks={readTasks(project)}
+        onTasksChange={(tasks) => persistActivityData("todos", tasks)}
+        editor={viewRef.current}
+        saveStatus={status}
+        onNotepadChange={(text) => persistActivityData("notepad", text)}
+        onNavigate={(line) => {
+          const view = viewRef.current;
+          if (!view || view.composing) return;
+          const target = view.state.doc.line(Math.min(Math.max(1, line + 1), view.state.doc.lines)).from;
+          view.dispatch({ selection: { anchor: target }, effects: EditorView.scrollIntoView(target, { y: "center" }) });
+          setPanel(null);
+          setHeaderVisible(true);
+        }}
+        onClose={() => { closeNavigator(); void flush().catch(report); }}
+      />}
 
       {panel === "navigator" && project && navigatorSession && viewRef.current && <SceneNavigatorPage
         key={navigatorKey}
