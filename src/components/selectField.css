@@ -1,4 +1,4 @@
-.select-field { min-width: 0; padding: 12px 14px 4px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-surface); }
+.select-field { min-width: 0; padding: 12px 14px 4px; border: 0; border-radius: 12px; background: var(--bg-surface); }
 .select-field-label { display: block; color: var(--text-muted); font: 600 10px/1.4 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; }
 .select-field-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: var(--text-main); font: 500 14px/1.4 var(--font-ui); text-align: left; touch-action: manipulation; }
 .select-field-trigger:disabled { opacity: .5; }
@@ -6,7 +6,7 @@
 .select-field-chevron { flex-shrink: 0; color: var(--text-muted); transition: transform 150ms ease; }
 .select-field-trigger[aria-expanded="true"] .select-field-chevron { transform: rotate(180deg); }
 .select-field:has(.select-field-trigger[aria-expanded="true"]) { border-color: var(--border-strong); }
-.select-field-options { position: fixed; z-index: 1200; display: flex; flex-direction: column; gap: 2px; min-height: 0; margin: 0; padding: 5px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-surface-elevated); color: var(--text-main); box-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 8px rgba(0, 0, 0, .05); font-family: var(--font-ui); transform-origin: top center; animation: select-menu-enter 140ms cubic-bezier(.25, 1, .5, 1) both; -webkit-overflow-scrolling: touch; }
+.select-field-options { position: fixed; z-index: 1200; display: flex; flex-direction: column; gap: 2px; min-height: 0; margin: 0; padding: 5px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 14px; background: var(--bg-surface-elevated); color: var(--text-main); box-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 8px rgba(0, 0, 0, .05); font-family: var(--font-ui); transform-origin: top center; animation: select-menu-enter 140ms cubic-bezier(.25, 1, .5, 1) both; -webkit-overflow-scrolling: touch; }
 .select-field-options[data-placement="above"] { transform-origin: bottom center; }
 .select-field-option { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text-main); font: 400 14px/1.4 var(--font-ui); text-align: left; touch-action: manipulation; }
 .select-field-option > span { min-width: 0; overflow-wrap: anywhere; }

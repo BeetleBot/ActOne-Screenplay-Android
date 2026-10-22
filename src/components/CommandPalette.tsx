@@ -78,7 +78,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
           elevation: 0,
           sx: {
             borderRadius: isExpanded ? "16px" : "24px",
-            border: "1px solid",
+            border: 0,
             borderColor: "divider",
             boxShadow: "0 20px 48px -8px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)",
             bgcolor: "background.paper",
@@ -93,7 +93,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
       <Box
         sx={{
           p: 1.25,
-          borderBottom: isExpanded ? "1px solid" : "none",
+          borderBottom: 0,
           borderColor: "divider",
           transition: "border-color 0.2s ease",
         }}

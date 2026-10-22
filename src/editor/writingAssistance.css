@@ -2,7 +2,7 @@
 .editor-host.font-courier-prime-sans { --font-editor: "Courier Prime Sans", var(--font-editor-indic), sans-serif; }
 .editor-host.line-focus .cm-line { opacity: .35; transition: opacity 120ms ease; }
 .editor-host.line-focus .cm-focused-writing-line { opacity: 1; }
-.cm-auto-contd { opacity: .55; pointer-events: none; }
-.cm-content button.cm-touch-completion { position: relative; display: inline-flex; align-items: center; min-height: 26px; margin-left: 3px; padding: 1px 6px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-surface); color: var(--text-muted); font-family: inherit; font-size: .9em; font-weight: inherit; line-height: 1.25; text-transform: inherit; vertical-align: baseline; touch-action: manipulation; }
+.cm-auto-contd { color: var(--text-muted); pointer-events: none; }
+.cm-content button.cm-touch-completion { position: relative; display: inline-flex; align-items: center; min-height: 26px; margin-left: 3px; padding: 1px 6px; border: 0; border-radius: 6px; background: var(--bg-surface); color: var(--text-muted); font-family: inherit; font-size: .9em; font-weight: inherit; line-height: 1.25; text-transform: inherit; vertical-align: baseline; touch-action: manipulation; }
 .cm-touch-completion::after { position: absolute; inset: -8px 0; content: ""; }
 @media (prefers-reduced-motion: reduce) { .editor-host.line-focus .cm-line { transition: none; } }

@@ -12,6 +12,13 @@ Screenplay format import and export are described in [SCREENPLAY_TRANSFER.md](SC
 
 ## Architecture & Modularity
 
+### Mobile appearance
+
+- `theme/palettes.ts` defines Classic, Pitch, and fallback Material light/dark palettes and validates the separate device appearance preference. `AppearanceProvider.tsx` resolves Auto against the system media query, updates CSS tokens and the MUI theme together, and restores choices before React renders. No desktop theme engine is imported.
+- Settings has independent Auto/Light/Dark and Classic/Pitch/Material rows. All pages, editor backgrounds/text, menus, docks, dialogs, and welcome/permission views use shared tokens. Surface fills replace decorative box borders. Primary and secondary text are tested at 4.5:1 or better across palette surfaces and selected states.
+- `appearance.rs` bridges system-bar appearance and Android Material tonal colors through `MainActivity`. Material uses Android 12+ system accent/neutral resources, caches the light/dark palettes for startup, and refreshes on focus/resume; older Android/browser previews use the local palette. Native status/navigation icons and inset backgrounds follow the resolved app theme.
+- Startup uses the Android system splash followed directly by Welcome. The redundant HTML/React animated logo screen is removed.
+
 Per local architectural guidelines, monolithic files and micro-fragmentation are avoided. Functionality is organized into focused, feature-scoped modules (~150–400 lines sweet spot):
 
 - `src/components/WelcomeScreen.tsx`: Material UI floating island cards, New/Open project actions, recent screenplay list with relative timestamps.

@@ -8,7 +8,7 @@ The design should feel calm, clear, responsive, and comfortable on a phone. Writ
 
 The editor's Settings button opens a full-screen Settings page with the shared compact header and a back button. Group Editor font, Saving, Editing, and Display into compact mobile rows. Offer Courier Prime/Courier Prime Sans previews; Auto Save with 30-second, 1-minute, 2-minute, and 5-minute intervals; Autocomplete; Smart Quotes; Auto-match parentheses; Auto (CONT'D); Hide Markup; and Line Focus. Persist device preferences. Autocomplete is off by default and remembers explicit user opt-in; use a compact tappable inline chip with no return-key hint. Other defaults match desktop. Closing returns to the mounted editor; support Android Back and phone/tablet safe areas.
 
-- Use a soft neutral canvas, white surfaces, dark text, and restrained borders.
+- Use the active theme's canvas, surfaces, and readable text. Boxes have no decorative borders; use surface colors and spacing to define groups.
 - Establish hierarchy through spacing, type size, and weight before adding boxes or decoration.
 - Keep primary actions obvious and reachable. An export page must always show its export action.
 - Group related settings without turning every label and control into a separate heavy card.
@@ -19,6 +19,8 @@ The editor's Settings button opens a full-screen Settings page with the shared c
 - Activity pages have no routine save-status footer. Keep save failures visible when they occur.
 
 ## 2. Color
+
+Appearance lives at the top of Settings. Provide two independent single-choice rows: Auto/Light/Dark, then Classic/Pitch/Material. Auto follows live system appearance; explicit Light/Dark stays fixed. Persist both choices on the device. Use the lightweight mobile palettes and shared MUI/CSS tokens across the entire app, editor, menus, dialogs, welcome screen, and Android system bars; do not import the desktop theme engine. Pitch uses a pure white or pure black editor canvas. Material reads Android 12+ system tonal colors, refreshing on resume, with a local fallback on older devices/browser previews. Keep primary and secondary text contrast at least 4.5:1 on app, surface, elevated, hover, and selected backgrounds. Do not introduce low-opacity text as a theme treatment.
 
 Use the CSS variables in `src/index.css`. Match MUI palette values in `src/theme/theme.ts` to these variables when changing the theme.
 
@@ -82,7 +84,7 @@ Use a consistent spacing scale: **4, 8, 12, 16, 24, 32px**. Use small optical ad
 
 Use radii by role: **6px** for small badges and grouped toggles, **8px** for menu choices and tabs, **10px** for fields and setting rows, **12px** for primary buttons and format cards, and **14–16px** for floating panels. Reserve pill shapes for compact capsules and the resting editor dock.
 
-Borders are usually 1px in `--border-color`. Use `--border-strong` for subtle focus emphasis. Avoid thick black borders, nested outlines, and multiple borders around one text field.
+Do not draw decorative borders around cards, fields, docks, dropdowns, groups, or pages. Keep boxes and selected fills. Focus indicators, radio/check symbols, the writing cursor, and drag insertion markers retain their functional meaning.
 
 Use shadows only to separate floating layers. A floating panel may use `0 16px 40px rgba(0, 0, 0, 0.16)`. Ordinary fields and setting cards do not need permanent shadows. Prefer opaque menu surfaces over large blurred layers.
 
@@ -90,11 +92,11 @@ Use shadows only to separate floating layers. A floating panel may use `0 16px 4
 
 ### Buttons
 
-Primary actions use a dark neutral fill with white text. Secondary actions use a subtle border or transparent surface. Keep button labels short, centered, and readable. Disabled and busy states retain the button's size and position. Show progress without moving the surrounding layout.
+Primary actions use the theme accent fill and its paired contrasting text color. Secondary actions use a neutral or transparent surface without a decorative border. Keep button labels short, centered, and readable. Disabled and busy states retain the button's size and position. Show progress without moving the surrounding layout.
 
 ### Text fields
 
-Use one subtle outer field container with a small label above the editable value. The input or textarea inside has a transparent background and no separate border, bevel, or shadow. Focus gently strengthens the container border and adds a faint outer wash. Text entry must never show a heavy black inner rectangle.
+Use one surface-filled outer field container with a small label above the editable value. The input or textarea inside has a transparent background and no separate border or bevel. Focus uses a visible focus indicator or surface wash. Text entry must never show a heavy inner rectangle.
 
 Keep labels visible after typing. Allow textareas to grow or scroll without covering actions. Use 16px text for editable fields and maintain clear cursor and selection visibility.
 

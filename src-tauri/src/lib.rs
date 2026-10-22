@@ -204,6 +204,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
+            appearance::set_app_appearance,
+            appearance::get_material_palette,
             document_picker::pick_document,
             resolve_display_name,
             resolve_file_path,
@@ -220,5 +222,6 @@ pub fn run() {
 }
 pub mod pdf;
 mod document_picker;
+mod appearance;
 pub mod pdf_commands;
 pub mod screenplay_commands;

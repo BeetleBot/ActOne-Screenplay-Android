@@ -3,6 +3,7 @@ import { Icon } from "../Icons";
 import { Switch } from "@mui/material";
 import type { EditorPreferences } from "./editorPreferences";
 import { SelectField } from "../SelectField";
+import { useAppearance } from "../../theme/AppearanceProvider";
 import "./settingsPage.css";
 
 interface SettingsPageProps {
@@ -14,6 +15,7 @@ interface SettingsPageProps {
 export function SettingsPage({ onClose, preferences, onChange }: SettingsPageProps) {
   const titleId = useId();
   const backRef = useRef<HTMLButtonElement>(null);
+  const appearance = useAppearance();
   const toggle = (key: keyof Pick<EditorPreferences, "autoSaveEnabled" | "autocompleteEnabled" | "smartQuotesEnabled" | "matchParenthesesEnabled" | "autoContdEnabled" | "hideMarkup" | "lineFocusEnabled">, label: string) =>
     <label className="settings-row" key={key}><span>{label}</span><Switch checked={preferences[key]} onChange={(_, checked) => onChange({ [key]: checked })} slotProps={{ input: { "aria-label": label } }} /></label>;
 
@@ -32,6 +34,15 @@ export function SettingsPage({ onClose, preferences, onChange }: SettingsPagePro
       <h1 id={titleId}>Settings</h1>
     </header>
     <div className="settings-page-body">
+      <section className="settings-group" aria-labelledby={`${titleId}-appearance`}>
+        <h2 id={`${titleId}-appearance`}>Appearance</h2>
+        <div className="settings-segments" role="radiogroup" aria-label="Color mode">
+          {(["auto", "light", "dark"] as const).map((mode) => <button type="button" role="radio" key={mode} aria-checked={appearance.mode === mode} onClick={() => appearance.updateAppearance({ mode })}>{mode === "auto" ? "Auto" : mode === "light" ? "Light" : "Dark"}</button>)}
+        </div>
+        <div className="settings-segments" role="radiogroup" aria-label="Theme family">
+          {(["classic", "pitch", "material"] as const).map((family) => <button type="button" role="radio" key={family} aria-checked={appearance.family === family} onClick={() => appearance.updateAppearance({ family })}>{family === "classic" ? "Classic" : family === "pitch" ? "Pitch" : "Material"}</button>)}
+        </div>
+      </section>
       <section className="settings-group" aria-labelledby={`${titleId}-font`}>
         <h2 id={`${titleId}-font`}>Editor font</h2>
         <div className="settings-fonts" role="radiogroup" aria-label="Editor font">

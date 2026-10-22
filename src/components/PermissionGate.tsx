@@ -52,7 +52,7 @@ export function PermissionGate({ onRequest, busy }: PermissionGateProps) {
         className="permission-gate-card"
         sx={{
           borderRadius: "14px",
-          border: "1px solid",
+          border: 0,
           borderColor: "divider",
           overflow: "hidden",
           boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.06), 0 1px 4px -1px rgba(0, 0, 0, 0.03)",
@@ -80,9 +80,9 @@ export function PermissionGate({ onRequest, busy }: PermissionGateProps) {
             py: 1.25,
             fontSize: 13.5,
             fontWeight: 600,
-            bgcolor: "#18181b",
-            color: "#ffffff",
-            "&:hover": { bgcolor: "#27272a" },
+            bgcolor: "var(--accent-color)",
+            color: "var(--on-accent)",
+            "&:hover": { bgcolor: "var(--accent-color)" },
             boxShadow: "0 2px 8px rgba(0, 0, 0, 0.12)",
           }}
         >

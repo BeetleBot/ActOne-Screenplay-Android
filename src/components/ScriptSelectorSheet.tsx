@@ -80,12 +80,12 @@ export function ScriptSelectorSheet({
                     borderRadius: "8px",
                     fontSize: 13,
                     fontWeight: isActive ? 600 : 500,
-                    bgcolor: isActive ? "#18181b" : "transparent",
-                    color: isActive ? "#ffffff" : "text.primary",
+                    bgcolor: isActive ? "var(--accent-color)" : "transparent",
+                    color: isActive ? "var(--on-accent)" : "text.primary",
                     borderColor: "divider",
                     textTransform: "none",
                     "&:hover": {
-                      bgcolor: isActive ? "#27272a" : "action.hover",
+                      bgcolor: isActive ? "var(--accent-color)" : "action.hover",
                     },
                   }}
                 >
@@ -153,13 +153,13 @@ export function ScriptSelectorSheet({
           sx={{
             py: 1.1,
             borderRadius: "8px",
-            bgcolor: "#18181b",
-            color: "#ffffff",
+            bgcolor: "var(--accent-color)",
+            color: "var(--on-accent)",
             textTransform: "none",
             fontSize: 13,
             fontWeight: 600,
             mt: 1,
-            "&:hover": { bgcolor: "#27272a" },
+            "&:hover": { bgcolor: "var(--accent-color)" },
           }}
         >
           + New Document

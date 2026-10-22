@@ -12,6 +12,9 @@
   --selection-bg: rgba(0, 0, 0, 0.12);
   --highlight-bg: rgba(227, 190, 72, 0.35);
   --accent-color: #18181b;
+  --on-accent: #ffffff;
+  --success-color: #146b38;
+  --success-bg: #e0f4e6;
   --hover-bg: rgba(0, 0, 0, 0.04);
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-editor-indic: "Mukta Malar", "Mukta", "Hind Guntur", "Hind Siliguri", "Hind Vadodara", "Baloo Chettan 2", "Baloo Tamma 2", "Baloo Paaji 2", "Baloo Bhaina 2", sans-serif;
@@ -255,8 +258,8 @@ body,
   width: 42px;
   height: 42px;
   border-radius: 9999px;
-  border: 1px solid var(--border-color);
-  background: rgba(255, 255, 255, 0.88);
+  border: 0;
+  background: var(--bg-surface);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   color: var(--text-main);
@@ -273,7 +276,7 @@ body,
 }
 
 .top-floating-button:hover {
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--bg-surface);
 }
 
 .top-floating-button:active {
@@ -290,7 +293,7 @@ body,
   margin: 0 auto;
   height: 52px;
   border-radius: 9999px;
-  border: 1px solid var(--border-color);
+  border: 0;
   background: var(--bg-surface);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
   display: flex;
@@ -332,7 +335,7 @@ body,
 }
 
 .bottom-dock-action-button:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--hover-bg);
 }
 
 .bottom-dock-action-button:active {
@@ -359,10 +362,10 @@ body,
 /* While dock is hidden, keep the command palette button visible but faint */
 .editor-bottom-dock.dock-hidden .bottom-dock-action-button.command {
   pointer-events: auto;
-  opacity: 0.32;
+  opacity: 1;
   transform: scale(0.96);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  background: rgba(255, 255, 255, 0.45);
+  border: 0;
+  background: var(--bg-surface);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -371,7 +374,7 @@ body,
 .editor-bottom-dock.dock-hidden .bottom-dock-action-button.command:hover,
 .editor-bottom-dock.dock-hidden .bottom-dock-action-button.command:active {
   opacity: 0.95;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--bg-surface);
   transform: scale(1);
 }
 
@@ -480,7 +483,7 @@ body,
 }
 
 .dock-search-action-btn:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--hover-bg);
   color: var(--text-main);
 }
 
@@ -489,7 +492,7 @@ body,
 }
 
 .dock-search-action-btn.active {
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--hover-bg);
   color: var(--text-main);
 }
 
@@ -501,10 +504,10 @@ body,
   right: 0;
   width: 100%;
   max-height: min(360px, 48vh);
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--bg-surface);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--border-color);
+  border: 0;
   border-radius: 20px;
   box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.18), 0 -2px 10px rgba(0, 0, 0, 0.05);
   overflow-y: auto;
@@ -548,7 +551,7 @@ body,
 
 .dock-dropup-item.selected,
 .dock-dropup-item:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--hover-bg);
   font-weight: 600;
 }
 
@@ -586,8 +589,8 @@ button.document-title-button {
   height: 38px;
   padding: 0 14px;
   border-radius: 9999px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  background: rgba(0, 0, 0, 0.04);
+  border: 0;
+  background: var(--hover-bg);
   color: var(--text-main);
   font-size: 12px;
   font-weight: 600;
@@ -602,7 +605,7 @@ button.document-title-button {
 
 button.bottom-dock-doc-pill:hover,
 button.document-title-button:hover {
-  background: rgba(0, 0, 0, 0.07);
+  background: var(--hover-bg);
 }
 
 button.bottom-dock-doc-pill:active,
@@ -615,8 +618,8 @@ button.bottom-dock-doc-pill.saving,
 button.document-title-button.saving {
   border-color: rgba(34, 197, 94, 0.65);
   box-shadow: 0 0 16px rgba(34, 197, 94, 0.45), 0 2px 8px rgba(0, 0, 0, 0.06);
-  background: rgba(240, 253, 244, 0.95);
-  color: #15803d;
+  background: var(--success-bg);
+  color: var(--success-color);
 }
 
 .bottom-dock-doc-text,
@@ -697,7 +700,7 @@ svg.MuiSvgIcon-root,
   right: 7px !important;
   top: calc(50% - 0.5em) !important;
   pointer-events: none !important;
-  color: rgba(0, 0, 0, 0.54) !important;
+  color: var(--text-muted) !important;
   flex-shrink: 0 !important;
 }
 
@@ -806,7 +809,7 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-color);
+  border: 0;
   border-radius: 12px;
   font-size: 13px;
   line-height: 1.45;
@@ -851,7 +854,7 @@ button:disabled {
 .busy-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(255, 255, 255, 0.65);
+  background: color-mix(in srgb, var(--bg-app) 80%, transparent);
   backdrop-filter: blur(4px);
   z-index: 999;
   display: grid;

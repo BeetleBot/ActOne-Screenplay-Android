@@ -14,7 +14,7 @@
   width: 100%;
   min-height: 68px;
   padding: 12px 14px;
-  border: 1px solid var(--border-color);
+  border: 0;
   border-radius: 12px;
   background: var(--bg-surface);
   color: var(--text-main);
@@ -87,7 +87,7 @@
 .screenplay-input-container {
   margin-top: 24px;
   padding: 12px 14px;
-  border: 1px solid var(--border-color);
+  border: 0;
   border-radius: 10px;
   background: var(--bg-surface);
   transition: border-color 150ms ease, box-shadow 150ms ease;

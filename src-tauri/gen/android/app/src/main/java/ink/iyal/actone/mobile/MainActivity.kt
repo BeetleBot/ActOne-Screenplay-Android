@@ -26,6 +26,8 @@ import java.lang.ref.WeakReference
 
 class MainActivity : TauriActivity() {
   private var selectionActionMode: ActionMode? = null
+  private var appearanceDark = false
+  private var appearanceBackground = android.graphics.Color.parseColor("#eeeeee")
 
   companion object {
     private const val PARKING_ACTION_ID = 0x0a710001
@@ -34,6 +36,50 @@ class MainActivity : TauriActivity() {
 
     @JvmStatic
     fun getCurrentActivity(): MainActivity? = currentActivity?.get()
+
+    @JvmStatic
+    fun getMaterialPalette(context: Context): String {
+      if (Build.VERSION.SDK_INT < 31) return "null"
+      return try {
+        fun tone(name: String): String {
+          val resource = context.resources.getIdentifier("system_$name", "color", "android")
+          val color = context.getColor(resource)
+          return String.format(java.util.Locale.ROOT, "#%06x", color and 0x00ffffff)
+        }
+        fun scheme(dark: Boolean): org.json.JSONObject {
+          val colors = if (dark) mapOf(
+            "app" to "neutral1_900", "surface" to "neutral1_800", "elevated" to "neutral2_800",
+            "text" to "neutral1_50", "muted" to "neutral2_200", "border" to "neutral2_600",
+            "strong" to "neutral2_400", "hover" to "neutral2_800", "selection" to "accent1_800",
+            "accent" to "accent1_200", "onAccent" to "accent1_900", "highlight" to "accent3_800"
+          ) else mapOf(
+            "app" to "neutral1_10", "surface" to "neutral1_0", "elevated" to "accent2_50",
+            "text" to "neutral1_900", "muted" to "neutral2_700", "border" to "neutral2_200",
+            "strong" to "neutral2_500", "hover" to "neutral1_100", "selection" to "accent1_100",
+            "accent" to "accent1_600", "onAccent" to "accent1_0", "highlight" to "accent3_100"
+          )
+          return org.json.JSONObject().apply {
+            colors.forEach { (key, value) -> put(key, tone(value)) }
+            put("success", if (dark) "#8ee4aa" else "#146b38")
+            put("successBg", if (dark) "#193c28" else "#e0f4e6")
+          }
+        }
+        org.json.JSONObject().put("light", scheme(false)).put("dark", scheme(true)).toString()
+      } catch (_: Exception) { "null" }
+    }
+
+    @JvmStatic
+    fun setAppearance(context: Context, dark: Boolean, background: String) {
+      val activity = (context as? MainActivity) ?: currentActivity?.get() ?: return
+      val color = try { android.graphics.Color.parseColor(background) } catch (_: IllegalArgumentException) { return }
+      activity.runOnUiThread {
+        activity.appearanceDark = dark
+        activity.appearanceBackground = color
+        activity.getSharedPreferences("actone_appearance", Context.MODE_PRIVATE).edit()
+          .putBoolean("dark", dark).putInt("background", color).apply()
+        activity.applySystemAppearance()
+      }
+    }
 
     @JvmStatic
     fun pickDocument(context: Context, name: String, mime: String): String? {
@@ -283,7 +329,11 @@ class MainActivity : TauriActivity() {
       )
     )
     super.onCreate(savedInstanceState)
-    window.statusBarColor = android.graphics.Color.parseColor("#f4f4f5")
+    val appearance = getSharedPreferences("actone_appearance", Context.MODE_PRIVATE)
+    val systemDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    appearanceDark = appearance.getBoolean("dark", systemDark)
+    appearanceBackground = appearance.getInt("background", android.graphics.Color.parseColor(if (systemDark) "#101010" else "#eeeeee"))
+    applySystemAppearance()
     // Resize the WebView's actual frame for system bars and the keyboard.
     // CSS and the dock can then use the same bounded viewport.
     val content = findViewById<android.view.View>(android.R.id.content)
@@ -296,10 +346,6 @@ class MainActivity : TauriActivity() {
       WindowInsetsCompat.CONSUMED
     }
     ViewCompat.requestApplyInsets(content)
-    WindowCompat.getInsetsController(window, window.decorView).apply {
-      isAppearanceLightStatusBars = true
-      isAppearanceLightNavigationBars = true
-    }
 
     onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
@@ -372,10 +418,7 @@ class MainActivity : TauriActivity() {
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
     if (hasFocus) {
-      WindowCompat.getInsetsController(window, window.decorView).apply {
-        isAppearanceLightStatusBars = true
-        isAppearanceLightNavigationBars = true
-      }
+      applySystemAppearance()
       findViewById<android.view.ViewGroup>(android.R.id.content)?.let { root ->
         disableWebViewZoom(root)
       }
@@ -391,6 +434,17 @@ class MainActivity : TauriActivity() {
       for (i in 0 until view.childCount) {
         disableWebViewZoom(view.getChildAt(i))
       }
+    }
+  }
+
+  private fun applySystemAppearance() {
+    window.statusBarColor = appearanceBackground
+    window.navigationBarColor = appearanceBackground
+    window.decorView.setBackgroundColor(appearanceBackground)
+    findViewById<android.view.View>(android.R.id.content)?.setBackgroundColor(appearanceBackground)
+    WindowCompat.getInsetsController(window, window.decorView).apply {
+      isAppearanceLightStatusBars = !appearanceDark
+      isAppearanceLightNavigationBars = !appearanceDark
     }
   }
 

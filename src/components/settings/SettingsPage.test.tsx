@@ -31,7 +31,7 @@ describe("Settings", () => {
     try {
       await act(async () => root.render(<Harness />));
       expect(host.textContent).not.toMatch(/Typewriter|Timeline|Zoom|Spellcheck/);
-      await act(async () => host.querySelector<HTMLButtonElement>('[role="radio"]')!.click());
+      await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Editor font"] [role="radio"]')!.click());
       expect(readEditorPreferences().fontFamily).toBe("courier-prime");
       for (const label of ["Autocomplete", "Smart Quotes", "Auto-match ( )", "Auto (CONT'D)", "Hide Markup", "Line Focus"]) {
         const control = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;

@@ -17,7 +17,7 @@
 .editor-rail-track { position: absolute; inset: 8px 10px 8px 24px; pointer-events: none; }
 .editor-rail-tick { position: absolute; right: 0; width: 7px; height: 1px; border-radius: 1px; background: var(--text-muted); transform: translateY(-50%); }
 .editor-rail-current { width: 13px; height: 2px; background: var(--text-main); }
-.editor-rail-preview { position: absolute; right: 40px; width: max-content; max-width: min(280px, calc(100vw - 72px)); padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-surface); box-shadow: 0 4px 16px rgba(0, 0, 0, .1); color: var(--text-main); font: 500 12px/1.4 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; opacity: 0; transform: translateY(-50%); pointer-events: none; }
+.editor-rail-preview { position: absolute; right: 40px; width: max-content; max-width: min(280px, calc(100vw - 72px)); padding: 8px 12px; border: 0; border-radius: 10px; background: var(--bg-surface); box-shadow: 0 4px 16px rgba(0, 0, 0, .1); color: var(--text-main); font: 500 12px/1.4 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; opacity: 0; transform: translateY(-50%); pointer-events: none; }
 .editor-rail-dragging .editor-rail-preview { opacity: 1; }
 .editor-rail-dragging { border-radius: 18px; background: var(--bg-surface); }
 .editor-host .cm-scroller { scrollbar-width: none; }

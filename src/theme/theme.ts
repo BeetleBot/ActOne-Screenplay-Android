@@ -1,29 +1,30 @@
 import { createTheme } from "@mui/material/styles";
+import type { ColorMode, PaletteColors } from "./palettes";
 
-export const lightTheme = createTheme({
+export function createAppTheme(mode: ColorMode, colors: PaletteColors) { return createTheme({
   palette: {
-    mode: "light",
+    mode,
     primary: {
-      main: "#18181b",
-      contrastText: "#ffffff",
+      main: colors.accent,
+      contrastText: colors.onAccent,
     },
     secondary: {
-      main: "#555555",
-      contrastText: "#ffffff",
+      main: colors.muted,
+      contrastText: colors.onAccent,
     },
     background: {
-      default: "#f4f4f5",
-      paper: "#ffffff",
+      default: colors.app,
+      paper: colors.surface,
     },
     text: {
-      primary: "#18181b",
-      secondary: "rgba(0, 0, 0, 0.54)",
-      disabled: "rgba(0, 0, 0, 0.38)",
+      primary: colors.text,
+      secondary: colors.muted,
+      disabled: colors.muted,
     },
-    divider: "rgba(0, 0, 0, 0.08)",
+    divider: "transparent",
     action: {
-      hover: "rgba(0, 0, 0, 0.04)",
-      selected: "rgba(0, 0, 0, 0.08)",
+      hover: colors.hover,
+      selected: colors.selection,
     },
   },
   shape: {
@@ -42,6 +43,7 @@ export const lightTheme = createTheme({
         disableRipple: true,
       },
     },
+    MuiToggleButton: { styleOverrides: { root: { border: 0 } } },
     MuiButton: {
       defaultProps: {
         disableElevation: true,
@@ -51,21 +53,22 @@ export const lightTheme = createTheme({
           borderRadius: 8,
           textTransform: "none",
           fontWeight: 600,
-          transition: "all 0.15s ease-in-out",
+          transition: "background-color 0.15s ease-in-out",
         },
         contained: {
-          backgroundColor: "#18181b",
-          color: "#ffffff",
+          backgroundColor: colors.accent,
+          color: colors.onAccent,
           "&:hover": {
-            backgroundColor: "#27272a",
+            backgroundColor: colors.accent,
           },
         },
         outlined: {
-          borderColor: "rgba(0, 0, 0, 0.12)",
-          color: "#18181b",
+          border: 0,
+          borderColor: colors.strong,
+          color: colors.text,
           "&:hover": {
-            backgroundColor: "rgba(0, 0, 0, 0.04)",
-            borderColor: "rgba(0, 0, 0, 0.2)",
+            backgroundColor: colors.hover,
+            borderColor: colors.strong,
           },
         },
       },
@@ -74,18 +77,18 @@ export const lightTheme = createTheme({
       styleOverrides: {
         paper: {
           borderRadius: 0,
-          backgroundColor: "#f4f4f5",
-          color: "#18181b",
+          backgroundColor: colors.app,
+          color: colors.text,
         },
       },
     },
     MuiPopover: {
       styleOverrides: {
         paper: {
-          backgroundColor: "#ffffff",
-          color: "#18181b",
+          backgroundColor: colors.surface,
+          color: colors.text,
           borderRadius: 14,
-          border: "1px solid rgba(0, 0, 0, 0.08)",
+          border: 0,
           boxShadow: "0 -8px 36px rgba(0, 0, 0, 0.16), 0 -2px 8px rgba(0, 0, 0, 0.06)",
         },
       },
@@ -94,7 +97,7 @@ export const lightTheme = createTheme({
       styleOverrides: {
         root: {
           backgroundImage: "none",
-          backgroundColor: "#ffffff",
+          backgroundColor: colors.surface,
         },
       },
     },
@@ -102,10 +105,10 @@ export const lightTheme = createTheme({
       styleOverrides: {
         root: {
           minHeight: 48,
-          borderBottom: "1px solid rgba(0, 0, 0, 0.08)",
+          borderBottom: 0,
         },
         indicator: {
-          backgroundColor: "#18181b",
+          backgroundColor: colors.accent,
           height: 2,
         },
       },
@@ -117,9 +120,9 @@ export const lightTheme = createTheme({
           fontWeight: 600,
           fontSize: 13,
           minHeight: 48,
-          color: "rgba(0, 0, 0, 0.54)",
+          color: colors.muted,
           "&.Mui-selected": {
-            color: "#18181b",
+            color: colors.text,
           },
         },
       },
@@ -128,16 +131,17 @@ export const lightTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: 8,
-          backgroundColor: "#ffffff",
+          backgroundColor: colors.surface,
           "& .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(0, 0, 0, 0.15)",
+            border: 0,
+            borderColor: colors.strong,
           },
           "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(0, 0, 0, 0.35)",
+            borderColor: colors.strong,
           },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#18181b",
-            borderWidth: 1.5,
+            borderColor: colors.accent,
+            borderWidth: 0,
           },
         },
         input: {
@@ -150,9 +154,9 @@ export const lightTheme = createTheme({
       styleOverrides: {
         root: {
           fontSize: 14,
-          color: "rgba(0, 0, 0, 0.54)",
+          color: colors.muted,
           "&.Mui-focused": {
-            color: "#18181b",
+            color: colors.text,
           },
         },
       },
@@ -160,9 +164,9 @@ export const lightTheme = createTheme({
     MuiRadio: {
       styleOverrides: {
         root: {
-          color: "rgba(0, 0, 0, 0.54)",
+          color: colors.muted,
           "&.Mui-checked": {
-            color: "#18181b",
+            color: colors.text,
           },
         },
       },
@@ -170,9 +174,9 @@ export const lightTheme = createTheme({
     MuiCheckbox: {
       styleOverrides: {
         root: {
-          color: "rgba(0, 0, 0, 0.54)",
+          color: colors.muted,
           "&.Mui-checked": {
-            color: "#18181b",
+            color: colors.text,
           },
         },
       },
@@ -187,11 +191,12 @@ export const lightTheme = createTheme({
         },
         switchBase: {
           padding: 4,
+          color: colors.surface,
           "&.Mui-checked": {
             transform: "translateX(18px)",
-            color: "#ffffff",
+            color: colors.onAccent,
             "& + .MuiSwitch-track": {
-              backgroundColor: "#18181b",
+              backgroundColor: colors.accent,
               opacity: 1,
             },
           },
@@ -204,10 +209,12 @@ export const lightTheme = createTheme({
         track: {
           borderRadius: 16,
           opacity: 1,
-          backgroundColor: "rgba(0, 0, 0, 0.2)",
+          backgroundColor: colors.strong,
           boxSizing: "border-box",
         },
       },
     },
   },
 });
+
+}
