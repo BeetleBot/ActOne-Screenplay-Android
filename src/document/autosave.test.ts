@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { projectNameFromPath, shouldTriggerAutosave } from "../App";
 
 describe("autosave timing rules", () => {
+  it("respects the selected desktop save interval while waiting for idle", () => {
+    expect(shouldTriggerAutosave(30000, 2000, 30000)).toBe(true);
+    expect(shouldTriggerAutosave(120000, 3000, 300000)).toBe(false);
+    expect(shouldTriggerAutosave(300000, 500, 300000)).toBe(false);
+    expect(shouldTriggerAutosave(300000, 2000, 300000)).toBe(true);
+  });
   it("does not trigger autosave before 1 minute has elapsed, even if idle", () => {
     // 30 seconds since last save, 5 seconds idle
     expect(shouldTriggerAutosave(30_000, 5_000)).toBe(false);

@@ -3,7 +3,7 @@ import { Alert, Box, Slider, Typography } from "@mui/material";
 import type { WatermarkSettings } from "../../pdf/pdfSettings";
 import { watermarkImage } from "../../pdf/watermarkImage";
 import { PdfOption } from "./PdfOption";
-import { PdfSelectField } from "./PdfSelectField";
+import { SelectField } from "../SelectField";
 
 interface PdfWatermarkOptionsProps {
   settings: WatermarkSettings;
@@ -97,7 +97,7 @@ export function PdfWatermarkOptions({ settings, onChange }: PdfWatermarkOptionsP
         />
         {settings.centerEnabled && (
           <div className="pdf-watermark-details">
-            <PdfSelectField
+            <SelectField
               id="pdf-center-type-select"
               label="Watermark type"
               value={settings.centerType}

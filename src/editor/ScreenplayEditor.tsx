@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import {
@@ -8,7 +8,6 @@ import {
   updateHideSyntaxEffect,
 } from "./fountainSyntax";
 import {
-  continueParenthetical,
   screenplayTextInput,
   smartEnter,
   softwareEnter,
@@ -16,6 +15,10 @@ import {
 import { formatSelection } from "./touchCommands";
 import { TypewriterScroll } from "./typewriterScroll";
 import { rail } from "./rail";
+import { autoContdField, updateAutoContdEffect } from "./autoContd";
+import { cachedCharactersField, cachedLocationsField, touchAutocomplete } from "./inlineAutocomplete";
+import { assistedBeforeInput, assistedInput, lineFocus, smartQuotes } from "./writingAssistance";
+import type { EditorPreferences } from "../components/settings/editorPreferences";
 import { parkingEffect, parkingField, parkingHistory, type ParkedItem } from "../components/activities/activityModel";
 import { installSelectionActions, SelectionContextMenu, type SelectionMenuState } from "../components/activities/SelectionActions";
 
@@ -29,6 +32,7 @@ interface ScreenplayEditorProps {
   onUserScroll?: () => void;
   onEditorFocus?: () => void;
   hideMarkup: boolean;
+  preferences: EditorPreferences;
   initialParking?: ParkedItem[];
   onParkingChange?: (items: ParkedItem[]) => void;
 }
@@ -47,7 +51,13 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
   const centerFrameForScroll = useRef(0);
   const propsRef = useRef(props);
   const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null);
+  const assistance = useRef(new Compartment());
   propsRef.current = props;
+  const assistanceExtensions = (preferences: EditorPreferences) => [
+    ...(preferences.autocompleteEnabled ? [cachedCharactersField, cachedLocationsField, touchAutocomplete] : []),
+    ...(preferences.smartQuotesEnabled ? [smartQuotes] : []),
+    ...(preferences.lineFocusEnabled ? [lineFocus] : []),
+  ];
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -63,6 +73,8 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
         extensions: [
           lineTypesField,
           fountainHighlightPlugin,
+          autoContdField,
+          assistance.current.of(assistanceExtensions(propsRef.current.preferences)),
           rail(() => {
             scrolling.current.navigate();
             cancelAnimationFrame(centerFrameForScroll.current);
@@ -71,7 +83,8 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           parkingHistory(propsRef.current.initialParking ?? []),
           keymap.of([
             { key: "Enter", run: smartEnter },
-            { key: "(", run: continueParenthetical },
+            { key: "(", run: (editor) => assistedInput(editor, editor.state.selection.main.from, editor.state.selection.main.to, "(", propsRef.current.preferences) },
+            { key: ")", run: (editor) => assistedInput(editor, editor.state.selection.main.from, editor.state.selection.main.to, ")", propsRef.current.preferences) },
             ...[["Mod-b", "**"], ["Mod-i", "*"], ["Mod-u", "_"]].map(
               ([key, marker]) => ({
                 key,
@@ -84,7 +97,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
             ...defaultKeymap,
             ...historyKeymap,
           ]),
-          EditorView.inputHandler.of(screenplayTextInput),
+          EditorView.inputHandler.of((editor, from, to, text) => assistedInput(editor, from, to, text, propsRef.current.preferences) || screenplayTextInput(editor, from, to, text)),
           EditorView.lineWrapping,
           placeholder("INT. YOUR STORY - DAY"),
           EditorView.contentAttributes.of({
@@ -96,7 +109,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           }),
           EditorView.domEventHandlers({
             beforeinput(event, editor) {
-              return softwareEnter(editor, event);
+              return assistedBeforeInput(editor, event, propsRef.current.preferences) || softwareEnter(editor, event);
             },
             focus() {
               propsRef.current.onEditorFocus?.();
@@ -154,7 +167,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     viewRef.current = view;
     const removeSelectionActions = installSelectionActions(view, setSelectionMenu);
     view.dispatch({
-      effects: updateHideSyntaxEffect.of(propsRef.current.hideMarkup),
+      effects: [updateHideSyntaxEffect.of(propsRef.current.hideMarkup), updateAutoContdEffect.of(propsRef.current.preferences.autoContdEnabled)],
     });
 
     return () => {
@@ -215,10 +228,17 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     });
   }, [hideMarkup, viewRef]);
 
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: [
+      assistance.current.reconfigure(assistanceExtensions(props.preferences)),
+      updateAutoContdEffect.of(props.preferences.autoContdEnabled),
+    ] });
+  }, [props.preferences, viewRef]);
+
 
   return (
     <><section
-      className="editor-host typewriter"
+      className={`editor-host typewriter font-${props.preferences.fontFamily}${props.preferences.lineFocusEnabled ? " line-focus" : ""}`}
       ref={hostRef}
       aria-label="Screenplay writer"
     />{selectionMenu && <SelectionContextMenu menu={selectionMenu} onClose={() => setSelectionMenu(null)} />}</>

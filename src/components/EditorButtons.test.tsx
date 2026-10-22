@@ -24,7 +24,7 @@ describe("EditorButtons", () => {
       'button[aria-label="Back to Welcome Screen"]'
     ) as HTMLButtonElement;
     const settingsButton = container.querySelector(
-      'button[aria-label="Quick Settings"]'
+      'button[aria-label="Settings"]'
     ) as HTMLButtonElement;
 
     expect(backButton).toBeDefined();

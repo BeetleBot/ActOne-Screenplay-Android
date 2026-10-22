@@ -1,7 +1,7 @@
 import { ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { ELEMENT_LABELS, type ElementFormat, type ElementKey, type PdfSettings } from "../../pdf/pdfSettings";
 import { PdfOption } from "./PdfOption";
-import { PdfSelectField } from "./PdfSelectField";
+import { SelectField } from "../SelectField";
 
 interface PdfFormattingOptionsProps {
   settings: PdfSettings;
@@ -11,7 +11,7 @@ interface PdfFormattingOptionsProps {
 export function PdfFormattingOptions({ settings, onChange }: PdfFormattingOptionsProps) {
   return (
     <div className="pdf-options-stack">
-      <PdfSelectField
+      <SelectField
         id="pdf-scenenumbers-select"
         label="Scene numbers"
         value={settings.sceneNumberMode}

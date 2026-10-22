@@ -1,7 +1,7 @@
 import type { PdfSettings } from "../../pdf/pdfSettings";
 import { SCRIPT_FONTS } from "../../pdf/scriptFonts";
 import { PdfOption } from "./PdfOption";
-import { PdfSelectField } from "./PdfSelectField";
+import { SelectField } from "../SelectField";
 
 interface PdfDocumentOptionsProps {
   settings: PdfSettings;
@@ -25,7 +25,7 @@ export function PdfDocumentOptions({ settings, onChange, scripts, systemFonts }:
 
   return (
     <div className="pdf-options-stack">
-      <PdfSelectField
+      <SelectField
         id="pdf-pagesize-select"
         label="Page size"
         value={settings.paperSize}
@@ -36,7 +36,7 @@ export function PdfDocumentOptions({ settings, onChange, scripts, systemFonts }:
         onChange={(value) => change("paperSize", value as PdfSettings["paperSize"])}
       />
 
-      <PdfSelectField
+      <SelectField
         id="pdf-fontfamily-select"
         label="Screenplay font"
         value={settings.fontFamily}
@@ -76,7 +76,7 @@ export function PdfDocumentOptions({ settings, onChange, scripts, systemFonts }:
               const selected = settings.scriptFonts[script] || info.fonts[0];
               const available = [...new Set([...info.fonts, selected, ...systemFonts])];
               return (
-                <PdfSelectField
+                <SelectField
                   key={script}
                   id={`pdf-script-font-${script}`}
                   label={`${info.label} font`}

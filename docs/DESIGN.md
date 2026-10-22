@@ -6,6 +6,8 @@ The design should feel calm, clear, responsive, and comfortable on a phone. Writ
 
 ## 1. Design principles
 
+The editor's Settings button opens a full-screen Settings page with the shared compact header and a back button. Group Editor font, Saving, Editing, and Display into compact mobile rows. Offer Courier Prime/Courier Prime Sans previews; Auto Save with 30-second, 1-minute, 2-minute, and 5-minute intervals; Autocomplete; Smart Quotes; Auto-match parentheses; Auto (CONT'D); Hide Markup; and Line Focus. Persist device preferences. Autocomplete is off by default and remembers explicit user opt-in; use a compact tappable inline chip with no return-key hint. Other defaults match desktop. Closing returns to the mounted editor; support Android Back and phone/tablet safe areas.
+
 - Use a soft neutral canvas, white surfaces, dark text, and restrained borders.
 - Establish hierarchy through spacing, type size, and weight before adding boxes or decoration.
 - Keep primary actions obvious and reachable. An export page must always show its export action.
@@ -98,9 +100,9 @@ Keep labels visible after typing. Allow textareas to grow or scroll without cove
 
 ### Dropdown choices
 
-Use the shared `PdfSelectField` pattern for PDF settings. The closed field shows its label, current value, and a small downward caret. Choices expand inside the page beneath the value, with a subtle divider and a neutral selected row. Long lists scroll within a bounded area.
+Use the shared `SelectField` for Settings and PDF options. The closed field shows its label, current value, and a small downward caret. Choices float over the existing page in an anchored rounded menu, with a restrained shadow, neutral selected row, and checkmark. Opening a menu must not expand the field or shift surrounding content. Flip above the field near the screen bottom, keep the menu within the visible viewport, and scroll long lists inside a bounded area.
 
-Keep every existing option and stored value. Support touch, keyboard navigation, Escape, outside dismissal, and accessible selection state. Avoid the inconsistent Android WebView select modal for these styled settings.
+Keep every existing option and stored value. Support touch, outside dismissal, and accessible selection state. Android Back closes the menu before closing its page. Avoid the inconsistent Android WebView select modal for these styled settings.
 
 ### Switches and grouped toggles
 
@@ -207,7 +209,7 @@ Reduced motion removes decorative movement and unnecessary delays. Keep feedback
 | Bundled fonts | `src/fonts.css` |
 | Shared export layout | `src/components/exportPage.css` |
 | Screenplay export controls | `src/components/screenplayExport.css` |
-| PDF settings and choice fields | `src/components/pdf/pdfExport.css`, `PdfSelectField.tsx` |
+| PDF settings and choice fields | `src/components/pdf/pdfExport.css`, `src/components/SelectField.tsx`, `selectField.css` |
 | Command search surface | `src/components/commandPaletteDock.css` |
 | Project documents panel | `src/components/documentDropdownMenu.css` |
 | Activity Buttons | `src/components/ActivityButtons.tsx`, `activityButtons.css` |

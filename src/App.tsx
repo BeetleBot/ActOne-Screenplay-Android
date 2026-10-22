@@ -41,10 +41,12 @@ import { ScreenplayExportPage } from "./components/ScreenplayExportPage";
 import { SceneNavigatorPage } from "./components/navigator/SceneNavigatorPage";
 import { type NavigatorSession, createNavigatorSession } from "./components/navigator/SceneNavigatorPage";
 import { ActivityPages } from "./components/activities/ActivityPages";
+import { SettingsPage } from "./components/settings/SettingsPage";
+import { useEditorPreferences } from "./components/settings/editorPreferences";
 import { readNotepad, readParking, readTasks, updateActivityData, type ActivityDataKey, type ActivityPage, type ParkedItem, type TaskItem } from "./components/activities/activityModel";
 import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/screenplayTransfer";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | ActivityPage | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | ActivityPage | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -105,8 +107,8 @@ export function getDocumentPillTitle(project: Project | null): string {
   return `${actoneName} -> ${docFileName}`;
 }
 
-export function shouldTriggerAutosave(timeSinceSave: number, timeSinceEdit: number): boolean {
-  return timeSinceSave >= 60_000 && timeSinceEdit >= 2_000;
+export function shouldTriggerAutosave(timeSinceSave: number, timeSinceEdit: number, interval = 60_000): boolean {
+  return timeSinceSave >= interval && timeSinceEdit >= 2_000;
 }
 
 export function App() {
@@ -124,7 +126,8 @@ export function App() {
   const [message, setMessage] = useState("");
   const [download, setDownload] = useState<{ url: string; name: string } | null>(null);
   const [status, setStatus] = useState("Saved");
-  const [hideMarkup, setHideMarkup] = useState(false);
+  const { preferences, updatePreferences } = useEditorPreferences();
+  const hideMarkup = preferences.hideMarkup;
   const [headerVisible, setHeaderVisible] = useState(true);
 
   const lastSaveTime = useRef(Date.now());
@@ -133,8 +136,6 @@ export function App() {
   const isSaving = useRef(false);
   const pendingSave = useRef<Promise<boolean> | null>(null);
   const messageTimeoutRef = useRef<number | null>(null);
-  const activitySaveTimer = useRef<number | null>(null);
-  useEffect(() => () => { if (activitySaveTimer.current !== null) window.clearTimeout(activitySaveTimer.current); }, []);
 
   useEffect(() => {
     const handleCheck = () => {
@@ -318,8 +319,9 @@ export function App() {
     }
   }, [welcome]);
 
-  // Autosave check: Every 500ms, triggers when inactive for 2s after 1 min since save
+  // Respect the chosen desktop interval and wait until typing has been idle for 2s.
   useEffect(() => {
+    if (!preferences.autoSaveEnabled) return;
     const interval = window.setInterval(() => {
       const snapshot = currentProjectRef.current;
       if (!snapshot || !isDirty.current || isSaving.current) {
@@ -330,7 +332,7 @@ export function App() {
       const timeSinceSave = now - lastSaveTime.current;
       const timeSinceEdit = now - lastEditTime.current;
 
-      if (shouldTriggerAutosave(timeSinceSave, timeSinceEdit)) {
+      if (shouldTriggerAutosave(timeSinceSave, timeSinceEdit, preferences.autoSaveInterval)) {
         void saveCurrentProject();
       }
     }, 500);
@@ -338,7 +340,7 @@ export function App() {
     return () => {
       clearInterval(interval);
     };
-  }, []);
+  }, [preferences.autoSaveEnabled, preferences.autoSaveInterval]);
 
   async function flush() {
     await pendingSave.current;
@@ -489,11 +491,6 @@ export function App() {
     lastEditTime.current = Date.now();
     setStatus("Unsaved changes");
     commit(updateActivityData(snapshot, key, value));
-    if (activitySaveTimer.current !== null) window.clearTimeout(activitySaveTimer.current);
-    activitySaveTimer.current = window.setTimeout(() => {
-      activitySaveTimer.current = null;
-      void flush().catch(report);
-    }, 800);
   }
 
   async function exportPdf(settings: PdfSettings, fileName: string): Promise<boolean> {
@@ -598,7 +595,7 @@ export function App() {
       id: "markup",
       label: `${hideMarkup ? "Show" : "Hide"} Fountain markup`,
       keywords: "syntax formatting markers",
-      run: () => setHideMarkup((value) => !value),
+      run: () => updatePreferences({ hideMarkup: !hideMarkup }),
     },
     {
       id: "undo",
@@ -670,7 +667,7 @@ export function App() {
           <main className="writer">
             <EditorButtons
               onBack={() => void handleBackToWelcome()}
-              onOpenSettings={() => notify("Quick settings coming soon")}
+              onOpenSettings={() => setPanel("settings")}
               visible={headerVisible}
             />
 
@@ -680,6 +677,7 @@ export function App() {
               initialCursor={project.cursor}
               viewRef={viewRef}
               hideMarkup={hideMarkup}
+              preferences={preferences}
               initialParking={readParking(project)}
               onParkingChange={(items) => persistActivityData("parking", items)}
               onChange={(text, cursor) => {
@@ -723,6 +721,12 @@ export function App() {
           </main>
         )}
       </div>
+
+      {panel === "settings" && <SettingsPage preferences={preferences} onChange={updatePreferences} onClose={() => {
+        setPanel(null);
+        setHeaderVisible(true);
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')?.focus({ preventScroll: true }));
+      }} />}
 
       {(panel === "markers" || panel === "notepad" || panel === "parking" || panel === "tasks") && project && viewRef.current && <ActivityPages
         key={`${project.id}:${project.activeScript}:${panel}`}

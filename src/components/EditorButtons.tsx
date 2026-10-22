@@ -75,9 +75,9 @@ export function EditorButtons({ onBack, onOpenSettings, visible = true }: Editor
       <button
         type="button"
         className="top-floating-button"
-        aria-label="Quick Settings"
+        aria-label="Settings"
         onClick={onOpenSettings}
-        title="Quick Settings"
+        title="Settings"
       >
         <Icon name="settings" size={19} />
       </button>
