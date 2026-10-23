@@ -439,8 +439,8 @@ export function SceneNavigatorPage({ title, source, editor, session, prose = fal
       aria-labelledby="scene-navigator-title" onKeyDown={handleKeys}>
       <div className="navigator-page-content">
         <header className="navigator-header" inert={Boolean(overlay)}>
-          <button ref={closeRef} type="button" className="navigator-back-button" aria-label="Close Scene Navigator" onClick={onClose}><Icon name="chevronLeft" size={22} /></button>
-          <div className="navigator-header-title"><h1 id="scene-navigator-title">{prose ? "Table of contents" : "Scene Navigator"}</h1><p>{title}</p></div>
+          <button ref={closeRef} type="button" className="navigator-back-button" aria-label="Close Navigator" onClick={onClose}><Icon name="chevronLeft" size={22} /></button>
+          <div className="navigator-header-title"><h1 id="scene-navigator-title">Navigator</h1><p>{title}</p></div>
           {!prose && <>
             <button type="button" className="navigator-icon-button" aria-label="Undo" disabled={undoDepth(editor.state) === 0} onClick={() => undo(editor)}><Icon name="undo" /></button>
             <button type="button" className="navigator-icon-button" aria-label="Redo" disabled={redoDepth(editor.state) === 0} onClick={() => redo(editor)}><Icon name="redo" /></button>
@@ -455,7 +455,7 @@ export function SceneNavigatorPage({ title, source, editor, session, prose = fal
           <div className="navigator-list-heading"><span>{prose ? `${items.length} headings` : `${stats.scenes} scenes · ${stats.sections} sections`}</span>
             <span>{rows.length} shown</span></div>
           <div className="navigator-list-area">
-            <div ref={listRef} className={`navigator-list${hold.drag ? " is-dragging" : ""}`} role="tree" aria-label={prose ? "Table of contents" : "Scene navigator"}
+            <div ref={listRef} className={`navigator-list${hold.drag ? " is-dragging" : ""}`} role="tree" aria-label="Navigator"
               onScroll={(event) => { session.scrollTop = event.currentTarget.scrollTop; }}
               onClickCapture={(event) => { if (hold.suppressClick()) { event.preventDefault(); event.stopPropagation(); } }}>
               {rows.map((node, index) => <NavigatorRow key={outlineKey(node.item)} node={node} selected={index === selectedIndex}

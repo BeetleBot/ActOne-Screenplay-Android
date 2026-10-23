@@ -55,11 +55,11 @@ describe("ActionDock", () => {
     }
     await dock.cleanup();
   });
-  it("opens Scene Navigator from the activity stack and closes the stack", async () => {
+  it("opens Navigator from the activity stack and closes the stack", async () => {
     const onOpenNavigator = vi.fn();
     const dock = await renderDock({ onOpenNavigator });
     await act(async () => dock.trigger.click());
-    const navigator = dock.list.querySelector<HTMLButtonElement>('[aria-label="Scene Navigator"]')!;
+    const navigator = dock.list.querySelector<HTMLButtonElement>('[aria-label="Navigator"]')!;
     expect(navigator.hasAttribute("aria-disabled")).toBe(false);
     await act(async () => navigator.click());
     expect(onOpenNavigator).toHaveBeenCalledOnce();
@@ -76,7 +76,7 @@ describe("ActionDock", () => {
     expect(dock.list.hasAttribute("inert")).toBe(false);
     const placeholders = Array.from(dock.list.querySelectorAll("button"));
     expect(placeholders.map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Scene Navigator", "Marker list", "Notepad", "Parking", "Tasks",
+      "Navigator", "Marker list", "Notepad", "Parking", "Tasks",
     ]);
     for (const button of placeholders) {
       expect(button.getAttribute("aria-disabled")).toBe("true");

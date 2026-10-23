@@ -22,7 +22,10 @@ import type { EditorPreferences } from "../components/settings/editorPreferences
 import { parkingEffect, parkingField, parkingHistory, type ParkedItem } from "../components/activities/activityModel";
 import { installSelectionActions, SelectionContextMenu, type SelectionMenuState } from "../components/activities/SelectionActions";
 
+import { proseSoftwareEnter, proseExtensions } from "./prose/ProseEditor";
+
 interface ScreenplayEditorProps {
+  prose?: boolean;
   sessionKey: string;
   initialText: string;
   initialCursor: number;
@@ -52,6 +55,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
   const propsRef = useRef(props);
   const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null);
   const assistance = useRef(new Compartment());
+  const proseMode = useRef(new Compartment());
   propsRef.current = props;
   const assistanceExtensions = (preferences: EditorPreferences) => [
     ...(preferences.autocompleteEnabled ? [cachedCharactersField, cachedLocationsField, touchAutocomplete] : []),
@@ -71,6 +75,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
         doc: initialText,
         selection: { anchor: Math.min(initialCursor, initialText.length) },
         extensions: [
+          ...(propsRef.current.prose ? [proseMode.current.of(proseExtensions(propsRef.current.hideMarkup))] : [
           lineTypesField,
           fountainHighlightPlugin,
           autoContdField,
@@ -79,12 +84,14 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
             scrolling.current.navigate();
             cancelAnimationFrame(centerFrameForScroll.current);
           }),
+          ]),
           history(),
           parkingHistory(propsRef.current.initialParking ?? []),
           keymap.of([
+            ...(!propsRef.current.prose ? [
             { key: "Enter", run: smartEnter },
-            { key: "(", run: (editor) => assistedInput(editor, editor.state.selection.main.from, editor.state.selection.main.to, "(", propsRef.current.preferences) },
-            { key: ")", run: (editor) => assistedInput(editor, editor.state.selection.main.from, editor.state.selection.main.to, ")", propsRef.current.preferences) },
+            { key: "(", run: (editor: EditorView) => assistedInput(editor, editor.state.selection.main.from, editor.state.selection.main.to, "(", propsRef.current.preferences) },
+            { key: ")", run: (editor: EditorView) => assistedInput(editor, editor.state.selection.main.from, editor.state.selection.main.to, ")", propsRef.current.preferences) },
             ...[["Mod-b", "**"], ["Mod-i", "*"], ["Mod-u", "_"]].map(
               ([key, marker]) => ({
                 key,
@@ -94,14 +101,15 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
                 },
               })
             ),
+            ] : []),
             ...defaultKeymap,
             ...historyKeymap,
           ]),
-          EditorView.inputHandler.of((editor, from, to, text) => assistedInput(editor, from, to, text, propsRef.current.preferences) || screenplayTextInput(editor, from, to, text)),
+          ...(!propsRef.current.prose ? [EditorView.inputHandler.of((editor, from, to, text) => assistedInput(editor, from, to, text, propsRef.current.preferences) || screenplayTextInput(editor, from, to, text))] : []),
           EditorView.lineWrapping,
-          placeholder("INT. YOUR STORY - DAY"),
+          placeholder(propsRef.current.prose ? "Start writing…" : "INT. YOUR STORY - DAY"),
           EditorView.contentAttributes.of({
-            "aria-label": "Screenplay",
+            "aria-label": propsRef.current.prose ? "Prose" : "Screenplay",
             "aria-multiline": "true",
             autocapitalize: "off",
             autocorrect: "off",
@@ -109,7 +117,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           }),
           EditorView.domEventHandlers({
             beforeinput(event, editor) {
-              return assistedBeforeInput(editor, event, propsRef.current.preferences) || softwareEnter(editor, event);
+              return propsRef.current.prose ? proseSoftwareEnter(editor, event) : assistedBeforeInput(editor, event, propsRef.current.preferences) || softwareEnter(editor, event);
             },
             focus() {
               propsRef.current.onEditorFocus?.();
@@ -166,7 +174,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
     viewRef.current = view;
     const removeSelectionActions = installSelectionActions(view, setSelectionMenu);
-    view.dispatch({
+    if (!propsRef.current.prose) view.dispatch({
       effects: [updateHideSyntaxEffect.of(propsRef.current.hideMarkup), updateAutoContdEffect.of(propsRef.current.preferences.autoContdEnabled)],
     });
 
@@ -224,11 +232,12 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: updateHideSyntaxEffect.of(hideMarkup),
+      effects: propsRef.current.prose ? proseMode.current.reconfigure(proseExtensions(hideMarkup)) : updateHideSyntaxEffect.of(hideMarkup),
     });
   }, [hideMarkup, viewRef]);
 
   useEffect(() => {
+    if (propsRef.current.prose) return;
     viewRef.current?.dispatch({ effects: [
       assistance.current.reconfigure(assistanceExtensions(props.preferences)),
       updateAutoContdEffect.of(props.preferences.autoContdEnabled),
@@ -238,9 +247,9 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
   return (
     <><section
-      className={`editor-host typewriter font-${props.preferences.fontFamily}${props.preferences.lineFocusEnabled ? " line-focus" : ""}`}
+      className={`editor-host${props.prose ? " prose-cm-editor" : ""} typewriter font-${props.preferences.fontFamily}${props.preferences.lineFocusEnabled ? " line-focus" : ""}`}
       ref={hostRef}
-      aria-label="Screenplay writer"
+      aria-label={props.prose ? "Prose writer" : "Screenplay writer"}
     />{selectionMenu && <SelectionContextMenu menu={selectionMenu} onClose={() => setSelectionMenu(null)} />}</>
   );
 }

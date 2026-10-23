@@ -132,6 +132,7 @@ export function App() {
   const [status, setStatus] = useState("Saved");
   const { preferences, updatePreferences } = useEditorPreferences();
   const hideMarkup = preferences.hideMarkup;
+  const [prosePreview, setProsePreview] = useState(true);
   const [headerVisible, setHeaderVisible] = useState(true);
 
   const lastSaveTime = useRef(Date.now());
@@ -481,12 +482,13 @@ export function App() {
     const file = await pickScreenplayImport();
     if (!file) return;
 
-    const fountain = await importScreenplay(file);
-    const sourceName = file.name.replace(/\.(pdf|fountain|fdx|fadein)$/i, "").trim();
+    const prose = /\.(md|markdown)$/i.test(file.name);
+    const fountain = prose ? new TextDecoder().decode(file.bytes).replace(/\r\n/g, "\n") : await importScreenplay(file);
+    const sourceName = file.name.replace(/\.(pdf|fountain|fdx|fadein|md|markdown)$/i, "").trim();
     const title = sourceName || extractFountainTitle(fountain) || "Screenplay";
     const snapshot = currentProjectRef.current;
-    if (!welcome && snapshot && !snapshot.bundle.scripts.some((script) => script.type !== "markdown")) {
-      const next = updateProjectText(addScriptToProject(snapshot, title), fountain, 0);
+    if (!welcome && snapshot) {
+      const next = updateProjectText(addScriptToProject(snapshot, title, prose ? "markdown" : "fountain"), fountain, 0);
       await saveProjectToFile(next);
       commit(next);
       lastSaveTime.current = Date.now();
@@ -499,9 +501,9 @@ export function App() {
     const path = await pickSaveLocation(safeFileName(title, "actone"));
     if (!path) return;
 
-    const next = updateProjectText(newProject(title, path), fountain, 0);
+    const next = updateProjectText(addScriptToProject(newProject(title, path, true), title, prose ? "markdown" : "fountain"), fountain, 0);
     next.bundle.scripts[0].name = title;
-    next.bundle.scripts[0].fileName = `files/${safeFileName(title, "fountain")}`;
+
     await writeToPath(path, projectBytes(next));
     recordRecentProject(next);
     lastSaveTime.current = Date.now();
@@ -560,7 +562,7 @@ export function App() {
     await flush();
     const { screenplayPdf } = await import("./pdf/exportPdf");
     const script = snapshot.bundle.scripts[snapshot.activeScript];
-    const bytes = await screenplayPdf(script.content, settings);
+    const bytes = await screenplayPdf(script.content, settings, script.type === "markdown");
 
     const success = await writeDocument(
       safeFileName(fileName.replace(/\.pdf$/i, ""), "pdf"),
@@ -609,8 +611,8 @@ export function App() {
     {
       id: "importScreenplay",
       category: "File",
-      label: "Import Screenplay",
-      keywords: "pdf fountain fdx fadein final draft",
+      label: "Import document",
+      keywords: "md markdown prose pdf fountain fdx fadein final draft",
       run: () => void perform(importFile),
     },
     {
@@ -693,6 +695,15 @@ export function App() {
     },
   ];
 
+  const isProse = project?.bundle.scripts[project.activeScript]?.type === "markdown";
+  const visibleCommands = commands.filter((command) => !isProse || !["titlePage", "screenplayExport"].includes(command.id)).map((command) =>
+    command.id === "markup" && isProse ? { ...command, label: `${prosePreview ? "Show Markdown source" : "Show live preview"}`, run: () => setProsePreview((preview) => !preview) } : command);
+  if (isProse) visibleCommands.push({ id: "exportMarkdown", category: "File", label: "Export Markdown", keywords: "md prose save", run: () => void perform(async () => {
+    await flush();
+    const snapshot = currentProjectRef.current;
+    const script = snapshot?.bundle.scripts[snapshot.activeScript];
+    if (script) await writeDocument(safeFileName(script.name, "md"), new TextEncoder().encode(script.content), "text/markdown");
+  }) });
   const displayName = getDocumentPillTitle(project);
   const navigatorKey = project ? `${project.id}:${project.activeScript}` : "";
   let navigatorSession = navigatorSessions.current.get(navigatorKey);
@@ -737,14 +748,20 @@ export function App() {
             }}
             busy={busy}
           />
-        ) : !project.bundle.scripts.some((script) => script.type !== "markdown") ? (
+        ) : project.bundle.scripts.length === 0 ? (
           <main className="writer">
             <EditorButtons onBack={() => void handleBackToWelcome()} onOpenSettings={() => setPanel("settings")} />
             <ProjectLandingPad
               projectName={project.name}
+              onCreateProse={() => void perform(async () => {
+                const snapshot = currentProjectRef.current;
+                if (!snapshot || snapshot.bundle.scripts.length) return;
+                const next = addScriptToProject(snapshot, "Prose", "markdown");
+                await saveProjectToFile(next); commit(next); setHeaderVisible(true);
+              })}
               onCreateScript={() => void perform(async () => {
                 const snapshot = currentProjectRef.current;
-                if (!snapshot || snapshot.bundle.scripts.some((script) => script.type !== "markdown")) return;
+                if (!snapshot || snapshot.bundle.scripts.length !== 0) return;
                 const next = addScriptToProject(snapshot, "Screenplay");
                 await saveProjectToFile(next);
                 commit(next);
@@ -764,17 +781,18 @@ export function App() {
         ) : (
           <main className="writer">
             <EditorButtons
-              onBack={() => void handleBackToWelcome()}
               onOpenSettings={() => setPanel("settings")}
+              onBack={() => void handleBackToWelcome()}
               visible={headerVisible}
             />
 
             <ScreenplayEditor
-              sessionKey={`${project.id}:${project.activeScript}`}
+              prose={isProse}
+              sessionKey={`${project.id}:${project.bundle.scripts[project.activeScript].fileName}`}
               initialText={project.bundle.scripts[project.activeScript].content}
               initialCursor={project.cursor}
               viewRef={viewRef}
-              hideMarkup={hideMarkup}
+              hideMarkup={isProse ? prosePreview : hideMarkup}
               preferences={preferences}
               initialParking={readParking(project)}
               onParkingChange={(items) => persistActivityData("parking", items)}
@@ -807,9 +825,9 @@ export function App() {
               displayName={displayName}
               isSaving={status === "Saving…"}
               visible={headerVisible}
-              commands={commands}
+              commands={visibleCommands}
               onOpenNavigator={() => setPanel("navigator")}
-              onOpenMarkers={() => setPanel("markers")}
+              onOpenMarkers={isProse ? undefined : () => setPanel("markers")}
               onOpenNotepad={() => setPanel("notepad")}
               onOpenParking={() => setPanel("parking")}
               onOpenTasks={() => setPanel("tasks")}
@@ -878,6 +896,7 @@ export function App() {
 
       {panel === "pdf" && project && <PdfExportPage
         key={`${project.id}:${project.activeScript}`}
+        prose={isProse}
         title={project.bundle.scripts[project.activeScript].name || project.name}
         source={project.bundle.scripts[project.activeScript].content}
         initialSettings={pdfSettingsFromProject(project.bundle.settings)}
@@ -970,11 +989,3 @@ export function App() {
     </>
   );
 }
-
-
-
-
-
-
-
-

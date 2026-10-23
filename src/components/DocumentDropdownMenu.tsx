@@ -121,10 +121,10 @@ export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, o
                     const to = index + (event.key === "ArrowUp" ? -1 : 1);
                     if (to >= 0 && to < scripts.length) void run({ type: "move", index, to });
                   }}><Icon name="drag" size={20} /></button>}
-                <button type="button" className={`document-dropdown-item${active ? " active" : ""}${prose ? " disabled" : ""}`}
-                  aria-disabled={prose || undefined} aria-current={active ? "true" : undefined}
+                <button type="button" className={`document-dropdown-item${active ? " active" : ""}`}
+                  aria-current={active ? "true" : undefined}
                   onClick={() => {
-                    if (!prose) { onSelectScript(index); onClose(); }
+                    onSelectScript(index); onClose();
                   }}>
                   <span className="document-dropdown-item-name">{displayName}</span>
                   <span className="document-dropdown-badge"><span className={`tag ${prose ? "prose" : "script"}`}>{prose ? "PROSE" : "SCRIPT"}</span></span>

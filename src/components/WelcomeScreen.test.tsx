@@ -7,6 +7,20 @@ import { WelcomeScreen } from "./WelcomeScreen";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("WelcomeScreen component", () => {
+  it("shows website, Discord and the package version without the rotating greeting", async () => {
+    const { version } = await import("../../package.json");
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<WelcomeScreen recent={[]} onNew={vi.fn()} onOpen={vi.fn()} onImport={vi.fn()} onRecent={vi.fn()} busy={false} />);
+    });
+    expect(container.querySelector(".welcome-website")?.getAttribute("href")).toBe("https://iyal.ink");
+    expect(container.querySelector(".welcome-discord")?.getAttribute("href")).toBe("https://discord.gg/zpFPpdAxnW");
+    expect(container.querySelector(".welcome-meta")?.textContent).toContain(`Version ${version}`);
+    expect(container.querySelector(".welcome-meta")?.textContent).toContain(`© ${new Date().getFullYear()} iyal.ink`);
+    expect(container.querySelector(".welcome-greeting")).toBeNull();
+    await act(async () => { root.unmount(); });
+  });
   it("renders New project and Open buttons, handling clicks", async () => {
     const onNew = vi.fn();
     const onOpen = vi.fn();
@@ -27,6 +41,7 @@ describe("WelcomeScreen component", () => {
     expect(newBtn).toBeDefined();
     expect(openBtn).toBeDefined();
     expect(importBtn).toBeDefined();
+    expect(container.querySelector(".editor-bottom-dock")).toBeNull();
 
     await act(async () => {
       newBtn?.click();
@@ -59,13 +74,13 @@ describe("WelcomeScreen component", () => {
 
     const rows = Array.from(container.querySelectorAll(".recent-row"));
     expect(rows).toHaveLength(2);
-    expect(rows[0].textContent).toContain("First Draft");
-    expect(rows[1].textContent).toContain("Second Story");
+    expect(rows[0].textContent).toContain("Second Story");
+    expect(rows[1].textContent).toContain("First Draft");
 
     await act(async () => {
       (rows[0] as HTMLButtonElement).click();
     });
-    expect(onRecent).toHaveBeenCalledWith("proj-1");
+    expect(onRecent).toHaveBeenCalledWith("proj-2");
 
     await act(async () => {
       root.unmount();

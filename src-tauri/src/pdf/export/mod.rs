@@ -9,6 +9,7 @@
 //! to only return Error when there is an issue with the writer.
 
 pub mod elements;
+pub mod shared;
 pub mod layout;
 pub mod pdf;
 
@@ -43,7 +44,7 @@ pub trait Exporter {
 /// # Usage
 /// This trait must be in scope to use its methods:
 /// ```
-/// use actone_lib::pdf::ExporterExt;
+/// use actone_mobile_lib::pdf::ExporterExt;
 /// ```
 pub trait ExporterExt: Exporter {
     /// Exports the screenplay to stdout.

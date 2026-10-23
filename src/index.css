@@ -296,7 +296,8 @@ body,
 }
 
 /* Floating Bottom Action Dock (Activity Bar, Document Pill, Command Palette) */
-.editor-bottom-dock {
+.editor-bottom-dock,
+.action-dock {
   position: absolute;
   bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
   left: max(14px, env(safe-area-inset-left));
@@ -921,3 +922,14 @@ button:disabled {
 .project-landing-actions button:disabled { opacity: .5; cursor: default; }
 .project-landing-actions button:enabled:hover { background: var(--hover-bg); }
 .project-landing-actions button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+/* Prose uses the mobile editor shell, with native touch selection and theme tokens. */
+.editor-host.prose-cm-editor { --prose-editor-font: var(--font-ui); --prose-editor-fg: var(--text-main); --prose-editor-fg-muted: var(--text-muted); --prose-editor-bg: var(--bg-app); }
+.editor-host.prose-cm-editor .cm-editor .cm-content { max-width: 75ch; width: 100%; font-family: var(--font-ui); font-size: 17px; line-height: 1.7; padding-inline: 24px; }
+.prose-cm-editor .cm-prose-table-widget { max-width: 100%; overflow-x: auto; }
+
+.mobile-prose-table { width: 100%; overflow-x: auto; margin-block: 12px; -webkit-overflow-scrolling: touch; }
+.mobile-prose-table table { min-width: 100%; border-collapse: collapse; font: inherit; }
+.mobile-prose-table th, .mobile-prose-table td { min-width: 120px; padding: 12px; text-align: left; background: var(--bg-surface); }
+.mobile-prose-table th { font-weight: 700; background: var(--hover-bg); }
+.editor-host.prose-cm-editor .mobile-prose-table-source { white-space: pre; font-family: var(--font-editor); width: max-content; min-width: 100%; }

@@ -18,11 +18,18 @@ describe("shared PDF renderer bridge", () => {
     expect(actual).toEqual(bytes);
     const [url, request] = fetchMock.mock.calls[0];
     expect(url).toBe("/__actone/pdf");
-    expect(JSON.parse(request.body)).toEqual({ fountainText: "INT. ROOM - DAY", settings });
+    expect(JSON.parse(request.body)).toEqual({ fountainText: "INT. ROOM - DAY", settings: { ...settings, prose: false } });
   });
 
   it("reports renderer failure instead of saving a broken document", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, text: async () => "Unable to shape the font." }));
     await expect(screenplayPdf("Action.")).rejects.toThrow("Unable to shape the font.");
   });
+});
+
+it("routes Markdown and tables to the desktop prose PDF exporter", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) });
+  vi.stubGlobal("fetch", fetchMock);
+  await screenplayPdf("# Heading\n\n| A | B |\n|---|---|\n| 1 | 2 |", defaultPdfSettings(), true);
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body).settings.prose).toBe(true);
 });

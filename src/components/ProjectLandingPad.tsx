@@ -3,10 +3,11 @@ import { Icon } from "./Icons";
 interface ProjectLandingPadProps {
   projectName: string;
   onCreateScript: () => void;
+  onCreateProse: () => void;
   onImport: () => void;
 }
 
-export function ProjectLandingPad({ projectName, onCreateScript, onImport }: ProjectLandingPadProps) {
+export function ProjectLandingPad({ projectName, onCreateScript, onCreateProse, onImport }: ProjectLandingPadProps) {
   return (
     <section className="project-landing-pad" aria-label="Project workspace">
       <div className="project-landing-content">
@@ -19,13 +20,13 @@ export function ProjectLandingPad({ projectName, onCreateScript, onImport }: Pro
             <span>Create a new script <small>.fountain</small></span>
             <Icon name="plus" />
           </button>
-          <button type="button" disabled>
+          <button type="button" onClick={onCreateProse}>
             <Icon name="notepad" size={24} />
-            <span>Create a new prose <small>.md · Coming soon</small></span>
+            <span>Create a new prose <small>.md</small></span>
           </button>
           <button type="button" onClick={onImport}>
             <Icon name="folder" size={24} />
-            <span>Import document <small>Fountain, FDX, Fade In, PDF</small></span>
+            <span>Import document <small>Markdown, Fountain, FDX, Fade In, PDF</small></span>
             <Icon name="arrow" />
           </button>
         </div>

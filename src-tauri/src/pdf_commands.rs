@@ -17,6 +17,8 @@ pub struct Watermarks {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfSettings {
+    #[serde(default)]
+    prose: bool,
     paper_size: String,
     font_family: String,
     export_title_page: bool,
@@ -44,6 +46,7 @@ pub async fn render_pdf_bytes(
 }
 
 pub fn render_with_cache(cache: std::path::PathBuf, text: String, settings: PdfSettings) -> Result<Vec<u8>, String> {
+    let prose = settings.prose;
     let watermark = settings.watermark_settings;
     let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
         .map_err(|error| error.to_string())?.as_nanos();
@@ -91,7 +94,27 @@ pub fn render_with_cache(cache: std::path::PathBuf, text: String, settings: PdfS
         watermark_center_grayscale: watermark.center_grayscale,
         script_fonts: settings.script_fonts,
     };
-    let result = pdf::generate_pdf_bytes(&text, config).map_err(|error| error.to_string());
+    let result = if prose {
+        let exporter = pdf::prose::export::ProsePdfExporter {
+            paper_size: config.paper_size,
+            export_font: "Times New Roman".into(),
+            watermark_header_enabled: config.watermark_header_enabled,
+            watermark_header_text: config.watermark_header_text,
+            watermark_header_opacity: config.watermark_header_opacity,
+            watermark_footer_enabled: config.watermark_footer_enabled,
+            watermark_footer_text: config.watermark_footer_text,
+            watermark_footer_opacity: config.watermark_footer_opacity,
+            watermark_center_enabled: config.watermark_center_enabled,
+            watermark_center_type: config.watermark_center_type,
+            watermark_center_text: config.watermark_center_text,
+            watermark_center_image_path: config.watermark_center_image_path,
+            watermark_center_opacity: config.watermark_center_opacity,
+            watermark_center_grayscale: config.watermark_center_grayscale,
+            script_fonts: config.script_fonts,
+        };
+        let mut bytes = Vec::new();
+        exporter.export(&text, &mut bytes).map(|_| bytes).map_err(|error| error.to_string())
+    } else { pdf::generate_pdf_bytes(&text, config).map_err(|error| error.to_string()) };
     if use_image { let _ = std::fs::remove_file(image_path); }
     result
 }

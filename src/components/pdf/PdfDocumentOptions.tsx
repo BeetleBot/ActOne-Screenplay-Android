@@ -4,13 +4,14 @@ import { PdfOption } from "./PdfOption";
 import { SelectField } from "../SelectField";
 
 interface PdfDocumentOptionsProps {
+  prose?: boolean;
   settings: PdfSettings;
   onChange: (settings: PdfSettings) => void;
   scripts: string[];
   systemFonts: string[];
 }
 
-export function PdfDocumentOptions({ settings, onChange, scripts, systemFonts }: PdfDocumentOptionsProps) {
+export function PdfDocumentOptions({ prose = false, settings, onChange, scripts, systemFonts }: PdfDocumentOptionsProps) {
   function change<K extends keyof PdfSettings>(key: K, value: PdfSettings[K]) {
     onChange({ ...settings, [key]: value });
   }
@@ -36,7 +37,7 @@ export function PdfDocumentOptions({ settings, onChange, scripts, systemFonts }:
         onChange={(value) => change("paperSize", value as PdfSettings["paperSize"])}
       />
 
-      <SelectField
+      {!prose && <SelectField
         id="pdf-fontfamily-select"
         label="Screenplay font"
         value={settings.fontFamily}
@@ -45,11 +46,11 @@ export function PdfDocumentOptions({ settings, onChange, scripts, systemFonts }:
           { value: "courier-prime-sans", label: "Courier Prime Sans" },
         ]}
         onChange={(value) => change("fontFamily", value as PdfSettings["fontFamily"])}
-      />
+      />}
 
       <div className="pdf-section-divider" role="separator" />
 
-      <section>
+      {!prose && <section>
         <span className="screenplay-export-section-label">Page options</span>
         <div className="pdf-option-list">
           {options.map(([key, label]) => (
@@ -61,7 +62,7 @@ export function PdfDocumentOptions({ settings, onChange, scripts, systemFonts }:
             />
           ))}
         </div>
-      </section>
+      </section>}
 
       {scripts.length > 0 && (
         <>

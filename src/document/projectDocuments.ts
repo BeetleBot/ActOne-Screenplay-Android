@@ -32,7 +32,7 @@ export function manageDocument(project: Project, action: DocumentAction): Projec
   } else if (action.type === "delete") {
     scripts.splice(action.index, 1);
     activeScript = active === source
-      ? Math.max(0, scripts.findIndex((script) => script.type !== "markdown"))
+      ? Math.min(action.index, Math.max(0, scripts.length - 1))
       : scripts.indexOf(active);
     if (active === source) cursor = 0;
     delete entries[source.fileName];
@@ -45,7 +45,7 @@ export function manageDocument(project: Project, action: DocumentAction): Projec
     const document = { ...source, name, fileName };
     if (action.type === "duplicate") {
       scripts.splice(action.index + 1, 0, document);
-      // Keep the current editor open; duplicating prose must not activate its unsupported editor.
+      // Keep the current editor open; duplicates stay alongside their source.
       activeScript = scripts.indexOf(active);
     } else {
       scripts[action.index] = document;

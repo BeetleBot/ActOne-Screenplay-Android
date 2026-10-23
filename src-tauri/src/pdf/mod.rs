@@ -1,3 +1,4 @@
+pub mod prose;
 mod export;
 pub mod fadein;
 pub mod fadein_pack;

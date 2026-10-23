@@ -7,7 +7,7 @@ import "./commandPaletteDock.css";
 import "./actionDock.css";
 
 const activities: { icon: IconName; label: string }[] = [
-  { icon: "navigator", label: "Scene Navigator" },
+  { icon: "navigator", label: "Navigator" },
   { icon: "markers", label: "Marker list" },
   { icon: "notepad", label: "Notepad" },
   { icon: "parking", label: "Parking" },
@@ -150,12 +150,24 @@ export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator, o
   );
 }
 
+export interface DockAction {
+  label: string;
+  icon: IconName;
+  text?: string;
+  emphasis?: boolean;
+  disabled?: boolean;
+  run: () => void;
+  secondary?: DockAction;
+}
+
 export interface ActionDockProps {
-  displayName: string;
-  isSaving: boolean;
+  displayName?: string;
+  isSaving?: boolean;
+  actions?: DockAction[];
+  label?: string;
   visible?: boolean;
   commands?: WriterCommand[];
-  onOpenDocumentMenu: (element: HTMLElement) => void;
+  onOpenDocumentMenu?: (element: HTMLElement) => void;
   onCloseOverlays?: () => void;
   onOpenCommandPalette?: () => void;
   onOpenNavigator?: () => void;
@@ -167,7 +179,9 @@ export interface ActionDockProps {
 
 export function ActionDock({
   displayName,
-  isSaving,
+  isSaving = false,
+  actions,
+  label = "Editor controls",
   visible = true,
   commands,
   onOpenDocumentMenu,
@@ -259,8 +273,24 @@ export function ActionDock({
 
       <nav
         className={`editor-bottom-dock${effectiveVisible ? "" : " dock-hidden"}${isSearching ? " search-active" : ""}`}
-        aria-label="Editor controls"
+        aria-label={label}
       >
+        {actions ? actions.map(action => action.secondary ? (
+          <div key={action.label} className="bottom-dock-doc-pill dock-split-pill">
+            {[action, action.secondary].map(part => (
+              <button key={part.label} type="button" aria-label={part.label} title={part.label}
+                disabled={part.disabled} onClick={part.run}>
+                <span className="bottom-dock-doc-text">{part.text}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button key={action.label} type="button"
+            className={action.text ? "bottom-dock-doc-pill" : `bottom-dock-action-button${action.emphasis ? " command" : ""}`}
+            aria-label={action.label} title={action.label} disabled={action.disabled} onClick={action.run}>
+            {action.text ? <span className="bottom-dock-doc-text">{action.text}</span> : <Icon name={action.icon} size={22} />}
+          </button>
+        )) : <>
         {isDropUpVisible && (
           <div className="dock-dropup-list">
             <div className="dock-dropup-header">
@@ -317,7 +347,7 @@ export function ActionDock({
           aria-label="Switch document"
           onClick={(e) => {
             setIsActivityOpen(false);
-            onOpenDocumentMenu(e.currentTarget);
+            onOpenDocumentMenu?.(e.currentTarget);
           }}
         >
           {saveStatus === "saved" && <Icon name="check" size={14} className="bottom-dock-status-icon" />}
@@ -390,6 +420,7 @@ export function ActionDock({
             <ThemeLogo size={20} />
           </button>
         )}
+        </>}
       </nav>
     </>
   );

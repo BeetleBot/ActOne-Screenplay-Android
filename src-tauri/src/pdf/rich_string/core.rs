@@ -24,7 +24,7 @@ use super::tokenizer;
 /// # Examples
 ///
 /// ```
-/// use actone_lib::pdf::rich_string::RichString;
+/// use actone_mobile_lib::pdf::rich_string::RichString;
 ///
 /// let mut rs = RichString::from("Hello **world!**");
 ///
@@ -61,7 +61,7 @@ impl RichString {
     /// # Examples
     ///
     /// ```
-    /// use actone_lib::pdf::rich_string::RichString;
+    /// use actone_mobile_lib::pdf::rich_string::RichString;
     ///
     /// let mut rs = RichString::from("He**llo**");
     ///
@@ -89,7 +89,7 @@ impl RichString {
     /// # Examples
     ///
     /// ```
-    /// use actone_lib::pdf::rich_string::RichString;
+    /// use actone_mobile_lib::pdf::rich_string::RichString;
     ///
     /// let mut rs = RichString::from("He**ll**o");
     ///
@@ -157,7 +157,7 @@ impl RichString {
     /// # Examples
     ///
     /// ```
-    /// use actone_lib::pdf::rich_string::RichString;
+    /// use actone_mobile_lib::pdf::rich_string::RichString;
     ///
     /// let mut rs = RichString::from("He**ll**o");
     ///

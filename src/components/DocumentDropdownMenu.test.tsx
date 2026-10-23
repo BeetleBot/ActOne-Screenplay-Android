@@ -8,7 +8,7 @@ import { newProject } from "../document/project";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("DocumentDropdownMenu", () => {
-  it("renders screenplays and disabled prose items dropping down", async () => {
+  it("renders screenplays and prose items dropping down", async () => {
     const project = newProject("MyMovie");
     project.bundle.scripts = [
       { name: "Screenplay", fileName: "files/Screenplay.fountain", type: "fountain", content: "", savedContent: "" },

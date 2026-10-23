@@ -105,7 +105,7 @@ export function openProject(bytes: Uint8Array, fileName: string, filePath?: stri
   const cleanFileName = fileName.replace(/\.(actone|zip)$/i, "").trim();
   const bundle = unpackActoneBundle(bytes, cleanFileName || "Untitled");
 
-  const activeScript = bundle.scripts.findIndex((script) => script.type !== "markdown");
+  const activeScript = 0;
 
   bundle.scripts = bundle.scripts.map((script) => ({
     ...script,
@@ -197,10 +197,14 @@ export function addScriptToProject(
     scriptName.trim().replace(/\.(fountain|md|markdown)$/i, "") ||
     `Script ${project.bundle.scripts.length + 1}`;
   const ext = type === "markdown" ? "md" : "fountain";
-  const fileName = `files/${cleanName}.${ext}`;
+  const baseName = safeFileName(cleanName, ext).slice(0, -(ext.length + 1));
+  let uniqueName = baseName;
+  let suffix = 2;
+  while (project.bundle.scripts.some((script) => script.fileName.toLowerCase() === `files/${uniqueName}.${ext}`.toLowerCase())) uniqueName = `${baseName} ${suffix++}`;
+  const fileName = `files/${uniqueName}.${ext}`;
 
   const newScript = {
-    name: cleanName,
+    name: uniqueName,
     fileName,
     type,
     content: "",

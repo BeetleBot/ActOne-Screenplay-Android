@@ -10,6 +10,7 @@ import "../exportPage.css";
 import "./pdfExport.css";
 
 interface PdfExportPageProps {
+  prose?: boolean;
   title: string;
   source: string;
   initialSettings: PdfSettings;
@@ -18,15 +19,17 @@ interface PdfExportPageProps {
   onExport: (settings: PdfSettings, fileName: string) => Promise<boolean>;
 }
 
-const TABS = ["Document", "Formatting", "Watermarks"];
+
 
 export function PdfExportPage({
+  prose = false,
   title,
   source,
   initialSettings,
   onSettingsChange,
   onExport,
 }: PdfExportPageProps) {
+  const TABS = prose ? ["Document", "Watermarks"] : ["Document", "Formatting", "Watermarks"];
   const scripts = useMemo(() => detectScripts(source), [source]);
   const [settings, setSettings] = useState(() => ({
     ...initialSettings,
@@ -68,7 +71,7 @@ export function PdfExportPage({
     const validation = validatePdfSettings(settings);
     if (validation) {
       setError(validation);
-      setTab(2);
+      setTab(prose ? 1 : 2);
       return;
     }
     setExporting(true);
@@ -136,13 +139,13 @@ export function PdfExportPage({
                       placeholder="Screenplay title"
                     />
                   </div>
-                  <PdfDocumentOptions settings={settings} onChange={update} scripts={scripts} systemFonts={systemFonts} />
+                  <PdfDocumentOptions prose={prose} settings={settings} onChange={update} scripts={scripts} systemFonts={systemFonts} />
                 </div>
               )}
 
-              {tab === 1 && <PdfFormattingOptions settings={settings} onChange={update} />}
+              {!prose && tab === 1 && <PdfFormattingOptions settings={settings} onChange={update} />}
 
-              {tab === 2 && (
+              {tab === (prose ? 1 : 2) && (
                 <PdfWatermarkOptions
                   settings={settings.watermarkSettings}
                   onChange={(watermarkSettings) => update({ ...settings, watermarkSettings })}

@@ -197,16 +197,15 @@ export function NewDocumentDialog({
               <span className="dialog-radio-label">Screenplay (.fountain)</span>
             </label>
 
-            <label className="dialog-radio-card disabled" title="Prose editing is coming soon">
+            <label className="dialog-radio-card">
               <input
                 type="radio"
                 name="document-type"
                 value="markdown"
-                disabled
                 checked={docType === "markdown"}
                 onChange={() => setDocType("markdown")}
               />
-              <span className="dialog-radio-label">Prose (.md) — Coming soon</span>
+              <span className="dialog-radio-label">Prose (.md)</span>
             </label>
           </div>
         </div>

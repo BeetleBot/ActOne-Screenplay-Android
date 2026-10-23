@@ -1,3 +1,4 @@
+import { markdownLanguage } from "@codemirror/lang-markdown";
 import { Annotation, EditorSelection, type EditorState, type TransactionSpec } from "@codemirror/state";
 import { isolateHistory } from "@codemirror/commands";
 import { LineType, stripFormatting, type ParsedLine, parseScreenplay } from "../../parser";
@@ -110,12 +111,21 @@ export function outlineBlockEnd(items: OutlineItem[], source: OutlineItem, lineC
 }
 
 export function parseProseHeadings(text: string): OutlineItem[] {
-  return text.split(/\r?\n/).flatMap((text, index) => {
-    const match = text.match(/^(#{1,6})\s+(.+)$/);
-    return match ? [{ index, key: `prose-${index}`, line: {
-      id: `prose-${index}`, text, type: LineType.section, sectionDepth: match[1].length, isOutlineElement: true,
-    } }] : [];
-  });
+  const lines = text.split(/\r?\n/);
+  const offsets: number[] = []; let offset = 0;
+  for (const line of lines) { offsets.push(offset); offset += line.length + 1; }
+  const items: OutlineItem[] = [];
+  markdownLanguage.parser.parse(text).iterate({ enter(node) {
+    const match = node.name.match(/^(?:ATX|Setext)Heading([1-6])$/);
+    if (!match) return;
+    let index = 0;
+    while (index + 1 < offsets.length && offsets[index + 1] <= node.from) index++;
+    const depth = Number(match[1]);
+    const title = lines[index].replace(/^#{1,6}\s+/, "").replace(/\s+#+\s*$/, "");
+    items.push({ index, key: `prose-${index}`, line: { id: `prose-${index}`, text: `${"#".repeat(depth)} ${title}`, type: LineType.section, sectionDepth: depth, isOutlineElement: true } });
+    return false;
+  } });
+  return items;
 }
 
 let nextKey = 0;

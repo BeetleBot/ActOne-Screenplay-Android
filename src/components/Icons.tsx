@@ -11,6 +11,8 @@ import {
   FolderOpen,
   FileText,
   ArrowRight,
+  ArrowLineDown,
+  DiscordLogo,
   ArrowCounterClockwise,
   ArrowClockwise,
   Command,
@@ -58,6 +60,8 @@ export type IconName =
   | "redo"
   | "file"
   | "arrow"
+  | "import"
+  | "discord"
   | "plus"
   | "folder"
   | "chevronLeft"
@@ -99,6 +103,8 @@ const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   redo: ArrowClockwise,
   file: FileText,
   arrow: ArrowRight,
+  import: ArrowLineDown,
+  discord: DiscordLogo,
   plus: Plus,
   folder: FolderOpen,
   chevronLeft: CaretLeft,

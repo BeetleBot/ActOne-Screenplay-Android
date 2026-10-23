@@ -46,7 +46,7 @@ async function mountPage(source = text, session = createNavigatorSession()) {
   return { container, editor, onClose, onNavigate, session, clickLabel, titles };
 }
 
-describe("full-screen Scene Navigator", () => {
+describe("full-screen Navigator", () => {
   it("renders desktop row details, enables synopsis display and collapses sections in the list", async () => {
     const page = await mountPage();
     expect(page.container.querySelector('[role="dialog"]')?.classList.contains("scene-navigator-page")).toBe(true);

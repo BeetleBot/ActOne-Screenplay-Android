@@ -1,7 +1,11 @@
+import { useEffect, useRef, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
+import { version as packageVersion } from "../../package.json";
 import { ButtonBase, IconButton } from "@mui/material";
 import type { RecentProject } from "../document/storage";
 import { Icon } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
+
 import "./welcome.css";
 
 interface WelcomeScreenProps {
@@ -22,38 +26,52 @@ function relativeDate(timestamp: number): string {
 }
 
 export function WelcomeScreen({ recent, onNew, onOpen, onImport, onRecent, onRemoveRecent, busy }: WelcomeScreenProps) {
+  const [version, setVersion] = useState(packageVersion);
+  const recentListRef = useRef<HTMLDivElement>(null);
+
+
+  useEffect(() => {
+    const list = recentListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [recent]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    let active = true;
+    void getVersion().then(value => { if (active) setVersion(value); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   return (
     <main className="welcome-screen">
-      <header className="welcome-brand">
-        <ThemeLogo size={68} />
-        <h1>ActOne <span>Screenplay</span></h1>
+      <header className="welcome-hero">
+        <div className="welcome-brand">
+          <ThemeLogo size={76} />
+          <h1>ActOne <span>Screenplay</span></h1>
+        </div>
+        <a className="welcome-family welcome-website" href="https://iyal.ink" target="_blank" rel="noopener noreferrer">
+          <span>A part of</span>
+            <img className="welcome-iyal-logo" src="/brand/iyal-logo.png" alt="" width={18} height={18} />
+            <span>iyal.ink</span>
+          <span>family</span>
+        </a>
       </header>
-
-      <section className="welcome-actions" aria-label="Project actions">
-        <ButtonBase className="welcome-create" onClick={onNew} disabled={busy} aria-label="New project">
-          <Icon name="plus" size={20} />
-          <span>New project</span>
+      <section className="welcome-project-actions" aria-label="Project actions">
+        <ButtonBase className="welcome-new-project" onClick={onNew} disabled={busy} aria-label="New project">
+          <Icon name="plus" size={22} /><span>New project</span><Icon name="arrow" size={20} />
         </ButtonBase>
-        <div className="welcome-secondary">
-          <ButtonBase className="welcome-tile" onClick={onOpen} disabled={busy} aria-label="Open .actone">
-            <Icon name="folder" size={20} />
-            <span>Open project</span>
-          </ButtonBase>
-          <ButtonBase className="welcome-tile" onClick={onImport} disabled={busy} aria-label="Import screenplay">
-            <Icon name="file" size={20} />
-            <span>Import screenplay</span>
-          </ButtonBase>
+        <div className="welcome-file-actions">
+          <ButtonBase onClick={onOpen} disabled={busy} aria-label="Open .actone"><Icon name="folder" size={21} /><span>Open project</span></ButtonBase>
+          <ButtonBase onClick={onImport} disabled={busy} aria-label="Import screenplay"><Icon name="import" size={21} /><span>Import screenplay</span></ButtonBase>
         </div>
       </section>
-
       <section className="welcome-recents" aria-label="Recent projects">
         <div className="welcome-section-heading">
           <h2>Recent projects</h2>
           {recent.length > 0 && <span>{recent.length}</span>}
         </div>
         {recent.length > 0 ? (
-          <div className="welcome-recent-list">
-            {recent.map((item) => (
+          <div ref={recentListRef} className="welcome-recent-list">
+            {[...recent].sort((a, b) => a.updatedAt - b.updatedAt).map((item) => (
               <div className="welcome-recent-item" key={item.id}>
                 <ButtonBase className="recent-row" onClick={() => onRecent(item.id)} disabled={busy}>
                   <span className="welcome-document-icon"><Icon name="file" size={23} /></span>
@@ -70,11 +88,20 @@ export function WelcomeScreen({ recent, onNew, onOpen, onImport, onRecent, onRem
           </div>
         ) : (
           <div className="welcome-empty">
-            <strong>No recent projects</strong>
-            <span>Projects you open will appear here.</span>
+            <strong>A place for your next story.</strong>
+            <span>Create a project or open a screenplay to begin.</span>
           </div>
         )}
       </section>
+      <footer className="welcome-meta">
+        <a className="welcome-discord" href="https://discord.gg/zpFPpdAxnW" target="_blank" rel="noopener noreferrer">
+          <Icon name="discord" size={18} /><span>Discord</span>
+        </a>
+        <div className="welcome-version">
+        <span>Version {version}</span>
+        <span>© {new Date().getFullYear()} iyal.ink</span>
+        </div>
+      </footer>
     </main>
   );
 }

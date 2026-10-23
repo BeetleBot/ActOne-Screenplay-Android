@@ -7,7 +7,7 @@ import { NewDocumentDialog } from "./ProjectDialogs";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("NewDocumentDialog", () => {
-  it("renders document name input and document type options with prose disabled", async () => {
+  it("renders document name input and document type options with prose enabled", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -24,13 +24,13 @@ describe("NewDocumentDialog", () => {
 
     expect(document.body.textContent).toContain("New Document");
     expect(document.body.textContent).toContain("Screenplay (.fountain)");
-    expect(document.body.textContent).toContain("Prose (.md) — Coming soon");
+    expect(document.body.textContent).toContain("Prose (.md)");
 
     const radios = document.body.querySelectorAll('input[type="radio"]');
     expect(radios).toHaveLength(2);
-    // Screenplay is enabled, Prose is disabled
+    // Screenplay is enabled, Prose is enabled
     expect((radios[0] as HTMLInputElement).disabled).toBe(false);
-    expect((radios[1] as HTMLInputElement).disabled).toBe(true);
+    expect((radios[1] as HTMLInputElement).disabled).toBe(false);
 
     await act(async () => {
       root.unmount();
