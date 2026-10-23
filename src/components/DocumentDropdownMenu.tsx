@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Menu, MenuItem } from "@mui/material";
 import { Icon } from "./Icons";
 import { NewDocumentDialog } from "./ProjectDialogs";
 import { Sheet } from "./Sheet";
@@ -30,11 +29,13 @@ export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, o
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const [optionsAnchor, setOptionsAnchor] = useState<HTMLElement | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+
   const cancelDrag = () => { dragRef.current = null; setDrag(null); };
   useEffect(() => {
-    if (!open) { cancelDrag(); setMenu(null); setIsNewDialogOpen(false); setOptionsAnchor(null); }
+    if (!open) { cancelDrag(); setMenu(null); setIsNewDialogOpen(false); setMenuPos(null); }
   }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const back = (event: Event) => {
@@ -48,79 +49,111 @@ export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, o
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") back(event); };
     window.addEventListener("actone:back-pressed", back);
     window.addEventListener("keydown", escape);
-    return () => { window.removeEventListener("actone:back-pressed", back); window.removeEventListener("keydown", escape); };
-  }, [open, menu, isNewDialogOpen, onClose, saving]);
+    return () => {
+      window.removeEventListener("actone:back-pressed", back);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [open, menu, isNewDialogOpen, saving, onClose]);
 
   if (!open || !project) return null;
+
   const scripts = project.bundle.scripts;
-  const menuIndex = menu ? scripts.findIndex((script) => script.fileName === menu.fileName) : -1;
-  const target = scripts[menuIndex];
-  const openActions = (index: number, anchor: HTMLElement) => {
-    setOptionsAnchor(anchor);
-    setError("");
-    setMenu({ fileName: scripts[index].fileName, mode: "actions" });
-  };
+  const menuIndex = scripts.findIndex((script) => script.fileName === menu?.fileName);
+  const target = menuIndex >= 0 ? scripts[menuIndex] : null;
+
   const run = async (action: DocumentAction) => {
-    if (!onManageDocument || saving) return;
-    setSaving(true); setError("");
-    try { await onManageDocument(action); setMenu(null); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update this document."); }
-    finally { setSaving(false); }
+    if (!onManageDocument) return;
+    try {
+      setSaving(true);
+      setError("");
+      await onManageDocument(action);
+      setMenu(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update document");
+    } finally {
+      setSaving(false);
+    }
   };
-  const moveDrag = (event: PointerEvent) => {
+
+  const openActions = (index: number, button: HTMLElement) => {
+    const script = scripts[index];
+    if (!script) return;
+    const rect = button.getBoundingClientRect();
+    const right = Math.max(16, window.innerWidth - rect.right);
+    const top = Math.min(rect.bottom + 4, window.innerHeight - 160);
+    setMenuPos({ top, right });
+    setMenu({ fileName: script.fileName, mode: "actions" });
+  };
+
+  const onPointerDown = (fromIndex: number, event: PointerEvent<HTMLButtonElement>) => {
+    if (scripts.length < 2 || !onManageDocument) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const initial: Drag = { from: fromIndex, to: fromIndex };
+    dragRef.current = initial;
+    setDrag(initial);
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!dragRef.current || !listRef.current) return;
+    const clientY = event.clientY;
+    const items = Array.from(listRef.current.querySelectorAll<HTMLElement>("[data-document-index]"));
+    let closestIndex = dragRef.current.to;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    for (const item of items) {
+      const idx = Number(item.dataset.documentIndex);
+      const rect = item.getBoundingClientRect();
+      const mid = rect.top + rect.height / 2;
+      const distance = Math.abs(mid - clientY);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestIndex = idx;
+      }
+    }
+    if (closestIndex !== dragRef.current.to && closestIndex >= 0 && closestIndex < scripts.length) {
+      const next: Drag = { from: dragRef.current.from, to: closestIndex };
+      dragRef.current = next;
+      setDrag(next);
+    }
+  };
+
+  const onPointerEnd = async () => {
     const current = dragRef.current;
-    const list = listRef.current;
-    if (!current || !list) return;
-    const bounds = list.getBoundingClientRect();
-    if (event.clientY < bounds.top + 40) list.scrollTop -= 16;
-    if (event.clientY > bounds.bottom - 40) list.scrollTop += 16;
-    const rows = Array.from(list.querySelectorAll<HTMLElement>("[data-document-index]"));
-    const row = rows.find((entry) => event.clientY < entry.getBoundingClientRect().bottom);
-    const next = { ...current, to: row ? Number(row.dataset.documentIndex) : scripts.length - 1 };
-    dragRef.current = next; setDrag(next);
+    cancelDrag();
+    if (!current || current.from === current.to || !onManageDocument) return;
+    await run({ type: "move", index: current.from, to: current.to });
   };
-  const hasOverlay = Boolean(menu && menu.mode !== "actions") || isNewDialogOpen;
+
   return (
     <>
-      <div className="project-dropup-backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="project-dropup-container" role="dialog" aria-modal="true" aria-label="Project documents" inert={hasOverlay || saving}>
+      <div className="project-dropup-backdrop" onClick={onClose} />
+      <div className="project-dropup-container" role="dialog" aria-modal="true" aria-label="Project documents">
         <div className="document-dropdown-header">
           <div className="document-dropdown-heading">
             <span className="document-dropdown-title">Project</span>
             <span className="document-dropdown-project-name">{project.name}</span>
           </div>
-          <span className="document-dropdown-count">{scripts.length} {scripts.length === 1 ? "file" : "files"}</span>
+          <span className="document-dropdown-count">{scripts.length} files</span>
         </div>
-        {error && !menu && <p role="alert">{error}</p>}
-        {onManageDocument && <p className="document-manage-hint">Drag the handle to reorder files</p>}
-        <div className="document-dropdown-list" ref={listRef}>
+        <p className="document-manage-hint">Drag the handle to reorder files</p>
+        <div ref={listRef} className="document-dropdown-list">
           {scripts.map((script, index) => {
-            const prose = script.type === "markdown" || /\.(md|markdown)$/i.test(script.fileName);
             const active = index === project.activeScript;
-            const displayName = script.fileName.split("/").pop() || script.name;
+            const prose = script.type === "markdown";
+            const displayName = script.fileName.split("/").pop() ?? script.name;
+            const isDragging = drag?.from === index;
+            const isDropTarget = drag && drag.to === index && drag.from !== index;
             return (
               <div key={script.fileName} data-document-index={index}
-                className={`document-dropdown-row${active ? " active" : ""}${drag?.from === index ? " dragging" : ""}${drag?.to === index ? " drop-target" : ""}`}>
-                {onManageDocument && <button type="button" className="document-drag-handle" aria-label={`Reorder ${displayName}`}
-                  onPointerDown={(event) => {
-                    if (event.button !== 0) return;
-                    event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
-                    const next = { from: index, to: index }; dragRef.current = next; setDrag(next);
-                  }}
-                  onPointerMove={moveDrag}
-                  onPointerCancel={cancelDrag}
-                  onLostPointerCapture={cancelDrag}
-                  onPointerUp={(event) => {
-                    const current = dragRef.current; cancelDrag();
-                    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-                    if (current && current.from !== current.to) void run({ type: "move", index: current.from, to: current.to });
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-                    event.preventDefault();
-                    const to = index + (event.key === "ArrowUp" ? -1 : 1);
-                    if (to >= 0 && to < scripts.length) void run({ type: "move", index, to });
-                  }}><Icon name="drag" size={20} /></button>}
+                className={`document-dropdown-row${active ? " active" : ""}${isDragging ? " dragging" : ""}${isDropTarget ? " drop-target" : ""}`}>
+                {onManageDocument && scripts.length > 1 && (
+                  <button type="button" className="document-drag-handle" aria-label={`Reorder ${displayName}`}
+                    onPointerDown={(event) => onPointerDown(index, event)}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={onPointerEnd}
+                    onPointerCancel={cancelDrag}>
+                    <Icon name="drag" size={16} />
+                  </button>
+                )}
                 <button type="button" className={`document-dropdown-item${active ? " active" : ""}`}
                   aria-current={active ? "true" : undefined}
                   onClick={() => {
@@ -139,17 +172,28 @@ export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, o
         <div className="document-dropdown-divider" />
         <button type="button" className="document-dropdown-new-btn" onClick={() => setIsNewDialogOpen(true)}><Icon name="plus" size={16} /><span>New Document</span></button>
       </div>
-      <Menu anchorEl={optionsAnchor} open={Boolean(menu?.mode === "actions" && target)} onClose={() => setMenu(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
-        <MenuItem onClick={() => { if (menu && target) { setName(target.name); setMenu({ ...menu, mode: "rename" }); } }}>Rename</MenuItem>
-        <MenuItem onClick={() => {
-          if (!menu || !target) return;
-          let copy = `${target.name} Copy`; let n = 2;
-          while (scripts.some((script) => script.name.toLowerCase() === copy.toLowerCase())) copy = `${target.name} Copy ${n++}`;
-          setName(copy); setMenu({ ...menu, mode: "duplicate" });
-        }}>Duplicate</MenuItem>
-        <MenuItem onClick={() => { if (menu) setMenu({ ...menu, mode: "delete" }); }} sx={{ color: "error.main" }}>Delete</MenuItem>
-      </Menu>
+
+      {menu?.mode === "actions" && target && menuPos && (
+        <>
+          <div className="document-actions-backdrop" onClick={() => setMenu(null)} />
+          <div className="document-actions-popover" role="menu" style={{ top: `${menuPos.top}px`, right: `${menuPos.right}px` }}>
+            <button type="button" role="menuitem" className="document-actions-item" onClick={() => { setName(target.name); setMenu({ ...menu, mode: "rename" }); }}>
+              Rename
+            </button>
+            <button type="button" role="menuitem" className="document-actions-item" onClick={() => {
+              let copy = `${target.name} Copy`; let n = 2;
+              while (scripts.some((script) => script.name.toLowerCase() === copy.toLowerCase())) copy = `${target.name} Copy ${n++}`;
+              setName(copy); setMenu({ ...menu, mode: "duplicate" });
+            }}>
+              Duplicate
+            </button>
+            <button type="button" role="menuitem" className="document-actions-item delete" onClick={() => { setMenu({ ...menu, mode: "delete" }); }}>
+              Delete
+            </button>
+          </div>
+        </>
+      )}
+
       {menu && menu.mode !== "actions" && target && <Sheet label="Document options" onClose={() => { if (!saving) setMenu(null); }}>
         <div className="document-options" aria-busy={saving} inert={saving}>
           <h2 className="dialog-title">{menu.mode === "delete" ? "Delete document?" : menu.mode === "rename" ? "Rename document" : "Duplicate document"}</h2>

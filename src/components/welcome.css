@@ -57,34 +57,46 @@
 .welcome-project-actions { flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
 .welcome-project-actions .welcome-new-project {
   display: flex;
+  align-items: center;
   width: 100%;
   min-height: 60px;
   gap: 12px;
-  padding: 18px;
+  padding: 16px 20px;
+  border: 0;
   border-radius: 14px;
   background: var(--accent-color);
   color: var(--on-accent);
+  font-family: inherit;
   font-size: 16px;
   font-weight: 600;
   justify-content: flex-start;
+  text-align: left;
+  cursor: pointer;
 }
-.welcome-new-project > svg:last-child { margin-left: auto; }
+.welcome-new-project > svg:first-child { flex-shrink: 0; }
+.welcome-new-project > span { flex: 1; min-width: 0; }
+.welcome-new-project > svg:last-child { margin-left: auto; flex-shrink: 0; }
 .welcome-file-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .welcome-file-actions button {
   min-height: 56px;
   display: flex;
-  gap: 8px;
-  padding: 12px 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 14px;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   background: var(--bg-surface);
   color: var(--text-main);
+  font-family: inherit;
   font-size: 14px;
   font-weight: 500;
+  cursor: pointer;
+  text-align: center;
 }
 .welcome-file-actions button svg { flex-shrink: 0; }
 .welcome-project-actions button:disabled,
-.welcome-recents button:disabled { opacity: .45; }
+.welcome-recents button:disabled { opacity: .45; cursor: default; }
 .welcome-recents { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .welcome-section-heading { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center; padding: 0 4px 14px; }
 .welcome-section-heading h2 { margin: 0; font-size: 17px; line-height: 1.5; font-weight: 600; letter-spacing: -.3px; }
@@ -105,22 +117,26 @@
 .welcome-recent-item { display: flex; align-items: center; flex-shrink: 0; padding: 0 10px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-surface); }
 .welcome-recent-item .recent-row {
   display: flex;
+  align-items: center;
   flex: 1;
   min-width: 0;
   min-height: 82px;
   padding: 14px 4px;
   gap: 14px;
   justify-content: flex-start;
-  border: none;
+  border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--text-main);
+  font-family: inherit;
   text-align: left;
+  cursor: pointer;
 }
 .welcome-document-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 44px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-app); color: var(--text-muted); }
 .welcome-recent-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; letter-spacing: -.2px; }
 .welcome-recent-name small { display: block; margin-top: 6px; color: var(--text-muted); font-size: 13px; font-weight: 400; letter-spacing: 0; }
-.welcome-recent-item .welcome-remove { width: 44px; height: 44px; flex-shrink: 0; border: none; background: transparent; color: var(--text-muted); border-radius: 50%; }
+.welcome-recent-item .welcome-remove { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; background: transparent; color: var(--text-muted); border-radius: 50%; cursor: pointer; }
+.welcome-recent-item .welcome-remove:hover { background: var(--hover-bg); color: var(--text-main); }
 .welcome-recents button:active:not(:disabled) { background: var(--hover-bg); }
 .welcome-empty { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px; padding: 28px 20px; border: 1px dashed var(--border-strong); border-radius: 14px; }
 .welcome-empty strong { font-size: 16px; font-weight: 500; }
