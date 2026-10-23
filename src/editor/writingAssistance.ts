@@ -40,7 +40,7 @@ export function matchParenthesis(view: EditorView, text: string, enabled: boolea
 }
 
 export function assistedInput(view: EditorView, from: number, to: number, text: string, preferences: EditorPreferences): boolean {
-  if (from !== view.state.selection.main.from || to !== view.state.selection.main.to || view.composing || view.state.readOnly) return false;
+  if (from !== view.state.selection.main.from || to !== view.state.selection.main.to || view.composing) return false;
   if (text === "(" && continueParenthetical(view)) {
     if (preferences.matchParenthesesEnabled) {
       const pos = view.state.selection.main.head;

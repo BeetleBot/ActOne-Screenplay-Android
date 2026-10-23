@@ -101,6 +101,18 @@ body,
   background: transparent;
 }
 
+/* Android WebView can draw a focus ring around the editable content itself,
+   including its full scroll height. Keep every editor surface frameless. */
+.editor-host .cm-editor,
+.editor-host .cm-editor .cm-scroller,
+.editor-host .cm-editor .cm-content,
+.editor-host .cm-editor .cm-content:focus,
+.editor-host .cm-editor .cm-content:focus-visible {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 .editor-host .cm-editor .cm-scroller {
   overflow: auto;
   min-height: 0;
@@ -863,3 +875,52 @@ button:disabled {
   font-weight: 500;
   color: var(--text-main);
 }
+
+/* Empty project workspace: static styles for release WebViews. */
+.project-landing-pad {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  padding: calc(env(safe-area-inset-top, 0px) + 88px) 24px calc(env(safe-area-inset-bottom, 0px) + 32px);
+}
+.project-landing-content {
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  text-align: center;
+}
+.project-landing-content > svg { margin: 0 auto; }
+.project-landing-content h1 { font-size: 1.15rem; margin: 8px 0; }
+.project-landing-content p { color: var(--text-muted); font-size: .815rem; margin: 8px 0; }
+.project-landing-name { overflow-wrap: anywhere; }
+.project-landing-actions {
+  margin-top: 24px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.project-landing-actions button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.project-landing-actions button > span { flex: 1; }
+.project-landing-actions button > svg { flex-shrink: 0; }
+.project-landing-actions small { display: block; margin-top: 5px; color: var(--text-muted); font-size: .75rem; }
+.project-landing-actions button:disabled { opacity: .5; cursor: default; }
+.project-landing-actions button:enabled:hover { background: var(--hover-bg); }
+.project-landing-actions button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }

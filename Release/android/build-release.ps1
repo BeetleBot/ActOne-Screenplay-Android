@@ -47,7 +47,7 @@ try {
     Push-Location $ProjectRoot
     try {
         Write-Host "Building optimized arm64 release APK..." -ForegroundColor Cyan
-        & npm.cmd run tauri -- android build --target aarch64 --split-per-abi --apk
+        & npm.cmd run tauri -- android build --target aarch64 --split-per-abi --apk --features custom-protocol
         if ($LASTEXITCODE -ne 0) { throw "Tauri Android release build failed with exit code $LASTEXITCODE" }
     } finally {
         Pop-Location

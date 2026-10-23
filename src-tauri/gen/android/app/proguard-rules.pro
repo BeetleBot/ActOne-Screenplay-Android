@@ -2,6 +2,9 @@
 # Rust calls these methods through JNI; R8 cannot see those references.
 -keep class ink.iyal.actone.mobile.MainActivity {
     public static *** pickDocument(...);
+    public static *** takeOpenDocument(...);
+    public static *** setAppearance(...);
+    public static *** getMaterialPalette(...);
     public static *** getDisplayName(...);
     public static *** resolveRealPath(...);
     public static *** hasStoragePermission(...);
