@@ -78,10 +78,6 @@ export function unpackActoneBundle(bytes: Uint8Array, bundleName?: string): Acto
       const content = unzipped[entry.file] ? strFromU8(unzipped[entry.file]) : (unzipped[newFile] ? strFromU8(unzipped[newFile]) : "");
       return { name: entry.name, fileName: newFile, type: entry.type || "fountain", content, savedContent: content };
     });
-    if (scripts.length === 0) {
-      const name = bundleName || "Untitled";
-      scripts = [{ name, fileName: `files/${name}.fountain`, type: "fountain", content: "", savedContent: "" }];
-    }
   } else if (unzipped["fountain.json"]) {
     const manifest: { name: string; file: string }[] = JSON.parse(strFromU8(unzipped["fountain.json"]));
     scripts = manifest.map((entry) => {
@@ -90,10 +86,6 @@ export function unpackActoneBundle(bytes: Uint8Array, bundleName?: string): Acto
       if (entry.file !== newFile) oldToNewPath[entry.file] = newFile;
       return { name: entry.name, fileName: newFile, type: "fountain", content, savedContent: content };
     });
-    if (scripts.length === 0) {
-      const name = bundleName || "Untitled";
-      scripts = [{ name, fileName: `files/${name}.fountain`, type: "fountain", content: "", savedContent: "" }];
-    }
   } else {
     let candidateKey = "document.fountain";
     if (!unzipped[candidateKey]) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { strToU8, unzipSync, zipSync } from "fflate";
-import { newProject, openProject, projectBytes, updateProjectText } from "./project";
+import { addScriptToProject, newProject, openProject, projectBytes, updateProjectText } from "./project";
 import { unpackActoneBundle } from "../../../ActOne-Screenplay/src/utils/actone";
 
 describe("desktop-compatible project files", () => {
@@ -86,4 +86,16 @@ describe("desktop-compatible project files", () => {
     expect(withProse.bundle.scripts[2].type).toBe("markdown");
     expect(withProse.activeScript).toBe(2);
   });
+});
+
+it("round-trips empty landing pad projects and persists their first script", () => {
+  const empty = newProject("Empty", undefined, true);
+  const reopened = openProject(projectBytes(empty), "Empty.actone");
+  expect(reopened.bundle.scripts).toEqual([]);
+  expect(reopened.activeScript).toBe(0);
+  const withScript = addScriptToProject(reopened, "Screenplay");
+  const imported = updateProjectText(withScript, "INT. ROOM - DAY\n\nHello.", 0);
+  const loaded = openProject(projectBytes(imported), "Empty.actone");
+  expect(loaded.bundle.scripts).toHaveLength(1);
+  expect(loaded.bundle.scripts[0].content).toBe(imported.bundle.scripts[0].content);
 });

@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  DotsSixVertical,
   CaretLeft,
   CaretDown,
   Gear,
@@ -33,6 +34,7 @@ import {
 } from "@phosphor-icons/react";
 
 export type IconName =
+  | "drag"
   | "activity"
   | "navigator"
   | "markers"
@@ -72,6 +74,7 @@ interface IconProps {
 }
 
 const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
+  drag: DotsSixVertical,
   activity: DotsThreeCircle,
   navigator: Rows,
   markers: CheckSquareOffset,

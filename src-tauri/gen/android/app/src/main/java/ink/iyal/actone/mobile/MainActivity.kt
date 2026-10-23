@@ -34,6 +34,51 @@ class MainActivity : TauriActivity() {
     @Volatile
     private var currentActivity: WeakReference<MainActivity>? = null
 
+    private val incomingDocuments = java.util.concurrent.ConcurrentLinkedQueue<Intent>()
+
+    @JvmStatic
+    fun takeOpenDocument(context: Context): String? {
+      val request = incomingDocuments.poll() ?: return null
+      return try {
+        val uri = request.data ?: return null
+        val name = getDisplayName(context, uri.toString()) ?: "Screenplay.actone"
+        require(name.endsWith(".actone", ignoreCase = true)) { "Choose an .actone screenplay file." }
+        var persistentWrite = false
+        if (uri.scheme == "content") {
+          val grants = request.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+          if (request.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0) {
+            try {
+              context.contentResolver.takePersistableUriPermission(uri, grants)
+              persistentWrite = grants and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0
+            } catch (_: SecurityException) { }
+          }
+        } else if (uri.scheme == "file") {
+          persistentWrite = File(uri.path ?: "").canWrite()
+        }
+        // A file manager may grant read access only until this activity closes.
+        // Keep an editable copy rather than losing access on the next app launch.
+        val path = if (persistentWrite) uri.toString() else {
+          val folder = File(context.filesDir, "opened-actone/${java.util.UUID.randomUUID()}")
+          check(folder.mkdirs()) { "Could not create a screenplay copy." }
+          val copy = File(folder, File(name).name)
+          try {
+            val input = context.contentResolver.openInputStream(uri)
+              ?: throw IllegalStateException("Could not read this screenplay.")
+            input.use { source -> copy.outputStream().use { source.copyTo(it) } }
+          } catch (error: Exception) {
+            copy.delete()
+            folder.delete()
+            throw error
+          }
+          copy.absolutePath
+        }
+        org.json.JSONObject().put("path", path).put("name", name)
+          .put("copied", !persistentWrite).toString()
+      } catch (error: Exception) {
+        org.json.JSONObject().put("error", error.message ?: "Could not open this screenplay.").toString()
+      }
+    }
+
     @JvmStatic
     fun getCurrentActivity(): MainActivity? = currentActivity?.get()
 
@@ -329,6 +374,7 @@ class MainActivity : TauriActivity() {
       )
     )
     super.onCreate(savedInstanceState)
+    if (savedInstanceState == null) queueOpenDocument(intent)
     val appearance = getSharedPreferences("actone_appearance", Context.MODE_PRIVATE)
     val systemDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     appearanceDark = appearance.getBoolean("dark", systemDark)
@@ -369,6 +415,21 @@ class MainActivity : TauriActivity() {
         }
       }
     })
+  }
+
+  private fun queueOpenDocument(request: Intent?) {
+    if (request?.action != Intent.ACTION_VIEW && request?.action != Intent.ACTION_EDIT) return
+    if (request?.data?.scheme !in listOf("content", "file")) return
+    incomingDocuments.add(Intent(request))
+    findWebView(findViewById<android.view.ViewGroup>(android.R.id.content))?.evaluateJavascript(
+      "window.dispatchEvent(new Event('actone:open-document'))", null
+    )
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    queueOpenDocument(intent)
   }
 
   override fun onResume() {

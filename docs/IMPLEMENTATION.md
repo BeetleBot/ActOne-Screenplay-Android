@@ -81,6 +81,19 @@ PDF export uses the desktop Rust renderer through a mobile export page. See [PDF
 
 ## Native Layer (Android)
 
+- **Opening `.actone` files**: Android VIEW/EDIT intent filters handle file-manager launches, including generic ZIP/binary MIME types used by document providers. `MainActivity` validates the display-name extension and queues requests across WebView startup. `take_open_document` bridges the queue to React; the current screenplay is flushed before switching. Persistent read/write grants keep the original URI; temporary or read-only grants create a durable editable copy in app storage and show a notice. The normal bundle reader, recents, editor and saving pipeline handle both cases.
+- **Release assets**: Cargo defaults to `custom-protocol`; the signed build explicitly selects it. `build.rs` rejects release compilation without bundled assets, preventing a release from silently depending on Vite. Development through the Tauri CLI still disables the default for live reload.
+
 - **Status Bar Appearance**: `MainActivity.kt` configures `enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(...))` and `isAppearanceLightStatusBars = true` so the status bar icons render dark over the light canvas.
 - **Anti-Zoom Controls**: `MainActivity.kt` and `RustWebView.kt` disable `supportZoom` and `builtInZoomControls` on the underlying `WebView`.
 - **All-Files Access**: Bridges `MANAGE_EXTERNAL_STORAGE` checks and system settings intents for direct document access.
+
+### Project landing pad
+
+New projects are saved with no documents and open the Project Workspace landing pad. Create a new script adds and saves the first Fountain document before entering the editor. Import document uses the existing Fountain/FDX/Fade In/PDF importer and saves the result inside the current empty project. Prose (.md) is a disabled Coming soon placeholder. Empty .actone projects remain empty when reopened, including from Recents; editor controls appear once a script exists.
+
+The landing pad uses the in-project Action Dock with the project filename, document menu, and project-level commands. A centered “Create a file to start writing” prompt and individual borderless surface actions distinguish it from Welcome. Document-specific commands and activities become available in the editor. Content reserves space for the top actions and bottom dock, including safe areas.
+
+### Mobile document management
+
+The Project dropup provides a three-dot button per file with a compact Rename, Duplicate, Delete dropdown. Reordering uses touch drag handles (with Up/Down arrow keys for keyboard access), not menu commands. Prose remains unavailable for editing but can be managed. Rename and Duplicate use explicit name forms; duplicates start with a unique Copy name and keep the current editor active. Delete requires confirmation. Changes save before committing to the UI, preserve the active document through reordering, migrate filename-keyed metadata, and remove obsolete archive entries. Deleting the last screenplay shows the landing pad; retained prose stays in the bundle. Empty/prose-only projects reopen at the landing pad.

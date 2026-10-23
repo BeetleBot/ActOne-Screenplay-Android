@@ -16,7 +16,7 @@ export interface Project {
   updatedAt: number;
 }
 
-export function newProject(name = "Untitled", filePath?: string): Project {
+export function newProject(name = "Untitled", filePath?: string, empty = false): Project {
   return {
     id: crypto.randomUUID(),
     name,
@@ -26,7 +26,7 @@ export function newProject(name = "Untitled", filePath?: string): Project {
     updatedAt: Date.now(),
     entries: {},
     bundle: {
-      scripts: [
+      scripts: empty ? [] : [
         {
           name: "Screenplay",
           fileName: "files/Screenplay.fountain",
@@ -87,7 +87,6 @@ export function openProject(bytes: Uint8Array, fileName: string, filePath?: stri
     const manifest: unknown = JSON.parse(strFromU8(manifestBytes));
     const isValidManifest =
       Array.isArray(manifest) &&
-      manifest.length > 0 &&
       manifest.every(
         (item) =>
           item &&
@@ -107,9 +106,6 @@ export function openProject(bytes: Uint8Array, fileName: string, filePath?: stri
   const bundle = unpackActoneBundle(bytes, cleanFileName || "Untitled");
 
   const activeScript = bundle.scripts.findIndex((script) => script.type !== "markdown");
-  if (activeScript < 0) {
-    throw new Error("This project contains prose only. Mobile edits screenplays.");
-  }
 
   bundle.scripts = bundle.scripts.map((script) => ({
     ...script,
@@ -145,7 +141,7 @@ export function openProject(bytes: Uint8Array, fileName: string, filePath?: stri
     ...newProject(resolvedName, filePath),
     bundle,
     entries,
-    activeScript,
+    activeScript: Math.max(0, activeScript),
   };
 }
 

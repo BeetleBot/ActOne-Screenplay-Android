@@ -1,3 +1,4 @@
+import { manageDocument } from "./document/projectDocuments";
 import { trackViewport } from "./platform/viewport";
 import { saveProjectToFile } from "./document/project";
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -23,11 +24,13 @@ import {
 } from "./document/storage";
 import {
   pickProject,
+  readFileFromPath,
   pickScreenplayImport,
   pickSaveLocation,
   writeDocument,
   writeToPath,
 } from "./platform/files";
+import { ProjectLandingPad } from "./components/ProjectLandingPad";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import type { WriterCommand } from "./components/CommandPalette";
 import { EditorButtons } from "./components/EditorButtons";
@@ -353,6 +356,48 @@ export function App() {
   }
 
   useEffect(() => {
+    if (!(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) || !/Android/i.test(navigator.userAgent)) return;
+    let cancelled = false;
+    let opening = false;
+    let requested = false;
+    async function openIncoming() {
+      requested = true;
+      if (opening) return;
+      opening = true;
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        while (!cancelled) {
+          requested = false;
+          await flush();
+          const file = await invoke<{ path: string; name: string; copied: boolean; error?: string } | null>("take_open_document");
+          if (!file) {
+            if (requested) continue;
+            break;
+          }
+          if (file.error) { report(new Error(file.error)); continue; }
+          const bytes = await readFileFromPath(file.path);
+          if (!bytes) { report(new Error("Could not read this screenplay.")); continue; }
+          const next = openProject(bytes, projectNameFromPath(file.name), file.path);
+          recordRecentProject(next);
+          lastSaveTime.current = Date.now();
+          lastEditTime.current = 0;
+          isDirty.current = false;
+          commit(next);
+          setPanel(null);
+          setWelcome(false);
+          setStatus("Saved to file");
+          if (file.copied) notify("Opened an editable copy. The original file stays unchanged.");
+        }
+      } catch (error) { report(error); }
+      finally { opening = false; }
+    }
+    const ready = () => { void openIncoming(); };
+    window.addEventListener("actone:open-document", ready);
+    ready();
+    return () => { cancelled = true; window.removeEventListener("actone:open-document", ready); };
+  }, [notify, report]);
+
+  useEffect(() => {
     const handleHide = () => {
       void flush().catch(report);
     };
@@ -378,7 +423,7 @@ export function App() {
       return;
     }
 
-    const next = newProject(projectTitle, chosenPath);
+    const next = newProject(projectTitle, chosenPath, true);
     const initialBytes = projectBytes(next);
     await writeToPath(chosenPath, initialBytes);
     recordRecentProject(next);
@@ -439,6 +484,18 @@ export function App() {
     const fountain = await importScreenplay(file);
     const sourceName = file.name.replace(/\.(pdf|fountain|fdx|fadein)$/i, "").trim();
     const title = sourceName || extractFountainTitle(fountain) || "Screenplay";
+    const snapshot = currentProjectRef.current;
+    if (!welcome && snapshot && !snapshot.bundle.scripts.some((script) => script.type !== "markdown")) {
+      const next = updateProjectText(addScriptToProject(snapshot, title), fountain, 0);
+      await saveProjectToFile(next);
+      commit(next);
+      lastSaveTime.current = Date.now();
+      lastEditTime.current = 0;
+      isDirty.current = false;
+      setStatus("Saved to file");
+      setHeaderVisible(true);
+      return;
+    }
     const path = await pickSaveLocation(safeFileName(title, "actone"));
     if (!path) return;
 
@@ -680,6 +737,30 @@ export function App() {
             }}
             busy={busy}
           />
+        ) : !project.bundle.scripts.some((script) => script.type !== "markdown") ? (
+          <main className="writer">
+            <EditorButtons onBack={() => void handleBackToWelcome()} onOpenSettings={() => setPanel("settings")} />
+            <ProjectLandingPad
+              projectName={project.name}
+              onCreateScript={() => void perform(async () => {
+                const snapshot = currentProjectRef.current;
+                if (!snapshot || snapshot.bundle.scripts.some((script) => script.type !== "markdown")) return;
+                const next = addScriptToProject(snapshot, "Screenplay");
+                await saveProjectToFile(next);
+                commit(next);
+                setHeaderVisible(true);
+                setStatus("Saved to file");
+              })}
+              onImport={() => void perform(importFile)}
+            />
+            <ActionDock
+              displayName={project.name.endsWith(".actone") ? project.name : `${project.name}.actone`}
+              isSaving={status === "Saving…"}
+              commands={commands.filter((command) => ["new", "open", "importScreenplay", "save", "saveCopy"].includes(command.id))}
+              onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
+              onCloseOverlays={() => setDropdownAnchor(null)}
+            />
+          </main>
         ) : (
           <main className="writer">
             <EditorButtons
@@ -851,6 +932,19 @@ export function App() {
             });
           }
           setDropdownAnchor(null);
+        }}
+        onManageDocument={async (action) => {
+          await flush();
+          const snapshot = currentProjectRef.current;
+          if (!snapshot) return;
+          const next = manageDocument(snapshot, action);
+          await saveProjectToFile(next);
+          navigatorSessions.current.clear();
+          commit(next);
+          isDirty.current = false;
+          lastSaveTime.current = Date.now();
+          setStatus("Saved to file");
+          setHeaderVisible(true);
         }}
         onAddScript={(name, type) => {
           if (currentProjectRef.current) {

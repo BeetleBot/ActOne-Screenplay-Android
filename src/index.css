@@ -882,7 +882,7 @@ button:disabled {
   min-height: 0;
   overflow-y: auto;
   display: flex;
-  padding: calc(env(safe-area-inset-top, 0px) + 88px) 24px calc(env(safe-area-inset-bottom, 0px) + 32px);
+  padding: calc(env(safe-area-inset-top, 0px) + 88px) 24px calc(env(safe-area-inset-bottom, 0px) + 92px);
 }
 .project-landing-content {
   width: 100%;
@@ -890,18 +890,15 @@ button:disabled {
   margin: auto;
   text-align: center;
 }
-.project-landing-content > svg { margin: 0 auto; }
-.project-landing-content h1 { font-size: 1.15rem; margin: 8px 0; }
+.project-landing-symbol { color: var(--text-muted); margin-bottom: 20px; }
+.project-landing-content h1 { font-size: 1.15rem; font-weight: 600; margin: 8px 0; }
 .project-landing-content p { color: var(--text-muted); font-size: .815rem; margin: 8px 0; }
-.project-landing-name { overflow-wrap: anywhere; }
+.project-landing-content p { overflow-wrap: anywhere; line-height: 1.6; }
 .project-landing-actions {
   margin-top: 24px;
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--bg-surface);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 .project-landing-actions button {
   display: flex;
@@ -911,8 +908,8 @@ button:disabled {
   min-height: 72px;
   padding: 14px;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
+  border-radius: 10px;
+  background: var(--bg-surface);
   color: var(--text-main);
   font: inherit;
   text-align: left;

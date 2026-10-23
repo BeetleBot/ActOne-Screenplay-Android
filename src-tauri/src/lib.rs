@@ -207,6 +207,7 @@ pub fn run() {
             appearance::set_app_appearance,
             appearance::get_material_palette,
             document_picker::pick_document,
+            document_picker::take_open_document,
             resolve_display_name,
             resolve_file_path,
             check_storage_permission,
