@@ -111,8 +111,9 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           EditorView.contentAttributes.of({
             "aria-label": propsRef.current.prose ? "Prose" : "Screenplay",
             "aria-multiline": "true",
-            autocapitalize: "off",
-            autocorrect: "off",
+            inputmode: "text",
+            autocapitalize: "sentences",
+            autocorrect: "on",
             spellcheck: "false",
           }),
           EditorView.domEventHandlers({

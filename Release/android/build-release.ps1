@@ -14,8 +14,20 @@ $SignedArtifactsDir = Join-Path $ProjectRoot "Release\signed artifacts"
 $ApkSigner = Join-Path $SdkPath "build-tools\36.0.0\apksigner.bat"
 
 if (-not $Version) {
-    $Version = (Get-Content (Join-Path $ProjectRoot "package.json") -Raw | ConvertFrom-Json).version
+    $currentPkgVersion = (Get-Content (Join-Path $ProjectRoot "package.json") -Raw | ConvertFrom-Json).version
+    $promptVersion = Read-Host "Enter release version [$currentPkgVersion]"
+    if ($promptVersion) {
+        $Version = $promptVersion.Trim()
+    } else {
+        $Version = $currentPkgVersion
+    }
 }
+
+# Synchronize version across repo files via Node.js
+$updateScript = Join-Path $PSScriptRoot "update-version.js"
+& node $updateScript $Version
+if ($LASTEXITCODE -ne 0) { throw "Version synchronization failed with exit code $LASTEXITCODE" }
+
 if (-not (Test-Path -LiteralPath $SdkPath)) { throw "Android SDK not found: $SdkPath" }
 if (-not (Test-Path -LiteralPath $JavaPath)) { throw "Android Studio Java runtime not found: $JavaPath" }
 if (-not (Test-Path -LiteralPath $KeyPath)) { throw "Release signing key not found: $KeyPath" }
@@ -46,7 +58,7 @@ try {
     $env:JAVA_HOME = $JavaPath
     Push-Location $ProjectRoot
     try {
-        Write-Host "Building optimized arm64 release APK..." -ForegroundColor Cyan
+        Write-Host "Building optimized arm64 release APK ($Version)..." -ForegroundColor Cyan
         & npm.cmd run tauri -- android build --target aarch64 --split-per-abi --apk --features custom-protocol
         if ($LASTEXITCODE -ne 0) { throw "Tauri Android release build failed with exit code $LASTEXITCODE" }
     } finally {

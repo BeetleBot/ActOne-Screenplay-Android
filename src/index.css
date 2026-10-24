@@ -133,6 +133,7 @@ body,
   padding: 42vh max(20px, env(safe-area-inset-right)) 50vh max(34px, calc(env(safe-area-inset-left) + 16px));
   caret-color: var(--text-main);
   color: var(--text-main);
+  white-space: break-spaces;
 }
 
 .editor-host .cm-line {
