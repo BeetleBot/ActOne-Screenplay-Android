@@ -213,6 +213,7 @@ pub fn run() {
             check_storage_permission,
             request_storage_permission,
             check_file_exists,
+            pagination::get_page_breaks,
             pdf_commands::render_pdf_bytes,
             pdf_commands::list_pdf_fonts,
             screenplay_commands::generate_screenplay_export,
@@ -225,4 +226,5 @@ pub mod pdf;
 mod document_picker;
 mod appearance;
 pub mod pdf_commands;
+pub mod pagination;
 pub mod screenplay_commands;

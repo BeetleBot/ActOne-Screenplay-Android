@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 export interface EditorPreferences {
+  railBehaviour: "scene" | "page";
+  paginationPaperSize: "letter" | "a4";
   fontFamily: "courier-prime" | "courier-prime-sans";
   autoSaveEnabled: boolean;
   autoSaveInterval: number;
@@ -13,6 +15,8 @@ export interface EditorPreferences {
 }
 
 export const defaultEditorPreferences: EditorPreferences = {
+  railBehaviour: "scene",
+  paginationPaperSize: "letter",
   fontFamily: "courier-prime-sans", autoSaveEnabled: true, autoSaveInterval: 300_000,
   autocompleteEnabled: false, smartQuotesEnabled: false, matchParenthesesEnabled: true,
   autoContdEnabled: true, hideMarkup: false, lineFocusEnabled: false,
@@ -20,6 +24,8 @@ export const defaultEditorPreferences: EditorPreferences = {
 
 export const autoSaveIntervals = [30_000, 60_000, 120_000, 300_000] as const;
 const storageKeys: Record<keyof EditorPreferences, string> = {
+  railBehaviour: "actone-rail-behaviour",
+  paginationPaperSize: "actone-pagination-paper-size",
   fontFamily: "actone-font-family", autoSaveEnabled: "actone-auto-save-enabled",
   autoSaveInterval: "actone-auto-save-interval", autocompleteEnabled: "actone-autocomplete-enabled",
   smartQuotesEnabled: "actone-smart-quotes-enabled", matchParenthesesEnabled: "actone-match-parentheses-enabled",
@@ -32,7 +38,11 @@ export function readEditorPreferences(): EditorPreferences {
   try {
     for (const key of Object.keys(storageKeys) as (keyof EditorPreferences)[]) {
       const value = localStorage.getItem(storageKeys[key]);
-      if (key === "fontFamily") {
+      if (key === "railBehaviour") {
+        if (value === "scene" || value === "page") result.railBehaviour = value;
+      } else if (key === "paginationPaperSize") {
+        if (value === "letter" || value === "a4") result.paginationPaperSize = value;
+      } else if (key === "fontFamily") {
         if (value === "courier-prime" || value === "courier-prime-sans") result.fontFamily = value;
       } else if (key === "autoSaveInterval") {
         if (autoSaveIntervals.some((interval) => interval === Number(value))) result.autoSaveInterval = Number(value);

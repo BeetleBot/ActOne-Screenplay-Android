@@ -1,6 +1,22 @@
+import { StateEffect } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { LineType, parseScreenplay, stripFormatting } from "../parser";
 import "./rail.css";
+
+export type RailBehaviour = "scene" | "page";
+export interface RailPagination { source: string; breaks: number[]; hasTitlePage: boolean }
+export const railBehaviourEffect = StateEffect.define<RailBehaviour>();
+export const railPaginationEffect = StateEffect.define<RailPagination | null>();
+
+/** Rust reports one-based source lines; numbered pages exclude the title page. */
+export function pageStops(source: string, pagination: RailPagination | null): SceneStop[] {
+  if (!pagination || pagination.source !== source) return [];
+  const lines = source.split("\n");
+  const offsets = [0];
+  for (const line of lines) offsets.push(offsets[offsets.length - 1] + line.length + 1);
+  const starts = pagination.hasTitlePage ? pagination.breaks.length ? pagination.breaks : [1] : [1, ...pagination.breaks];
+  return starts.map((line, index) => ({ from: offsets[Math.max(0, Math.min(lines.length - 1, line - 1))], title: `Page ${index + 1}`, number: String(index + 1) }));
+}
 
 export interface SceneStop { from: number; title: string; number: string }
 
@@ -36,6 +52,7 @@ export class Rail {
     private readonly track = document.createElement("div");
     private readonly preview = document.createElement("div");
     private stops: SceneStop[] = [];
+    private pagination: RailPagination | null = null;
     private ticks: HTMLElement[] = [];
     private active = -1;
     private pointer: number | null = null;
@@ -52,7 +69,7 @@ export class Rail {
     private destroyed = false;
     private reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 
-    constructor(readonly view: EditorView, private readonly onNavigate: () => void) {
+    constructor(readonly view: EditorView, private readonly onNavigate: () => void, private behaviour: RailBehaviour = "scene") {
       this.lastTop = view.scrollDOM.scrollTop;
       this.dom.className = "editor-rail";
       this.dom.setAttribute("role", "slider");
@@ -79,22 +96,32 @@ export class Rail {
     }
 
     update(update: ViewUpdate) {
-      if (update.docChanged) {
+      let configured = false;
+      for (const transaction of update.transactions ?? []) for (const effect of transaction.effects) {
+        if (effect.is(railBehaviourEffect)) { this.behaviour = effect.value; configured = true; }
+        if (effect.is(railPaginationEffect)) { this.pagination = effect.value; if (this.behaviour === "page") configured = true; }
+      }
+      if (configured || update.docChanged) {
         this.cancel();
         this.onWriting();
         window.clearTimeout(this.parseTimer);
-        // Reuse the last scene map while scrolling; rebuild only after edits settle.
-        this.parseTimer = window.setTimeout(() => this.rebuild(), 180);
+        if (update.docChanged && this.behaviour === "scene" && !configured) {
+          this.parseTimer = window.setTimeout(() => this.rebuild(), 180);
+        } else this.rebuild();
       } else if (update.viewportChanged || update.geometryChanged) this.measure();
     }
 
     private rebuild() {
       this.parseTimer = 0;
-      this.stops = sceneStops(this.view.state.doc.toString());
+      const source = this.view.state.doc.toString();
+      this.stops = this.behaviour === "page" ? pageStops(source, this.pagination) : sceneStops(source);
+      this.dom.dataset.behaviour = this.behaviour;
       this.track.replaceChildren();
+      const landmarkStep = Math.max(1, Math.ceil((this.stops.length - 1) / 8));
       this.ticks = this.stops.map((_stop, index) => {
         const tick = document.createElement("span");
-        tick.className = "editor-rail-tick";
+        const landmark = index % landmarkStep === 0 || index === this.stops.length - 1;
+        tick.className = `editor-rail-tick${landmark ? " editor-rail-landmark" : ""}`;
         tick.style.top = `${this.stops.length < 2 ? 50 : index / (this.stops.length - 1) * 100}%`;
         this.track.append(tick);
         return tick;
@@ -149,9 +176,9 @@ export class Rail {
       this.active = index;
       this.ticks[index]?.classList.add("editor-rail-current");
       const stop = this.stops[index];
-      this.preview.textContent = `${stop.number} · ${stop.title}`;
+      this.preview.textContent = this.behaviour === "page" ? `Page ${stop.number} / ${this.stops.length}` : `${stop.number} · ${stop.title}`;
       this.dom.setAttribute("aria-valuenow", String(index + 1));
-      this.dom.setAttribute("aria-valuetext", `Scene ${stop.number}: ${stop.title}`);
+      this.dom.setAttribute("aria-valuetext", this.behaviour === "page" ? `Page ${stop.number} of ${this.stops.length}` : `Scene ${stop.number}: ${stop.title}`);
       this.preview.style.top = `${this.stops.length < 2 ? 50 : index / (this.stops.length - 1) * 100}%`;
     }
 
@@ -266,6 +293,6 @@ export class Rail {
     }
 }
 
-export function rail(onNavigate: () => void) {
-  return ViewPlugin.define((view) => new Rail(view, onNavigate));
+export function rail(onNavigate: () => void, behaviour: RailBehaviour = "scene") {
+  return ViewPlugin.define((view) => new Rail(view, onNavigate, behaviour));
 }

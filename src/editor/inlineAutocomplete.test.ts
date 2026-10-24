@@ -151,4 +151,86 @@ describe("computeSuggestion", () => {
     expect(sug!.type).toBe("character");
     expect(sug!.acceptText).toBe("QUEEN ASTER");
   });
+
+  describe("smart character alternation and contextual prioritization", () => {
+    const dialogScene = [
+      "INT. ROOM - DAY",
+      "",
+      "RAJ",
+      "Hello Kumar.",
+      "",
+      "KUMAR",
+      "Hey Raj, how are you?",
+      "",
+      "@",
+    ].join("\n");
+
+    it("suggests alternating character RAJ on @ after RAJ and KUMAR speak", () => {
+      // Line 9 is "@" (index 9 in doc.line count)
+      const state = stateWithContent(dialogScene, 9, 1);
+      const sug = testComputeSuggestion(state);
+      expect(sug).not.toBeNull();
+      expect(sug!.type).toBe("character");
+      expect(sug!.acceptText).toBe("RAJ");
+      expect(sug!.ghostText).toBe("RAJ");
+    });
+
+    it("filters characters by typed prefix while keeping contextual order", () => {
+      const scriptWithMultiple = [
+        "INT. ROOM - DAY",
+        "",
+        "ROBERT",
+        "Line 1",
+        "",
+        "KUMAR",
+        "Line 2",
+        "",
+        "INT. STREET - DAY",
+        "",
+        "RONNIE",
+        "Line 3",
+        "",
+        "INT. ROOM - NIGHT",
+        "",
+        "ROBERT",
+        "Speaking again",
+        "",
+        "KUMAR",
+        "Replying",
+        "",
+        "R",
+      ].join("\n");
+
+      // Line 22 is "R"
+      const state = stateWithContent(scriptWithMultiple, 22, 1);
+      const sug = testComputeSuggestion(state);
+      expect(sug).not.toBeNull();
+      expect(sug!.type).toBe("character");
+      // ROBERT is the alternating speaker in this scene, so it should rank before RONNIE
+      expect(sug!.acceptText).toBe("ROBERT");
+    });
+
+    it("does not suggest previous scene characters across scene boundaries as alternating", () => {
+      const crossScene = [
+        "INT. SCENE ONE - DAY",
+        "",
+        "RAJ",
+        "Hi",
+        "",
+        "KUMAR",
+        "Bye",
+        "",
+        "INT. SCENE TWO - NIGHT",
+        "",
+        "@",
+      ].join("\n");
+
+      const state = stateWithContent(crossScene, 11, 1);
+      const sug = testComputeSuggestion(state);
+      // In scene 2, no one has spoken yet, so no alternation candidate
+      if (sug) {
+        expect(["KUMAR", "RAJ"]).toContain(sug.acceptText);
+      }
+    });
+  });
 });

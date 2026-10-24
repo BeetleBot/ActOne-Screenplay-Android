@@ -2,6 +2,7 @@ import { manageDocument } from "./document/projectDocuments";
 import { trackViewport } from "./platform/viewport";
 import { saveProjectToFile } from "./document/project";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { PageNumberPill } from "./components/pagination/DocumentPagination";
 import { EditorView } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
 import { ScreenplayEditor } from "./editor/ScreenplayEditor";
@@ -46,6 +47,8 @@ import { type NavigatorSession, createNavigatorSession } from "./components/navi
 import { ActivityPages } from "./components/activities/ActivityPages";
 import { SettingsPage } from "./components/settings/SettingsPage";
 import { TitlePageEditorPage } from "./components/titlePage/TitlePageEditorPage";
+import { FixFormattingSheet } from "./components/FixFormattingSheet";
+import { fixFormatting, type FixFormattingReport } from "./utils/fixFormatting";
 import { useEditorPreferences } from "./components/settings/editorPreferences";
 import { readNotepad, readParking, readTasks, updateActivityData, type ActivityDataKey, type ActivityPage, type ParkedItem, type TaskItem } from "./components/activities/activityModel";
 import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/screenplayTransfer";
@@ -120,6 +123,7 @@ export function App() {
   const [project, setProject] = useState<Project | null>(null);
   const currentProjectRef = useRef<Project | null>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const [paginationEditor, setPaginationEditor] = useState<EditorView | null>(null);
 
   const [welcome, setWelcome] = useState(true);
   const [recent, setRecent] = useState<RecentProject[]>([]);
@@ -134,6 +138,7 @@ export function App() {
   const hideMarkup = preferences.hideMarkup;
   const [prosePreview, setProsePreview] = useState(true);
   const [headerVisible, setHeaderVisible] = useState(true);
+  const [fixFormattingReport, setFixFormattingReport] = useState<FixFormattingReport | null>(null);
 
   const lastSaveTime = useRef(Date.now());
   const lastEditTime = useRef(0);
@@ -672,6 +677,23 @@ export function App() {
       run: () => setPanel("titlePage"),
     },
     {
+      id: "fixFormatting",
+      category: "Format",
+      label: "Fix Formatting",
+      keywords: "format fix formatting clean spacing industry standard dialogue",
+      run: () => {
+        if (!viewRef.current) return;
+        const fullText = viewRef.current.state.doc.toString();
+        const report = fixFormatting(fullText);
+        if (report.formattedText !== fullText) {
+          viewRef.current.dispatch({
+            changes: { from: 0, to: fullText.length, insert: report.formattedText },
+          });
+        }
+        setFixFormattingReport(report);
+      },
+    },
+    {
       id: "undo",
       category: "Edit",
       label: "Undo",
@@ -696,7 +718,7 @@ export function App() {
   ];
 
   const isProse = project?.bundle.scripts[project.activeScript]?.type === "markdown";
-  const visibleCommands = commands.filter((command) => !isProse || !["titlePage", "screenplayExport"].includes(command.id)).map((command) =>
+  const visibleCommands = commands.filter((command) => !isProse || !["titlePage", "fixFormatting", "screenplayExport"].includes(command.id)).map((command) =>
     command.id === "markup" && isProse ? { ...command, label: `${prosePreview ? "Show Markdown source" : "Show live preview"}`, run: () => setProsePreview((preview) => !preview) } : command);
   if (isProse) visibleCommands.push({ id: "exportMarkdown", category: "File", label: "Export Markdown", keywords: "md prose save", run: () => void perform(async () => {
     await flush();
@@ -786,7 +808,10 @@ export function App() {
               visible={headerVisible}
             />
 
+            {!isProse && <PageNumberPill project={project} preferences={preferences} editor={paginationEditor} dimmed={!headerVisible} />}
+
             <ScreenplayEditor
+              onViewReady={setPaginationEditor}
               prose={isProse}
               sessionKey={`${project.id}:${project.bundle.scripts[project.activeScript].fileName}`}
               initialText={project.bundle.scripts[project.activeScript].content}
@@ -985,6 +1010,12 @@ export function App() {
         message={message}
         download={download}
         onClose={() => setMessage("")}
+      />
+
+      <FixFormattingSheet
+        open={Boolean(fixFormattingReport)}
+        report={fixFormattingReport}
+        onClose={() => setFixFormattingReport(null)}
       />
     </>
   );

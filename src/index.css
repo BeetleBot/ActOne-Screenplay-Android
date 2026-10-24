@@ -934,3 +934,31 @@ button:disabled {
 .mobile-prose-table th, .mobile-prose-table td { min-width: 120px; padding: 12px; text-align: left; background: var(--bg-surface); }
 .mobile-prose-table th { font-weight: 700; background: var(--hover-bg); }
 .editor-host.prose-cm-editor .mobile-prose-table-source { white-space: pre; font-family: var(--font-editor); width: max-content; min-width: 100%; }
+
+/* Page counter stays present while writing; only its text dims, keeping its fill opaque. */
+.pagination-pill {
+  position: absolute;
+  top: max(14px, calc(env(safe-area-inset-top) + 6px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  max-width: calc(100% - 140px);
+  height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: 600 12px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+  pointer-events: none;
+  z-index: 31;
+  white-space: nowrap;
+}
+.pagination-pill span { overflow: hidden; text-overflow: ellipsis; transition: opacity 240ms ease; }
+.pagination-pill.is-dimmed span { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .pagination-pill span { transition: none; } }

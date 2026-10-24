@@ -1,7 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView, type ViewUpdate } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Rail, rail, sceneAtPosition, sceneAtRatio, sceneStops } from "./rail";
+import { Rail, rail, sceneAtPosition, sceneAtRatio, sceneStops, pageStops, railBehaviourEffect, railPaginationEffect } from "./rail";
 
 const source = "Title: Film\n\nINT. HOUSE - DAY #2A# [[color blue]]\n\nAction.\n\n# Act Two\n\n.EXT. GARDEN - NIGHT\n\nAction.\n\nINT. CAR - DAY";
 const cleanups: (() => void)[] = [];
@@ -144,5 +144,57 @@ describe("Rail touch navigation", () => {
     vi.advanceTimersByTime(180);
     expect(page.control.querySelectorAll(".editor-rail-tick")).toHaveLength(1);
     expect(page.control.getAttribute("aria-valuemax")).toBe("1");
+  });
+});
+
+
+describe("Rail page navigation", () => {
+  it("maps exact one-based Rust page boundaries while excluding the title page", () => {
+    const starts = pageStops(source, { source, breaks: [3, 9, 13], hasTitlePage: true });
+    expect(starts.map((stop) => stop.number)).toEqual(["1", "2", "3"]);
+    expect(source.slice(starts[0].from)).toMatch(/^INT\. HOUSE/);
+    expect(source.slice(starts[1].from)).toMatch(/^\.EXT/);
+    expect(source.slice(starts[2].from)).toMatch(/^INT\. CAR/);
+    expect(pageStops("Action.", { source: "Action.", breaks: [], hasTitlePage: false })).toEqual([{ from: 0, number: "1", title: "Page 1" }]);
+    expect(pageStops(source, null)).toEqual([]);
+    expect(pageStops(source, { source: "Old revision", breaks: [3], hasTitlePage: false })).toEqual([]);
+  });
+  it("switches live between scene and page modes and invalidates stale layouts", () => {
+    const parent = document.createElement("div"); document.body.append(parent);
+    const view = new EditorView({ parent, state: EditorState.create({ doc: source, extensions: [rail(vi.fn())] }) });
+    try {
+      const control = parent.querySelector<HTMLElement>('[aria-label="Rail"]')!;
+      const selection = view.state.selection;
+      view.dispatch({ effects: railPaginationEffect.of({ source, breaks: [3, 13], hasTitlePage: true }) });
+      expect(parent.querySelectorAll(".editor-rail-tick")).toHaveLength(3);
+      view.dispatch({ effects: railBehaviourEffect.of("page") });
+      expect(control.dataset.behaviour).toBe("page");
+      expect(parent.querySelectorAll(".editor-rail-tick")).toHaveLength(2);
+      expect(control.getAttribute("aria-valuemax")).toBe("2");
+      expect(view.state.selection).toBe(selection);
+      view.dispatch({ effects: railPaginationEffect.of(null) });
+      expect(parent.querySelectorAll(".editor-rail-tick")).toHaveLength(0);
+      view.dispatch({ effects: railBehaviourEffect.of("scene") });
+      expect(parent.querySelectorAll(".editor-rail-tick")).toHaveLength(3);
+      view.dispatch({ effects: [railBehaviourEffect.of("page"), railPaginationEffect.of({ source, breaks: [3, 13], hasTitlePage: true })] });
+      view.dispatch({ changes: { from: 0, insert: "New line\n" } });
+      expect(parent.querySelectorAll(".editor-rail-tick")).toHaveLength(0);
+      expect(control.getAttribute("aria-hidden")).toBe("true");
+    } finally { view.destroy(); parent.remove(); }
+  });
+  it("scrubs to page starts without moving the caret, focus or changing text", () => {
+    const page = mountRail();
+    const state = page.view.state;
+    const transaction = state.update({ effects: [railBehaviourEffect.of("page"), railPaginationEffect.of({ source, breaks: [3, 9, 13], hasTitlePage: true })] });
+    page.rail.update({ docChanged: false, transactions: [transaction] } as unknown as ViewUpdate);
+    page.scroll(600);
+    page.pointer("pointerdown", 500);
+    page.pointer("pointerup", 500);
+    vi.advanceTimersByTime(600);
+    expect(page.view.scrollDOM.scrollTop).toBeCloseTo(2675, 0);
+    expect(page.control.getAttribute("aria-valuetext")).toBe("Page 3 of 3");
+    expect(page.control.textContent).toContain("Page 3 / 3");
+    expect(page.view.state).toBe(state);
+    expect(page.onNavigate).toHaveBeenCalledOnce();
   });
 });

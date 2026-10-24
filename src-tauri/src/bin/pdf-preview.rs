@@ -29,6 +29,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut source = String::new();
     std::io::stdin().take(20 * 1024 * 1024).read_to_string(&mut source)?;
+    if std::env::args().any(|arg| arg == "--pagination") {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct PaginationRequest {
+            fountain_text: String,
+            settings: actone_mobile_lib::pagination::PaginationSettings,
+        }
+        let request: PaginationRequest = serde_json::from_str(&source)?;
+        let result = actone_mobile_lib::pagination::calculate(&request.fountain_text, request.settings)
+            .map_err(std::io::Error::other)?;
+        println!("{}", serde_json::to_string(&result)?);
+        return Ok(());
+    }
     let request: Request = serde_json::from_str(&source)?;
     let bytes = render_with_cache(
         std::env::temp_dir().join("actone-pdf-preview"),

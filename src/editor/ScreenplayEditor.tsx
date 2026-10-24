@@ -14,7 +14,7 @@ import {
 } from "./fountainCommands";
 import { formatSelection } from "./touchCommands";
 import { TypewriterScroll } from "./typewriterScroll";
-import { rail } from "./rail";
+import { rail, railBehaviourEffect } from "./rail";
 import { autoContdField, updateAutoContdEffect } from "./autoContd";
 import { cachedCharactersField, cachedLocationsField, touchAutocomplete } from "./inlineAutocomplete";
 import { assistedBeforeInput, assistedInput, lineFocus, smartQuotes } from "./writingAssistance";
@@ -30,6 +30,7 @@ interface ScreenplayEditorProps {
   initialText: string;
   initialCursor: number;
   viewRef: MutableRefObject<EditorView | null>;
+  onViewReady?: (view: EditorView | null) => void;
   onChange: (text: string, cursor: number) => void;
   onCursorChange: (cursor: number) => void;
   onUserScroll?: () => void;
@@ -83,7 +84,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           rail(() => {
             scrolling.current.navigate();
             cancelAnimationFrame(centerFrameForScroll.current);
-          }),
+          }, propsRef.current.preferences.railBehaviour),
           ]),
           history(),
           parkingHistory(propsRef.current.initialParking ?? []),
@@ -174,6 +175,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     });
 
     viewRef.current = view;
+    propsRef.current.onViewReady?.(view);
     const removeSelectionActions = installSelectionActions(view, setSelectionMenu);
     if (!propsRef.current.prose) view.dispatch({
       effects: [updateHideSyntaxEffect.of(propsRef.current.hideMarkup), updateAutoContdEffect.of(propsRef.current.preferences.autoContdEnabled)],
@@ -184,6 +186,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
       cancelAnimationFrame(centerFrame);
       removeSelectionActions();
       viewRef.current = null;
+      propsRef.current.onViewReady?.(null);
       view.destroy();
     };
   }, [sessionKey, viewRef]);
@@ -240,6 +243,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
   useEffect(() => {
     if (propsRef.current.prose) return;
     viewRef.current?.dispatch({ effects: [
+      railBehaviourEffect.of(props.preferences.railBehaviour),
       assistance.current.reconfigure(assistanceExtensions(props.preferences)),
       updateAutoContdEffect.of(props.preferences.autoContdEnabled),
     ] });

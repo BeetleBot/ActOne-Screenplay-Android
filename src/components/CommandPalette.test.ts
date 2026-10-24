@@ -7,13 +7,16 @@ describe("CommandPalette filtering", () => {
       { id: "view", category: "View", label: "Hide markup", keywords: "", run: vi.fn() },
       { id: "new", category: "File", label: "New project", keywords: "", run: vi.fn() },
       { id: "undo", category: "Edit", label: "Undo", keywords: "", run: vi.fn() },
+      { id: "fixFormatting", category: "Format", label: "Fix Formatting", keywords: "clean spaces", run: vi.fn() },
       { id: "save", category: "File", label: "Save", keywords: "", run: vi.fn() },
       { id: "switch", category: "Navigation", label: "Switch screenplay", keywords: "", run: vi.fn() },
     ];
     const grouped = filteredCommands(commands, "", true);
-    expect(grouped.map((command) => command.id)).toEqual(["new", "save", "undo", "switch", "view"]);
-    expect(grouped.map((_, index) => commandCategoryHeading(grouped, index, true))).toEqual(["File", null, "Edit", "Navigation", "View"]);
+    expect(grouped.map((command) => command.id)).toEqual(["new", "save", "undo", "switch", "view", "fixFormatting"]);
+    expect(grouped.map((_, index) => commandCategoryHeading(grouped, index, true))).toEqual(["File", null, "Edit", "Navigation", "View", "Format"]);
     expect(filteredCommands(commands, "file", true).map((command) => command.id)).toEqual(["new", "save"]);
+    expect(filteredCommands(commands, "fix formatting", false).map((command) => command.id)).toEqual(["fixFormatting"]);
+    expect(filteredCommands(commands, "clean spaces", false).map((command) => command.id)).toEqual(["fixFormatting"]);
     expect(commandCategoryHeading(grouped, 0, false)).toBeNull();
     expect(commands[0].id).toBe("view");
   });

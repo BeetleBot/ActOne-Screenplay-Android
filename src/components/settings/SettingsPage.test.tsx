@@ -11,6 +11,14 @@ afterEach(() => localStorage.clear());
 describe("Settings", () => {
   it("loads desktop defaults and validates persisted font, interval and boolean settings", () => {
     expect(readEditorPreferences()).toEqual(defaultEditorPreferences);
+    localStorage.setItem("actone-rail-behaviour", "page");
+    expect(readEditorPreferences().railBehaviour).toBe("page");
+    localStorage.setItem("actone-rail-behaviour", "invalid");
+    expect(readEditorPreferences().railBehaviour).toBe("scene");
+    localStorage.setItem("actone-pagination-paper-size", "a4");
+    expect(readEditorPreferences().paginationPaperSize).toBe("a4");
+    localStorage.setItem("actone-pagination-paper-size", "a3");
+    expect(readEditorPreferences().paginationPaperSize).toBe("letter");
     localStorage.setItem("actone-font-family", "courier-prime");
     localStorage.setItem("actone-auto-save-interval", "30000");
     localStorage.setItem("actone-smart-quotes-enabled", "true");
@@ -39,6 +47,16 @@ describe("Settings", () => {
         await act(async () => control.click());
       }
       expect(readEditorPreferences()).toMatchObject({ autocompleteEnabled: true, smartQuotesEnabled: true, matchParenthesesEnabled: false, autoContdEnabled: false, hideMarkup: true, lineFocusEnabled: true });
+      const railBehaviour = host.querySelector<HTMLButtonElement>('#rail-behaviour')!;
+      await act(async () => railBehaviour.click());
+      const pageBased = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="option"]')).find((option) => option.textContent === "Page Based")!;
+      await act(async () => pageBased.click());
+      expect(readEditorPreferences().railBehaviour).toBe("page");
+      const size = host.querySelector<HTMLButtonElement>('#pagination-paper-size')!;
+      await act(async () => size.click());
+      const a4 = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="option"]')).find((option) => option.textContent === "A4")!;
+      await act(async () => a4.click());
+      expect(readEditorPreferences().paginationPaperSize).toBe("a4");
       const interval = host.querySelector<HTMLButtonElement>('#autosave-interval')!;
       await act(async () => interval.click());
       const thirtySeconds = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="option"]')).find((option) => option.textContent === "30 seconds")!;

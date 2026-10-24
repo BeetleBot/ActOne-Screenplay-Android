@@ -9,6 +9,7 @@ export function pdfPreviewServer(): Plugin {
     name: "actone-pdf-preview",
     configureServer(server) {
       server.middlewares.use("/__actone/pdf", async (request, response) => {
+        const pagination = request.url === "/pagination";
         const fonts = request.method === "GET" && request.url === "/fonts";
         if (!fonts && request.method !== "POST") {
           response.writeHead(405).end();
@@ -27,7 +28,7 @@ export function pdfPreviewServer(): Plugin {
           if (size > 20 * 1024 * 1024) { response.writeHead(413).end("Export is too large."); return; }
           chunks.push(Buffer.from(chunk));
         }
-        const child = spawn(binary, fonts ? ["--fonts"] : [], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+        const child = spawn(binary, fonts ? ["--fonts"] : pagination ? ["--pagination"] : [], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
         const output: Buffer[] = [];
         let errors = "";
         const timer = setTimeout(() => child.kill(), 120_000);
@@ -37,7 +38,7 @@ export function pdfPreviewServer(): Plugin {
         child.on("close", (code) => {
           clearTimeout(timer);
           if (response.writableEnded) return;
-          response.writeHead(code === 0 ? 200 : 500, { "Content-Type": fonts ? "application/json" : code === 0 ? "application/pdf" : "text/plain" });
+          response.writeHead(code === 0 ? 200 : 500, { "Content-Type": fonts || pagination ? "application/json" : code === 0 ? "application/pdf" : "text/plain" });
           response.end(code === 0 ? Buffer.concat(output) : errors || "PDF generation failed.");
         });
         child.stdin.on("error", () => { /* Process errors are returned by close. */ });

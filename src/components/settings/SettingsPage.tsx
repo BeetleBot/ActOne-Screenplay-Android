@@ -69,6 +69,13 @@ export function SettingsPage({ onClose, preferences, onChange }: SettingsPagePro
       </section>
       <section className="settings-group" aria-labelledby={`${titleId}-display`}>
         <h2 id={`${titleId}-display`}>Display</h2>
+        <SelectField id="rail-behaviour" label="Rail Behaviour" value={preferences.railBehaviour}
+          options={[{ value: "scene", label: "Scene Based" }, { value: "page", label: "Page Based" }]}
+          onChange={(value) => onChange({ railBehaviour: value as EditorPreferences["railBehaviour"] })} />
+        <SelectField id="pagination-paper-size" label="Page number calculation" value={preferences.paginationPaperSize}
+          options={[{ value: "letter", label: "US Letter" }, { value: "a4", label: "A4" }]}
+          onChange={(value) => onChange({ paginationPaperSize: value as EditorPreferences["paginationPaperSize"] })} />
+        <p className="settings-pagination-note">Paper size used for screenplay page numbers. Editor width and PDF export size stay independent.</p>
         {toggle("hideMarkup", "Hide Markup")}
         {toggle("lineFocusEnabled", "Line Focus")}
       </section>
