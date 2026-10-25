@@ -13,7 +13,6 @@ import {
   softwareEnter,
 } from "./fountainCommands";
 import { formatSelection } from "./touchCommands";
-import { TypewriterScroll } from "./typewriterScroll";
 import { rail, railBehaviourEffect } from "./rail";
 import { autoContdField, updateAutoContdEffect } from "./autoContd";
 import { cachedCharactersField, cachedLocationsField, touchAutocomplete } from "./inlineAutocomplete";
@@ -51,8 +50,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
   } = props;
 
   const hostRef = useRef<HTMLDivElement>(null);
-  const scrolling = useRef(new TypewriterScroll());
-  const centerFrameForScroll = useRef(0);
   const propsRef = useRef(props);
   const [selectionMenu, setSelectionMenu] = useState<SelectionMenuState | null>(null);
   const assistance = useRef(new Compartment());
@@ -67,9 +64,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
   useEffect(() => {
     if (!hostRef.current) return;
 
-    let centerFrame = 0;
-    let destroyed = false;
-
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({
@@ -81,10 +75,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           fountainHighlightPlugin,
           autoContdField,
           assistance.current.of(assistanceExtensions(propsRef.current.preferences)),
-          rail(() => {
-            scrolling.current.navigate();
-            cancelAnimationFrame(centerFrameForScroll.current);
-          }, propsRef.current.preferences.railBehaviour),
+          rail(() => {}, propsRef.current.preferences.railBehaviour),
           ]),
           history(),
           parkingHistory(propsRef.current.initialParking ?? []),
@@ -108,6 +99,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           ]),
           ...(!propsRef.current.prose ? [EditorView.inputHandler.of((editor, from, to, text) => assistedInput(editor, from, to, text, propsRef.current.preferences) || screenplayTextInput(editor, from, to, text))] : []),
           EditorView.lineWrapping,
+          EditorView.scrollMargins.of(() => ({ top: 72, bottom: 80 })),
           placeholder(propsRef.current.prose ? "Start writing…" : "INT. YOUR STORY - DAY"),
           EditorView.contentAttributes.of({
             "aria-label": propsRef.current.prose ? "Prose" : "Screenplay",
@@ -123,17 +115,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
             },
             focus() {
               propsRef.current.onEditorFocus?.();
-            },
-            compositionend(_event, editor) {
-              cancelAnimationFrame(centerFrame);
-              centerFrame = requestAnimationFrame(() => {
-                if (!destroyed && scrolling.current.canCenter) {
-                  editor.dispatch({
-                    effects: EditorView.scrollIntoView(editor.state.selection.main.head, { y: "center" }),
-                  });
-                }
-              });
-              centerFrameForScroll.current = centerFrame;
             },
           }),
           EditorView.updateListener.of((update) => {
@@ -153,21 +134,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
                 propsRef.current.onCursorChange(head);
               }
 
-              if (scrolling.current.shouldCenter(update.docChanged, update.view.composing,
-                update.transactions.some((transaction) => transaction.isUserEvent("move.scene")) || Boolean(update.view.dom.closest("[inert]")))) {
-                cancelAnimationFrame(centerFrame);
-                centerFrame = requestAnimationFrame(() => {
-                  if (!destroyed) {
-                    update.view.dispatch({
-                      effects: EditorView.scrollIntoView(
-                        update.view.state.selection.main.head,
-                        { y: "center" }
-                      ),
-                    });
-                  }
-                });
-                centerFrameForScroll.current = centerFrame;
-              }
             }
           }),
         ],
@@ -182,8 +148,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     });
 
     return () => {
-      destroyed = true;
-      cancelAnimationFrame(centerFrame);
       removeSelectionActions();
       viewRef.current = null;
       propsRef.current.onViewReady?.(null);
@@ -199,8 +163,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     let touchStartY = 0;
 
     const onTouchStart = (event: TouchEvent) => {
-      scrolling.current.navigate();
-      cancelAnimationFrame(centerFrameForScroll.current);
       if (event.touches.length === 1) {
         touchStartY = event.touches[0].clientY;
       }
@@ -216,8 +178,6 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     };
 
     const onWheel = (event: WheelEvent) => {
-      scrolling.current.navigate();
-      cancelAnimationFrame(centerFrameForScroll.current);
       if (Math.abs(event.deltaY) > 5) {
         propsRef.current.onUserScroll?.();
       }
@@ -249,10 +209,9 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     ] });
   }, [props.preferences, viewRef]);
 
-
   return (
     <><section
-      className={`editor-host${props.prose ? " prose-cm-editor" : ""} typewriter font-${props.preferences.fontFamily}${props.preferences.lineFocusEnabled ? " line-focus" : ""}`}
+      className={`editor-host${props.prose ? " prose-cm-editor" : ""} font-${props.preferences.fontFamily}${props.preferences.lineFocusEnabled ? " line-focus" : ""}`}
       ref={hostRef}
       aria-label={props.prose ? "Prose writer" : "Screenplay writer"}
     />{selectionMenu && <SelectionContextMenu menu={selectionMenu} onClose={() => setSelectionMenu(null)} />}</>
