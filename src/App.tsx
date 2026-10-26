@@ -384,7 +384,6 @@ export function App() {
           const bytes = await readFileFromPath(file.path);
           if (!bytes) { report(new Error("Could not read this screenplay.")); continue; }
           const next = openProject(bytes, projectNameFromPath(file.name), file.path);
-          recordRecentProject(next);
           lastSaveTime.current = Date.now();
           lastEditTime.current = 0;
           isDirty.current = false;
@@ -392,7 +391,23 @@ export function App() {
           setPanel(null);
           setWelcome(false);
           setStatus("Saved to file");
-          if (file.copied) notify("Opened an editable copy. The original file stays unchanged.");
+          if (file.copied) {
+            notify("Choose where to save this screenplay to keep your changes.");
+            const savePath = await pickSaveLocation(safeFileName(projectNameFromPath(file.name), "actone"));
+            if (savePath) {
+              const currentLatest = currentProjectRef.current ?? next;
+              const savedProject = { ...currentLatest, filePath: savePath };
+              await saveProjectToFile(savedProject);
+              commit(savedProject);
+              recordRecentProject(savedProject);
+              notify("Screenplay linked and saved to storage.");
+            } else {
+              setStatus("Unsaved changes");
+              notify("Editing an unsaved copy. Tap Save to link it to your files.");
+            }
+          } else {
+            recordRecentProject(next);
+          }
         }
       } catch (error) { report(error); }
       finally { opening = false; }
