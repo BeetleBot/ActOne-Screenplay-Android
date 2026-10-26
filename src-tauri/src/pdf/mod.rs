@@ -5,6 +5,7 @@ pub mod fadein_pack;
 mod fdx;
 mod parser;
 pub mod rich_string;
+pub mod sanitizer;
 pub mod screenplay;
 pub use self::screenplay::Screenplay;
 
