@@ -5,8 +5,10 @@ echo      ActOne Screenplay Signed Release APK
 echo ============================================
 echo.
 
-rem Read current version from package.json
+rem Read current version from package.json in workspace root
+pushd "%~dp0..\.."
 for /f "usebackq tokens=*" %%i in (`node -e "try { console.log(require('./package.json').version); } catch(e) { console.log('0.1.0'); }"` ) do set "CURRENT_VERSION=%%i"
+popd
 
 echo Current version: !CURRENT_VERSION!
 set /p "TARGET_VERSION=Enter release version [!CURRENT_VERSION!]: "
