@@ -88,12 +88,12 @@ describe("Structure & Beat Sheet Templates for Android", () => {
     expect(res.container.textContent).toContain("Save the Cat!");
 
     // Click "Save the Cat!" template card
-    const saveCatTitle = Array.from(res.container.querySelectorAll("p, span, div")).find(
-      (el) => el.textContent === "Save the Cat!"
-    );
-    expect(saveCatTitle).toBeDefined();
+    const saveCatCard = Array.from(res.container.querySelectorAll(".structure-template-card")).find(
+      (el) => el.textContent?.includes("Save the Cat!")
+    ) as HTMLElement | undefined;
+    expect(saveCatCard).toBeDefined();
     await act(async () => {
-      saveCatTitle?.closest(".MuiBox-root")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      saveCatCard?.click();
     });
 
     // Test Insert at Cursor
@@ -179,6 +179,37 @@ describe("Structure & Beat Sheet Templates for Android", () => {
     expect(content).toContain("# Three-Act Structure");
     expect(handleClose).toHaveBeenCalledOnce();
 
+    await res.cleanup();
+  });
+
+  it("shows only 'Start Project with Template' when opened without an active project", async () => {
+    const handleCreateNew = vi.fn();
+    const handleClose = vi.fn();
+
+    const res = await renderSheet({
+      open: true,
+      onClose: handleClose,
+      onInsertAtCursor: vi.fn(),
+      onAppendToEnd: vi.fn(),
+      onOverwrite: vi.fn(),
+      onCreateNewScript: handleCreateNew,
+      hasOpenProject: false,
+    });
+
+    expect(res.container.textContent).toContain("Start Project with Template");
+    expect(res.container.textContent).not.toContain("Insert at Cursor");
+    expect(res.container.textContent).not.toContain("Append to End");
+    expect(res.container.textContent).not.toContain("Overwrite current document");
+
+    const startBtn = Array.from(res.container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Start Project with Template"
+    );
+    expect(startBtn).toBeDefined();
+    await act(async () => {
+      startBtn?.click();
+    });
+
+    expect(handleCreateNew).toHaveBeenCalledOnce();
     await res.cleanup();
   });
 });
