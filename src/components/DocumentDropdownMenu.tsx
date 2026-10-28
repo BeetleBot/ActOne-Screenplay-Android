@@ -13,6 +13,7 @@ interface DocumentDropdownMenuProps {
   onClose: () => void;
   onSelectScript: (scriptIndex: number) => void;
   onAddScript: (name: string, type: "fountain" | "markdown") => void;
+  onOpenStructures?: () => void;
   onManageDocument?: (action: DocumentAction) => Promise<void>;
 }
 
@@ -20,7 +21,7 @@ type DocumentMode = "actions" | "rename" | "duplicate" | "delete";
 interface DocumentMenu { fileName: string; mode: DocumentMode }
 interface Drag { from: number; to: number }
 
-export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, onAddScript, onManageDocument }: DocumentDropdownMenuProps) {
+export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, onAddScript, onOpenStructures, onManageDocument }: DocumentDropdownMenuProps) {
   const [isNewDialogOpen, setIsNewDialogOpen] = useState(false);
   const [menu, setMenu] = useState<DocumentMenu | null>(null);
   const [name, setName] = useState("");
@@ -170,7 +171,12 @@ export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, o
           })}
         </div>
         <div className="document-dropdown-divider" />
-        <button type="button" className="document-dropdown-new-btn" onClick={() => setIsNewDialogOpen(true)}><Icon name="plus" size={16} /><span>New Document</span></button>
+        <div className="document-dropdown-actions-row">
+          <button type="button" className="document-dropdown-new-btn" onClick={() => setIsNewDialogOpen(true)}><Icon name="plus" size={16} /><span>New Document</span></button>
+          {onOpenStructures && (
+            <button type="button" className="document-dropdown-secondary-btn" onClick={() => { onClose(); onOpenStructures(); }}><Icon name="activity" size={16} /><span>Structures</span></button>
+          )}
+        </div>
       </div>
 
       {menu?.mode === "actions" && target && menuPos && (

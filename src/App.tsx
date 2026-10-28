@@ -49,6 +49,7 @@ import { ActivityPages } from "./components/activities/ActivityPages";
 import { SettingsPage } from "./components/settings/SettingsPage";
 import { TitlePageEditorPage } from "./components/titlePage/TitlePageEditorPage";
 import { FixFormattingSheet } from "./components/FixFormattingSheet";
+import { StructureTemplatesSheet } from "./components/StructureTemplatesSheet";
 import { fixFormatting, type FixFormattingReport } from "./utils/fixFormatting";
 import { useEditorPreferences } from "./components/settings/editorPreferences";
 import { readNotepad, readParking, readTasks, updateActivityData, type ActivityDataKey, type ActivityPage, type ParkedItem, type TaskItem } from "./components/activities/activityModel";
@@ -56,7 +57,7 @@ import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings 
 import { XrayPage } from "./components/xray/XrayPage";
 import { updateCharacterProfile, type CharacterProfile } from "./components/xray/xrayProfiles";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | "xray" | ActivityPage | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | "xray" | "structures" | ActivityPage | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -278,6 +279,8 @@ export function App() {
       }
     }
     setFindOpen(false);
+    currentProjectRef.current = null;
+    setProject(null);
     setWelcome(true);
     void recentDrafts().then(setRecent).catch(report);
   }, [saveCurrentProject, report]);
@@ -722,6 +725,13 @@ export function App() {
       run: () => setPanel("titlePage"),
     },
     {
+      id: "structures",
+      category: "Navigation",
+      label: "Story Structures & Beat Sheets",
+      keywords: "structure beat sheet template save the cat three act hero journey story circle",
+      run: () => setPanel("structures"),
+    },
+    {
       id: "fixFormatting",
       category: "Format",
       label: "Fix Formatting",
@@ -793,6 +803,7 @@ export function App() {
             onNew={promptNewProject}
             onOpen={() => void perform(open)}
             onImport={() => void perform(importFile)}
+            onTemplates={() => setPanel("structures")}
             onRecent={(id) => {
               void perform(async () => {
                 await flush();
@@ -1084,6 +1095,78 @@ export function App() {
         open={Boolean(fixFormattingReport)}
         report={fixFormattingReport}
         onClose={() => setFixFormattingReport(null)}
+      />
+
+      <StructureTemplatesSheet
+        open={panel === "structures"}
+        onClose={() => setPanel(null)}
+        hasOpenProject={!welcome && Boolean(project && project.bundle.scripts.length > 0)}
+        onInsertAtCursor={(templateText) => {
+          const view = viewRef.current;
+          if (view) {
+            const { from, to } = view.state.selection.main;
+            const insert = `\n\n${templateText}\n`;
+            view.dispatch({
+              changes: { from, to, insert },
+              selection: { anchor: from + insert.length },
+            });
+            view.focus();
+          }
+        }}
+        onAppendToEnd={(templateText) => {
+          const view = viewRef.current;
+          if (view) {
+            const docLength = view.state.doc.length;
+            const docStr = view.state.doc.toString();
+            const prefix = docStr.trim() ? "\n\n" : "";
+            const insert = `${prefix}${templateText}\n`;
+            view.dispatch({
+              changes: { from: docLength, insert },
+              selection: { anchor: docLength + insert.length },
+            });
+          }
+        }}
+        onOverwrite={(templateText) => {
+          const view = viewRef.current;
+          if (view) {
+            const docLength = view.state.doc.length;
+            view.dispatch({
+              changes: { from: 0, to: docLength, insert: templateText },
+              selection: { anchor: 0 },
+            });
+          }
+        }}
+        onCreateNewScript={(scriptName, templateText) => {
+          if (currentProjectRef.current && currentProjectRef.current.bundle.scripts.length > 0) {
+            isDirty.current = true;
+            const withScript = addScriptToProject(currentProjectRef.current, scriptName, "fountain");
+            const newIndex = withScript.bundle.scripts.length - 1;
+            const updated = updateProjectText(
+              { ...withScript, activeScript: newIndex },
+              templateText,
+              0
+            );
+            commit(updated);
+            void saveCurrentProject();
+          } else {
+            void perform(async () => {
+              const projectTitle = scriptName;
+              const safeBase = safeFileName(projectTitle, "actone");
+              const chosenPath = await pickSaveLocation(safeBase);
+              if (!chosenPath) return;
+              const brandNew = newProject(projectTitle, chosenPath, false);
+              const withTemplate = updateProjectText(brandNew, templateText, 0);
+              await writeToPath(chosenPath, projectBytes(withTemplate));
+              recordRecentProject(withTemplate);
+              lastSaveTime.current = Date.now();
+              lastEditTime.current = 0;
+              isDirty.current = false;
+              setStatus("Saved to file");
+              commit(withTemplate);
+              setWelcome(false);
+            });
+          }
+        }}
       />
     </>
   );
