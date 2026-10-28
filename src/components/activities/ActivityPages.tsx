@@ -4,7 +4,7 @@ import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
 import { Icon } from "../Icons";
 import { collectMarkers, deleteParkedItem, filterMarkers, markerColor, restoreParkedItem, type ActivityPage, type ParkedItem, type TaskItem } from "./activityModel";
 import "./activityPages.css";
-import "../actionDock.css";
+import { DockButton, DockField, DockSurface } from "../ActionDock";
 
 interface ActivityPagesProps {
   page: ActivityPage;
@@ -49,18 +49,18 @@ function TaskList({ tasks, onChange }: { tasks: TaskItem[]; onChange: (tasks: Ta
         {showCompleted && <ul className="task-list" aria-label="Completed tasks">{completed.map(row)}</ul>}
       </section>}
     </div>
-    <nav className="action-dock task-composer" aria-label="Task action dock">
-      <div className="navigator-dock-search-container">
-        <input type="text" className="navigator-dock-search-input" aria-label="New task" placeholder="Add a task…" value={input} onChange={(event) => setInput(event.target.value)}
+    <DockSurface className="task-composer" label="Task action dock">
+      <DockField>
+        <input type="text" aria-label="New task" placeholder="Add a task…" value={input} onChange={(event) => setInput(event.target.value)}
           onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} />
-      </div>
-      <button type="button" className="bottom-dock-action-button" aria-label="Add task" disabled={!input.trim()} onPointerDown={(event) => event.preventDefault()} onClick={() => {
+      </DockField>
+      <DockButton type="button" className="bottom-dock-action-button" label="Add task" disabled={!input.trim()} onPointerDown={(event) => event.preventDefault()} onClick={() => {
         const text = input.trim();
         if (!text || composing.current) return;
         onChange([...tasks, { id: crypto.randomUUID(), text, completed: false, createdAt: Date.now() }]);
         setInput("");
-      }}><Icon name="plus" size={20} /></button>
-    </nav>
+      }}><Icon name="plus" size={20} /></DockButton>
+    </DockSurface>
   </div>;
 }
 
@@ -109,19 +109,19 @@ export function ActivityPages({ page, title, source, notepad, parking, tasks, on
       <label className="activity-field-label" htmlFor={noteId}>Notes for this screenplay</label>
       <textarea id={noteId} className="activity-notepad" value={notepad} placeholder="Draft goals, beats, ideas, or a note for later…" onChange={(event) => onNotepadChange(event.target.value)} spellCheck />
     </div> : <>
-      <div className="activity-toolbar">
-        <label className="activity-search"><Icon name="search" size={18} /><span className="activity-sr-only">{page === "markers" ? "Search markers" : "Search parking"}</span>
+      <DockSurface className="activity-toolbar" label={page === "markers" ? "Marker action dock" : "Parking action dock"}>
+        {page === "markers" && <DockButton label="Filter marker colors" className="activity-filter-button" aria-pressed={Boolean(color)} aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((previous) => !previous)}><Icon name="filters" size={20} />{color && <b className="navigator-dock-badge">1</b>}</DockButton>}
+        <DockField className="activity-search"><Icon name="search" size={18} />
           <input type="search" aria-label={page === "markers" ? "Search markers" : "Search parking"} value={query} placeholder={page === "markers" ? "Search markers…" : "Search parked text…"}
             onChange={(event) => setQuery(event.target.value)} />
-          {query && <button type="button" className="activity-icon-button" aria-label="Clear search" onClick={() => setQuery("")}><Icon name="close" size={16} /></button>}
-        </label>
-        {page === "markers" && <button type="button" className={`activity-filter-button${color ? " active" : ""}`} aria-label="Filter marker colors" aria-expanded={filtersOpen}
-          onClick={() => setFiltersOpen((previous) => !previous)}><Icon name="filters" size={20} /><span>Colors</span>{color && <b>1</b>}</button>}
-      </div>
+          {query && <DockButton label="Clear search" icon="close" onPointerDown={(event) => event.preventDefault()} onClick={() => setQuery("")} />}
+        </DockField>
+      </DockSurface>
       {page === "markers" && filtersOpen && <><button type="button" className="activity-filter-backdrop" aria-label="Close marker colors" onClick={() => setFiltersOpen(false)} /><div className="activity-color-filters" role="group" aria-label="Marker colors">
-        <button type="button" aria-pressed={!color} onClick={() => setColor(null)}>All colors <span>{markers.length}</span></button>
-        {colorCounts.map(([value, count]) => <button key={value} type="button" aria-pressed={color === value} onClick={() => setColor(color === value ? null : value)}>
-          <i style={{ background: markerColor(value) }} />{value}<span>{count}</span></button>)}
+        <DockButton label="All colors" type="button" aria-pressed={!color} onClick={() => setColor(null)}>All colors <span>{markers.length}</span></DockButton>
+        {colorCounts.map(([value, count]) => <DockButton label={`${value} (${count})`} key={value} type="button" aria-pressed={color === value} onClick={() => setColor(color === value ? null : value)}>
+          <i style={{ background: markerColor(value) }} />{value}<span>{count}</span></DockButton>)}
       </div></>}
       <div className="activity-list-summary"><span>{page === "markers" ? `${visibleMarkers.length} of ${markers.length} markers` : `${visibleParking.length} of ${parking.length} parked items`}</span>
         {page === "markers" && color && <button type="button" onClick={() => setColor(null)}>Clear {color} filter <Icon name="close" size={12} /></button>}

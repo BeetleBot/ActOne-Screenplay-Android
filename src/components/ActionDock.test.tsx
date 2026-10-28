@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { ActionDock, type ActionDockProps } from "./ActionDock";
+import { ActionDock, ButtonActionDock, NavigatorActionDock, type ActionDockProps } from "./ActionDock";
 
 // @ts-expect-error React 19 testing flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -17,6 +17,9 @@ async function renderDock(props: Partial<ActionDockProps> = {}) {
     container,
     trigger: container.querySelector<HTMLButtonElement>('button[aria-label="Activity Buttons"]')!,
     list: container.querySelector<HTMLElement>('[role="group"][aria-label="Activity Buttons"]')!,
+    async update(next: Partial<ActionDockProps>) {
+      await act(async () => root.render(<ActionDock displayName="Draft.fountain" {...next} />));
+    },
     async cleanup() {
       await act(async () => root.unmount());
       container.remove();
@@ -25,6 +28,64 @@ async function renderDock(props: Partial<ActionDockProps> = {}) {
 }
 
 describe("ActionDock", () => {
+  it("keeps Navigator search editable and focused when clearing, with working filter and display actions", async () => {
+    const container = document.createElement("div"); document.body.appendChild(container);
+    const root = createRoot(container);
+    const filters = vi.fn(); const display = vi.fn();
+    let query = "";
+    const render = () => root.render(<NavigatorActionDock query={query} activeFiltersCount={2}
+      onQueryChange={(value) => { query = value; render(); }} onOpenFilters={filters} onOpenDisplayOptions={display} />);
+    await act(async () => render());
+    const input = container.querySelector<HTMLInputElement>('[aria-label="Search outline"]')!;
+    await act(async () => {
+      input.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "தமிழ்");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(query).toBe("தமிழ்");
+    const clear = container.querySelector<HTMLButtonElement>('[aria-label="Clear search"]')!;
+    const press = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => { clear.dispatchEvent(press); clear.click(); });
+    expect(press.defaultPrevented).toBe(true);
+    expect(query).toBe("");
+    expect(document.activeElement).toBe(input);
+    const filter = container.querySelector<HTMLButtonElement>('[aria-label="Filter outline (2 active)"]')!;
+    expect(filter.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => { filter.click(); container.querySelector<HTMLButtonElement>('[aria-label="Navigator display options"]')!.click(); });
+    expect(filters).toHaveBeenCalledOnce(); expect(display).toHaveBeenCalledOnce();
+    await act(async () => root.unmount()); container.remove();
+  });
+
+  it("preserves export busy/success states and accessible labels through the shared filled action", async () => {
+    const container = document.createElement("div"); document.body.appendChild(container);
+    const root = createRoot(container); const run = vi.fn();
+    await act(async () => root.render(<ButtonActionDock label="Export PDF" isLoading onClick={run} />));
+    const button = container.querySelector<HTMLButtonElement>("button")!;
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.getAttribute("aria-label")).toBe("Exporting…");
+    await act(async () => button.click()); expect(run).not.toHaveBeenCalled();
+    await act(async () => root.render(<ButtonActionDock label="Export PDF" isSuccess onClick={run} />));
+    expect(container.querySelector("button")).toBe(button);
+    expect(button.getAttribute("aria-label")).toBe("Export Successful");
+    expect(button.disabled).toBe(true);
+    await act(async () => root.render(<ButtonActionDock label="Export PDF" onClick={run} />));
+    await act(async () => button.click()); expect(run).toHaveBeenCalledOnce();
+    await act(async () => root.unmount()); container.remove();
+  });
+  it("transforms the existing dock in place and restores its controls without replacing the dock", async () => {
+    const dock = await renderDock();
+    const surface = dock.container.querySelector("nav");
+    await dock.update({ visible: false, content: <input aria-label="Find in screenplay" /> });
+    expect(dock.container.querySelector("nav")).toBe(surface);
+    expect(surface?.classList.contains("dock-hidden")).toBe(false);
+    expect(dock.container.querySelector('[aria-label="Find in screenplay"]')).not.toBeNull();
+    expect(dock.container.querySelector('[aria-label="Activity Buttons"]')).toBeNull();
+    await dock.update({});
+    expect(dock.container.querySelector("nav")).toBe(surface);
+    expect(dock.container.querySelector('[aria-label="Activity Buttons"]')).not.toBeNull();
+    await dock.cleanup();
+  });
   it("organizes All commands by category without a results count and executes grouped options", async () => {
     const runUndo = vi.fn();
     const dock = await renderDock({ commands: [

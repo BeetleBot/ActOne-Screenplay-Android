@@ -79,10 +79,11 @@ Use a consistent spacing scale: **4, 8, 12, 16, 24, 32px**. Use small optical ad
 | Card inner padding | 12–16px |
 | Setting row height | At least 56px |
 | Menu/document row height | At least 48px |
-| Primary export action height | At least 52px |
+| Action Dock height | 52px; 100px with an expanded second row |
+| Dock inset capsule | 38px visible surface with a 44px touch area |
 | Icon touch target | At least 44 × 44px |
 
-Use radii by role: **6px** for small badges and grouped toggles, **8px** for menu choices and tabs, **10px** for fields and setting rows, **12px** for primary buttons and format cards, and **14–16px** for floating panels. Reserve pill shapes for compact capsules and the resting editor dock.
+Use radii by role: **6px** for small badges and grouped toggles, **8px** for menu choices and tabs, **10px** for fields and setting rows, **12px** for primary buttons and format cards, and **14–16px** for floating panels. Use the shared pill shapes for every Action Dock, its text fields, and its round/filled controls; see [Action Dock design language](ACTION_DOCK.md).
 
 Do not draw decorative borders around cards, fields, docks, dropdowns, groups, or pages. Keep boxes and selected fills. Focus indicators, radio/check symbols, the writing cursor, and drag insertion markers retain their functional meaning.
 
@@ -92,7 +93,7 @@ Use shadows only to separate floating layers. A floating panel may use `0 16px 4
 
 ### Buttons
 
-Primary actions use the theme accent fill and its paired contrasting text color. Secondary actions use a neutral or transparent surface without a decorative border. Keep button labels short, centered, and readable. Disabled and busy states retain the button's size and position. Show progress without moving the surrounding layout.
+Primary actions outside Action Docks use the theme accent fill and its paired contrasting text color. Dock actions use the shared neutral filled capsule defined in [ACTION_DOCK.md](ACTION_DOCK.md), matching the editor document-title pill. Secondary actions use a neutral or transparent surface without a decorative border. Keep button labels short, centered, and readable. Disabled and busy states retain the button's size and position. Show progress without moving the surrounding layout.
 
 ### Text fields
 
@@ -116,6 +117,12 @@ Text controls show focus on their outer container. Keyboard-operated buttons and
 
 ## 6. Screen and panel patterns
 
+### Shared Action Dock language
+
+[ACTION_DOCK.md](ACTION_DOCK.md) defines the canonical dock anatomy, tokens, interactions, and component usage for every page and feature. Use `DockSurface`, `DockField`, and `DockButton` from `ActionDock.tsx`. `actionDock.css` owns shell geometry, inset fields, neutral filled actions, typography, focus/hover, and motion. Features may arrange content but must not create alternate dock skins. This covers the editor, command palette, Find/Replace, Navigator, Marker list, Parking search, Task composer, PDF/Screenplay exports, Title Page Apply Changes, and X-Ray section navigation/search.
+
+X-Ray opens from the editor command palette and uses one shared 52px dock for section tabs and in-place search. The analysis page and profile form keep the editor dock's neutral capsule, inset field, and touch target styling.
+
 ### Export pages
 
 Use a full-height column with three stable regions: a compact header, a scrollable settings body, and a visible bottom action bar. PDF pages also have a compact three-column tab strip beneath the header.
@@ -134,7 +141,13 @@ All commands groups the available mobile commands under desktop-style category h
 
 The editor dock expands into a compact search surface. Results appear directly above it in a floating panel with a small title/count header and a scrolling list. The input, result rows, and action icons share consistent spacing and touch targets.
 
-Use a faint focused-container treatment around search. Keep the input itself free of black outlines or native bevels. Bound the results panel to the available viewport, including when the keyboard is open. Use an opaque panel and a simple dimmed backdrop to keep rendering light.
+Use the shared inset dock capsule and focus wash for command search, matching all other dock text fields. Keep the input itself free of black outlines or native bevels. Bound the results panel to the available viewport, including when the keyboard is open. Use an opaque panel and a simple dimmed backdrop to keep rendering light.
+
+### Find and Replace
+
+The Edit command **Find in screenplay** transforms the existing Action Dock in place into a single Find row. Keep exactly the shared dock's 52px height, width, pill shape, position, surface, and shadow. Do not create a separate Find shell. Place a Replace expansion chevron, the query with a compact match counter, Previous/Next, and an overflow menu in this row. The menu contains Match case, Whole word, and Close find. Keep the screenplay mounted and interactive without a backdrop. Prefill a single-line selection; otherwise start empty. Highlight visible matches with a stronger current match treatment. Navigation retains field focus and scrolls matches above the keyboard and dock.
+
+Replace extends the same Action Dock upward from 52px to 100px, sharing one continuous surface and shadow. Keep Find anchored at the bottom and reveal the replacement input, Replace next icon, and All action above it. Animate height, replacement opacity/translation, and the chevron rotation over 240ms with a gentle ease-out; disable motion for reduced-motion preferences. Keep the collapsed tier mounted for exit animation but inert and hidden from accessibility. Use round button feedback, no persistent filled expansion highlight, and a soft field focus wash. Confirmation temporarily replaces the Replace row with the query/replacement/count summary and Cancel/Replace all actions; it never adds another tier. A small floating Undo notice also leaves the dock size unchanged. Collapse retains both inputs. Replace next replaces the highlighted match and advances; empty replacement deletes it. Each replacement action is an isolated undo step. Block replacement during composition and while results are stale. Recalculate matches after edits and undo. Back dismisses confirmation/options, then field focus/keyboard, then search. Escape dismisses confirmation/options before search. Closing clears highlights and restores the ordinary Action Dock controls without changing document selection. Use 44px touch targets and 16px inputs. This phase supports the active screenplay; full results and selected replacement are deferred.
 
 ### Project drop-up
 
@@ -158,7 +171,7 @@ Tasks mirrors desktop: an add field with a plus button, pending rows with circle
 
 Notepad uses a plain, labeled, multiline writing surface with 16px text and a subtle focus treatment. Notes belong to the active screenplay and are saved inside the `.actone` bundle, using the desktop filename-keyed `notepad.json` format.
 
-Parking shows parked passages, Insert at cursor and Delete actions, search, and on-screen Undo/Redo. There is no Add to parking control on this page. Select text in the screenplay and hold the selection to use Add to parking in Android's existing selected-text menu alongside its standard actions. Move the exact selection into parking; keep its whitespace and formatting. Insert removes the item from parking. Adding, inserting, and deleting each form one undo step covering both text and parking data. Save each screenplay's items inside the bundle's desktop-compatible `parking.json`. Persist notes and parking after a short idle period and when closing their pages.
+Parking shows parked passages, Insert at cursor and Delete actions, a shared floating search Action Dock, and on-screen Undo/Redo. There is no Add to parking control on this page. Select text in the screenplay and hold the selection to use Add to parking in Android's existing selected-text menu alongside its standard actions. Move the exact selection into parking; keep its whitespace and formatting. Insert removes the item from parking. Adding, inserting, and deleting each form one undo step covering both text and parking data. Save each screenplay's items inside the bundle's desktop-compatible `parking.json`. Persist notes and parking after a short idle period and when closing their pages.
 
 ### Welcome and editor
 

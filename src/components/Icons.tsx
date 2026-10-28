@@ -3,6 +3,9 @@ import {
   DotsSixVertical,
   CaretLeft,
   CaretDown,
+  CaretUp,
+  ArrowUp,
+  ArrowDown,
   Gear,
   Sidebar,
   DotsThreeCircle,
@@ -28,10 +31,15 @@ import {
   Check,
   Info,
   ArrowsDownUp,
+  ArrowsLeftRight,
   Trash,
   ClipboardText,
   Circle,
   CheckCircle,
+  ChartBar,
+  UsersThree,
+  GlobeHemisphereWest,
+  PencilSimple,
   type IconProps as PhosphorProps,
 } from "@phosphor-icons/react";
 
@@ -52,6 +60,7 @@ export type IconName =
   | "check"
   | "info"
   | "move"
+  | "replace"
   | "trash"
   | "command"
   | "all"
@@ -66,9 +75,16 @@ export type IconName =
   | "folder"
   | "chevronLeft"
   | "chevronDown"
+  | "chevronUp"
+  | "arrowUp"
+  | "arrowDown"
   | "settings"
   | "sidebar"
-  | "dotsThreeCircle";
+  | "dotsThreeCircle"
+  | "chartBar"
+  | "cast"
+  | "world"
+  | "edit";
 
 interface IconProps {
   name: IconName;
@@ -94,6 +110,7 @@ const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   check: Check,
   info: Info,
   move: ArrowsDownUp,
+  replace: ArrowsLeftRight,
   trash: Trash,
   dotsThreeCircle: DotsThreeCircle,
   command: Command,
@@ -108,9 +125,16 @@ const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   plus: Plus,
   folder: FolderOpen,
   chevronLeft: CaretLeft,
+  chevronUp: CaretUp,
+  arrowUp: ArrowUp,
+  arrowDown: ArrowDown,
   chevronDown: CaretDown,
   settings: Gear,
   sidebar: Sidebar,
+  chartBar: ChartBar,
+  cast: UsersThree,
+  world: GlobeHemisphereWest,
+  edit: PencilSimple,
 };
 
 export function Icon({ name, size = 20, weight = "regular", className }: IconProps) {

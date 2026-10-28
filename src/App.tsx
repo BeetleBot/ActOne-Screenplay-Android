@@ -36,6 +36,7 @@ import { WelcomeScreen } from "./components/WelcomeScreen";
 import type { WriterCommand } from "./components/CommandPalette";
 import { EditorButtons } from "./components/EditorButtons";
 import { ActionDock } from "./components/ActionDock";
+import { FindReplaceControls } from "./components/search/FindReplaceDock";
 import { NewProjectDialog, RenameProjectDialog } from "./components/ProjectDialogs";
 import { DocumentDropdownMenu } from "./components/DocumentDropdownMenu";
 import { ToastNotification } from "./components/ToastNotification";
@@ -52,8 +53,10 @@ import { fixFormatting, type FixFormattingReport } from "./utils/fixFormatting";
 import { useEditorPreferences } from "./components/settings/editorPreferences";
 import { readNotepad, readParking, readTasks, updateActivityData, type ActivityDataKey, type ActivityPage, type ParkedItem, type TaskItem } from "./components/activities/activityModel";
 import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/screenplayTransfer";
+import { XrayPage } from "./components/xray/XrayPage";
+import { updateCharacterProfile, type CharacterProfile } from "./components/xray/xrayProfiles";
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | ActivityPage | null;
+type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | "xray" | ActivityPage | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -128,6 +131,8 @@ export function App() {
   const [welcome, setWelcome] = useState(true);
   const [recent, setRecent] = useState<RecentProject[]>([]);
   const [panel, setPanel] = useState<ActivePanel>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [dropdownAnchor, setDropdownAnchor] = useState<HTMLElement | null>(null);
   const [renameDefaultName, setRenameDefaultName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -229,8 +234,9 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => trackViewport((keyboardVisible) => {
-    setHeaderVisible(!keyboardVisible);
+  useEffect(() => trackViewport((visible) => {
+    setKeyboardVisible(visible);
+    setHeaderVisible(!visible);
   }), []);
 
   async function saveCurrentProject(): Promise<boolean> {
@@ -271,6 +277,7 @@ export function App() {
         if (isDirty.current && !await saveCurrentProject()) return;
       }
     }
+    setFindOpen(false);
     setWelcome(true);
     void recentDrafts().then(setRecent).catch(report);
   }, [saveCurrentProject, report]);
@@ -573,6 +580,15 @@ export function App() {
     commit(updateActivityData(snapshot, key, value));
   }
 
+  function persistCharacterProfile(name: string, profile: CharacterProfile) {
+    const snapshot = currentProjectRef.current;
+    if (!snapshot) return;
+    lastEditTime.current = Date.now();
+    isDirty.current = true;
+    setStatus("Unsaved changes");
+    commit(updateCharacterProfile(snapshot, name, profile));
+  }
+
   async function exportPdf(settings: PdfSettings, fileName: string): Promise<boolean> {
     const snapshot = currentProjectRef.current;
     if (!snapshot) {
@@ -614,6 +630,20 @@ export function App() {
   }
 
   const commands: WriterCommand[] = [
+    {
+      id: "find",
+      category: "Edit",
+      label: "Find in screenplay",
+      keywords: "search replace text match",
+      run: () => { setDropdownAnchor(null); setFindOpen(true); },
+    },
+    {
+      id: "xray",
+      category: "View",
+      label: "X-Ray analysis",
+      keywords: "scenes characters cast dialogue action locations reading time profiles",
+      run: () => { setDropdownAnchor(null); setPanel("xray"); },
+    },
     {
       id: "new",
       category: "File",
@@ -733,7 +763,7 @@ export function App() {
   ];
 
   const isProse = project?.bundle.scripts[project.activeScript]?.type === "markdown";
-  const visibleCommands = commands.filter((command) => !isProse || !["titlePage", "fixFormatting", "screenplayExport"].includes(command.id)).map((command) =>
+  const visibleCommands = commands.filter((command) => !isProse || !["find", "xray", "titlePage", "fixFormatting", "screenplayExport"].includes(command.id)).map((command) =>
     command.id === "markup" && isProse ? { ...command, label: `${prosePreview ? "Show Markdown source" : "Show live preview"}`, run: () => setProsePreview((preview) => !preview) } : command);
   if (isProse) visibleCommands.push({ id: "exportMarkdown", category: "File", label: "Export Markdown", keywords: "md prose save", run: () => void perform(async () => {
     await flush();
@@ -862,6 +892,12 @@ export function App() {
             />
 
             <ActionDock
+              content={findOpen && paginationEditor && panel === null ? <FindReplaceControls
+                key={`${project.id}:${project.activeScript}`}
+                editor={paginationEditor}
+                keyboardVisible={keyboardVisible}
+                onClose={() => { setFindOpen(false); setHeaderVisible(true); }}
+              /> : undefined}
               displayName={displayName}
               isSaving={status === "Saving…"}
               visible={headerVisible}
@@ -932,6 +968,23 @@ export function App() {
           view.dispatch({ selection: { anchor: target }, effects: EditorView.scrollIntoView(target, { y: "center" }) });
           setPanel(null);
                   }}
+      />}
+
+      {panel === "xray" && project && <XrayPage
+        key={`${project.id}:${project.activeScript}`}
+        title={project.bundle.scripts[project.activeScript].name || project.name}
+        source={project.bundle.scripts[project.activeScript].content}
+        project={project}
+        onClose={() => { setPanel(null); setHeaderVisible(true); void flush().catch(report); }}
+        onSaveProfile={persistCharacterProfile}
+        onNavigate={(line) => {
+          const view = viewRef.current;
+          if (!view || view.composing) return;
+          const target = view.state.doc.line(Math.min(Math.max(1, line + 1), view.state.doc.lines)).from;
+          view.dispatch({ selection: { anchor: target }, effects: EditorView.scrollIntoView(target, { y: "center" }) });
+          setPanel(null);
+          setHeaderVisible(true);
+        }}
       />}
 
       {panel === "pdf" && project && <PdfExportPage

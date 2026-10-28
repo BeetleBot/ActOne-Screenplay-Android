@@ -1,0 +1,23 @@
+.editor-bottom-dock:has(> .find-replace-controls) { border-radius: var(--dock-radius); }
+.editor-bottom-dock:has(> .find-replace-controls.replace-open) { height: var(--dock-expanded-height); }
+.find-replace-controls { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; min-width: 0; height: 100%; }
+.find-input-row { display: flex; align-items: center; width: 100%; min-width: 0; height: var(--dock-control-size); flex-shrink: 0; }
+.find-replace-tier { position: absolute; top: var(--dock-padding-y); left: var(--dock-padding-x); right: var(--dock-padding-x); display: flex; align-items: center; height: var(--dock-control-size); opacity: 0; visibility: hidden; transform: translateY(10px); pointer-events: none; transition: opacity 160ms ease, transform var(--dock-duration) var(--dock-ease), visibility 0s linear var(--dock-duration); }
+.replace-open .find-replace-tier { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; transition-delay: 0s; }
+.find-replace-controls .find-icon { width: var(--dock-control-size); padding: 0; }
+.find-replace-toggle svg { transition: transform var(--dock-duration) var(--dock-ease); }
+.find-replace-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.find-count { flex-shrink: 0; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--dock-meta-size)/1.4 var(--font-ui); color: var(--dock-secondary-text); }
+.find-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.find-options { position: absolute; bottom: calc(100% + 8px); right: 0; display: flex; flex-direction: column; gap: 2px; width: 192px; max-width: 100%; max-height: max(132px, calc(var(--app-height, 100dvh) - 180px)); overflow-y: auto; padding: var(--dock-padding-x); border-radius: var(--dock-panel-radius); background: var(--dock-surface); box-shadow: var(--dock-panel-shadow); }
+.find-options > button { justify-content: space-between; }
+.find-options-dot { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-color); }
+.find-confirm { display: flex; align-items: center; width: 100%; height: var(--dock-control-size); }
+.find-confirm p { flex: 1; min-width: 0; max-height: var(--dock-control-size); overflow-y: auto; margin: 0; padding: 0 6px; font-size: var(--dock-meta-size); line-height: 1.35; overflow-wrap: anywhere; }
+.find-confirm .find-primary { flex: 0 0 auto; margin: 0; }
+.find-notice { position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; min-height: var(--dock-control-size); padding: 0 6px 0 12px; border-radius: var(--dock-panel-radius); font-size: var(--dock-label-size); background: var(--dock-surface); box-shadow: var(--dock-panel-shadow); }
+.find-replace-controls:has(.find-options) .find-notice { display: none; }
+.find-dock-editor .cm-content { padding-bottom: 160px; }
+.find-dock-editor .cm-searchMatch { background: var(--highlight-bg); border-radius: 2px; }
+.find-dock-editor .cm-searchMatch-selected { background: var(--highlight-bg); outline: 2px solid var(--accent-color); outline-offset: -1px; }
+@media (prefers-reduced-motion: reduce) { .find-replace-tier, .find-replace-toggle svg { transition: none; } }

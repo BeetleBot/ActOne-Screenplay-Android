@@ -6,6 +6,31 @@ import { commandCategoryHeading, filteredCommands, type WriterCommand } from "./
 import "./commandPaletteDock.css";
 import "./actionDock.css";
 
+interface DockSurfaceProps extends React.HTMLAttributes<HTMLElement> { label: string }
+interface DockFieldProps extends React.HTMLAttributes<HTMLDivElement> { children: React.ReactNode }
+interface DockButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  label: string;
+  icon?: IconName;
+  tone?: "neutral" | "primary";
+  ref?: React.Ref<HTMLButtonElement>;
+}
+
+/** Shared anatomy for every editor, search, composer and page-action dock. */
+export function DockSurface({ label, className = "", children, ...props }: DockSurfaceProps) {
+  return <nav {...props} className={`action-dock ${className}`.trim()} aria-label={label}>{children}</nav>;
+}
+
+export function DockField({ className = "", children, ...props }: DockFieldProps) {
+  return <div {...props} className={`dock-field ${className}`.trim()}>{children}</div>;
+}
+
+export function DockButton({ label, icon, tone = "neutral", className = "", children, type = "button", ...props }: DockButtonProps) {
+  return <button {...props} type={type} aria-label={label} title={props.title ?? label}
+    className={`dock-control${tone === "primary" ? " dock-control-primary" : ""}${icon && !children ? " dock-control-icon" : ""} ${className}`.trim()}>
+    {icon && <Icon name={icon} size={20} />}{children}
+  </button>;
+}
+
 const activities: { icon: IconName; label: string }[] = [
   { icon: "navigator", label: "Navigator" },
   { icon: "markers", label: "Marker list" },
@@ -120,11 +145,11 @@ export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator, o
         ))}
       </div>
 
-      <button
+      <DockButton
         ref={triggerRef}
         type="button"
         className="bottom-dock-action-button activity-buttons-trigger"
-        aria-label="Activity Buttons"
+        label="Activity Buttons"
         aria-expanded={open}
         aria-controls={listId}
         title="Activity Buttons"
@@ -145,7 +170,7 @@ export function ActivityButtons({ open, hidden, onOpenChange, onOpenNavigator, o
         }}
       >
         <Icon name={open ? "close" : "activity"} size={22} />
-      </button>
+      </DockButton>
     </div>
   );
 }
@@ -161,6 +186,7 @@ export interface DockAction {
 }
 
 export interface ActionDockProps {
+  content?: React.ReactNode;
   displayName?: string;
   isSaving?: boolean;
   actions?: DockAction[];
@@ -178,6 +204,7 @@ export interface ActionDockProps {
 }
 
 export function ActionDock({
+  content,
   displayName,
   isSaving = false,
   actions,
@@ -259,11 +286,11 @@ export function ActionDock({
     }
   };
 
-  const effectiveVisible = visible || isSearching || isActivityOpen;
+  const effectiveVisible = Boolean(content) || visible || isSearching || isActivityOpen;
 
   return (
     <>
-      {isSearching && (
+      {!content && isSearching && (
         <div
           className="dock-search-backdrop"
           onClick={closeSearch}
@@ -271,25 +298,25 @@ export function ActionDock({
         />
       )}
 
-      <nav
+      <DockSurface
         className={`editor-bottom-dock${effectiveVisible ? "" : " dock-hidden"}${isSearching ? " search-active" : ""}`}
-        aria-label={label}
+        label={label}
       >
-        {actions ? actions.map(action => action.secondary ? (
+        {content ?? (actions ? actions.map(action => action.secondary ? (
           <div key={action.label} className="bottom-dock-doc-pill dock-split-pill">
             {[action, action.secondary].map(part => (
-              <button key={part.label} type="button" aria-label={part.label} title={part.label}
+              <DockButton key={part.label} type="button" label={part.label} title={part.label}
                 disabled={part.disabled} onClick={part.run}>
                 <span className="bottom-dock-doc-text">{part.text}</span>
-              </button>
+              </DockButton>
             ))}
           </div>
         ) : (
-          <button key={action.label} type="button"
+          <DockButton key={action.label} type="button"
             className={action.text ? "bottom-dock-doc-pill" : `bottom-dock-action-button${action.emphasis ? " command" : ""}`}
-            aria-label={action.label} title={action.label} disabled={action.disabled} onClick={action.run}>
+            label={action.label} title={action.label} disabled={action.disabled} onClick={action.run}>
             {action.text ? <span className="bottom-dock-doc-text">{action.text}</span> : <Icon name={action.icon} size={22} />}
-          </button>
+          </DockButton>
         )) : <>
         {isDropUpVisible && (
           <div className="dock-dropup-list">
@@ -303,7 +330,7 @@ export function ActionDock({
                   return (
                     <Fragment key={command.id}>
                     {commandCategoryHeading(options, idx, showAll) && <div className="command-category-heading" role="presentation">{commandCategoryHeading(options, idx, showAll)}</div>}
-                    <button
+                    <DockButton label={command.label}
                       key={command.id}
                       type="button"
                       role="option"
@@ -314,7 +341,7 @@ export function ActionDock({
                     >
                       <span className="dock-dropup-item-label">{command.label}</span>
                       <Icon name="arrow" size={15} className="dock-dropup-item-arrow" />
-                    </button>
+                    </DockButton>
                     </Fragment>
                   );
                 })
@@ -341,10 +368,10 @@ export function ActionDock({
           onOpenTasks={onOpenTasks}
         />
 
-        <button
+        <DockButton
           type="button"
           className={`bottom-dock-doc-pill${saveStatus !== "idle" ? ` ${saveStatus}` : ""}${isSearching ? " dock-item-hidden" : ""}`}
-          aria-label="Switch document"
+          label="Switch document"
           onClick={(e) => {
             setIsActivityOpen(false);
             onOpenDocumentMenu?.(e.currentTarget);
@@ -354,10 +381,10 @@ export function ActionDock({
           <span className="bottom-dock-doc-text">
             {saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved Successfully" : displayName}
           </span>
-        </button>
+        </DockButton>
 
         {isSearching ? (
-          <div className="bottom-dock-search-container">
+          <DockField className="bottom-dock-search-container">
             <div className="bottom-dock-search-icon" aria-hidden="true">
               <ThemeLogo size={20} />
             </div>
@@ -377,33 +404,33 @@ export function ActionDock({
             />
 
             <div className="bottom-dock-search-actions">
-              <button
+              <DockButton
                 type="button"
                 className={`dock-search-action-btn${showAll ? " active" : ""}`}
-                aria-label="Show all commands"
+                label="Show all commands"
                 aria-pressed={showAll}
-                    onClick={() => { setShowAll((v) => !v); setSelectedIndex(0); }}
+                onClick={() => { setShowAll((v) => !v); setSelectedIndex(0); }}
                 title="Show all commands"
               >
                 <Icon name="all" size={18} />
-              </button>
+              </DockButton>
 
-              <button
+              <DockButton
                 type="button"
                 className="dock-search-action-btn"
-                aria-label="Close command search"
+                label="Close command search"
                 onClick={closeSearch}
                 title="Close search"
               >
                 <Icon name="close" size={17} />
-              </button>
+              </DockButton>
             </div>
-          </div>
+          </DockField>
         ) : (
-          <button
+          <DockButton
             type="button"
             className="bottom-dock-action-button command"
-            aria-label="Open command palette"
+            label="Open command palette"
             onClick={() => {
               setIsActivityOpen(false);
               if (onCloseOverlays) {
@@ -418,10 +445,10 @@ export function ActionDock({
             title="Command Palette"
           >
             <ThemeLogo size={20} />
-          </button>
+          </DockButton>
         )}
-        </>}
-      </nav>
+        </>)}
+      </DockSurface>
     </>
   );
 }
@@ -456,8 +483,8 @@ export function ButtonActionDock({
   onClick,
 }: ButtonActionDockProps) {
   return (
-    <nav className="action-dock action-dock-button" aria-label="Action Dock">
-      <button
+    <DockSurface className="action-dock-button" label="Action Dock">
+      <DockButton label={isLoading ? loadingLabel : isSuccess ? successLabel : label} tone="primary" aria-busy={isLoading}
         type="button"
         className={`action-dock-submit-btn${isSuccess ? " success" : ""}`}
         disabled={disabled || isLoading || isSuccess}
@@ -471,8 +498,8 @@ export function ButtonActionDock({
           <Icon name={icon} size={20} />
         )}
         <span>{isLoading ? loadingLabel : isSuccess ? successLabel : label}</span>
-      </button>
-    </nav>
+      </DockButton>
+    </DockSurface>
   );
 }
 
@@ -498,19 +525,19 @@ export function NavigatorActionDock({
   onOpenDisplayOptions,
 }: NavigatorActionDockProps) {
   return (
-    <nav className="action-dock action-dock-navigator" aria-label="Outline navigation controls">
-      <button
+    <DockSurface className="action-dock-navigator" label="Outline navigation controls">
+      <DockButton
         type="button"
         className={`bottom-dock-action-button navigator-dock-filter-btn navigator-filter-button${activeFiltersCount > 0 ? " active" : ""}`}
-        aria-label={`Filter outline${activeFiltersCount ? ` (${activeFiltersCount} active)` : ""}`}
+        label={`Filter outline${activeFiltersCount ? ` (${activeFiltersCount} active)` : ""}`} aria-pressed={activeFiltersCount > 0}
         onClick={onOpenFilters}
         title="Filter outline"
       >
         <Icon name="filters" size={20} />
         {activeFiltersCount > 0 && <span className="navigator-dock-badge">{activeFiltersCount}</span>}
-      </button>
+      </DockButton>
 
-      <div className="navigator-dock-search-container">
+      <DockField className="navigator-dock-search-container">
         <Icon name="search" size={18} className="navigator-dock-search-icon" />
         <input
           type="search"
@@ -521,26 +548,27 @@ export function NavigatorActionDock({
           onChange={(e) => onQueryChange(e.target.value)}
         />
         {query && (
-          <button
+          <DockButton
             type="button"
             className="navigator-dock-clear-btn"
-            aria-label="Clear search"
+            label="Clear search"
+            onPointerDown={(event) => event.preventDefault()}
             onClick={() => onQueryChange("")}
           >
             <Icon name="close" size={16} />
-          </button>
+          </DockButton>
         )}
-      </div>
+      </DockField>
 
-      <button
+      <DockButton
         type="button"
         className="bottom-dock-action-button navigator-dock-display-btn"
-        aria-label="Navigator display options"
+        label="Navigator display options"
         onClick={onOpenDisplayOptions}
         title="Navigator display options"
       >
         <Icon name="more" size={20} />
-      </button>
-    </nav>
+      </DockButton>
+    </DockSurface>
   );
 }
