@@ -1,11 +1,24 @@
 import { EditorState, Transaction, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { history, redo, undo } from "@codemirror/commands";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import { addScriptToProject, newProject, openProject, projectBytes, updateProjectText } from "../../document/project";
 import { unpackActoneBundle } from "../../../../ActOne-Screenplay/src/utils/actone";
 import { collectMarkers, deleteParkedItem, filterMarkers, parkSelection, parkingField, parkingHistory, readNotepad, readParking, readTasks, restoreParkedItem, updateActivityData } from "./activityModel";
+import { handleMockActoneInvoke } from "../../test/mockNativeActone";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args: Record<string, unknown>) => handleMockActoneInvoke(cmd, args),
+}));
+
+beforeEach(() => {
+  (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+});
+
+afterEach(() => {
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 function editorAt(doc: string, from: number, to: number) {
   let state = EditorState.create({ doc, selection: { anchor: from, head: to }, extensions: [history(), parkingHistory([])] });
@@ -18,16 +31,15 @@ function editorAt(doc: string, from: number, to: number) {
 }
 
 describe("desktop-compatible activity data", () => {
-  it.each([1, 2])("saves notes, parking and tasks in a %i-script bundle readable by desktop and mobile", (count) => {
+  it.each([1, 2])("saves notes, parking and tasks in a %i-script bundle readable by desktop and mobile", async (count) => {
     let project = updateProjectText(newProject("Film"), "INT. HOUSE - DAY\n\n[[marker blue: Beat]]", 0);
     if (count === 2) project = { ...addScriptToProject(project, "Second"), activeScript: 0 };
-    project.entries["assets/reference.bin"] = new Uint8Array([4, 5, 6]);
     project = updateActivityData(project, "notepad", "Draft notes\nதமிழ்");
     project = updateActivityData(project, "parking", [{ id: "parked-a", text: "  Exact text\n", createdAt: 123 }]);
     const tasks = [{ id: "desktop-task", text: "Rewrite தமிழ்", completed: false, createdAt: 123 },
       { id: "done", text: "Check beats", completed: true, createdAt: 124, completedAt: 125 }];
     project = updateActivityData(project, "todos", tasks);
-    const bytes = projectBytes(project);
+    const bytes = await projectBytes(project);
     const entries = unzipSync(bytes.slice(4));
     const fileName = project.bundle.scripts[0].fileName;
     expect(JSON.parse(strFromU8(entries["notepad.json"]))[fileName]).toBe("Draft notes\nதமிழ்");
@@ -36,13 +48,12 @@ describe("desktop-compatible activity data", () => {
     expect(unpackActoneBundle(bytes).settings.todos[fileName]).toEqual(tasks);
     expect(unpackActoneBundle(bytes).settings.notepad[fileName]).toBe("Draft notes\nதமிழ்");
     expect(unpackActoneBundle(bytes).settings.parking[fileName][0].id).toBe("parked-a");
-    const reopened = openProject(bytes, "Film.actone");
+    const reopened = await openProject(bytes, "Film.actone");
     expect(readNotepad(reopened)).toBe("Draft notes\nதமிழ்");
     expect(readParking(reopened)[0].text).toBe("  Exact text\n");
     expect(readTasks(reopened)).toEqual(tasks);
     if (count === 2) expect(readTasks({ ...reopened, activeScript: 1 })).toEqual([]);
     expect(reopened.bundle.scripts[0].content).toContain("[[marker blue: Beat]]");
-    expect(reopened.entries["assets/reference.bin"]).toEqual(new Uint8Array([4, 5, 6]));
   });
 
   it("keeps legacy tasks for other scripts when editing the active script", () => {

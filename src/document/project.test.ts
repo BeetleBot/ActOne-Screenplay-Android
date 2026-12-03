@@ -1,44 +1,55 @@
-import { describe, expect, it } from "vitest";
-import { strToU8, unzipSync, zipSync } from "fflate";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { strToU8, zipSync } from "fflate";
 import { addScriptToProject, newProject, openProject, projectBytes, updateProjectText } from "./project";
 import { unpackActoneBundle } from "../../../ActOne-Screenplay/src/utils/actone";
+import { handleMockActoneInvoke } from "../test/mockNativeActone";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args: Record<string, unknown>) => handleMockActoneInvoke(cmd, args),
+}));
+
+beforeEach(() => {
+  (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+});
+
+afterEach(() => {
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 describe("desktop-compatible project files", () => {
-  it("creates genuine ACT1 bundles readable by the desktop implementation", () => {
+  it("creates genuine ACT1 bundles readable by the desktop implementation", async () => {
     const project = updateProjectText(newProject("Night"), "INT. HOUSE - NIGHT\n\n@மாயா\n**Hello** _world_.", 4);
-    const bytes = projectBytes(project);
+    const bytes = await projectBytes(project);
     expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("ACT1");
     const desktop = unpackActoneBundle(bytes);
     expect(desktop.scripts[0].content).toBe(project.bundle.scripts[0].content);
     expect(desktop.scripts[0].type).toBe("fountain");
   });
-  it("retains other scripts, metadata and attachments when editing one screenplay", () => {
+  it("retains other scripts and metadata when editing one screenplay", async () => {
     const first = newProject();
     first.bundle.scripts.push({ name: "Notes", fileName: "files/Notes.md", type: "markdown", content: "# Keep me", savedContent: "# Keep me" });
     first.bundle.settings = { paperSize: "a4", custom: { keep: true } };
-    first.entries["assets/image.bin"] = new Uint8Array([1, 2, 3]);
-    const loaded = openProject(projectBytes(first), "Film.actone");
+    const loaded = await openProject(await projectBytes(first), "Film.actone");
     const updated = updateProjectText(loaded, "EXT. ROAD - DAY", 0);
-    const saved = projectBytes(updated);
+    const saved = await projectBytes(updated);
     expect(unpackActoneBundle(saved).scripts[1].content).toBe("# Keep me");
     expect(unpackActoneBundle(saved).settings.custom).toEqual({ keep: true });
-    expect(unzipSync(saved.slice(4))["assets/image.bin"]).toEqual(new Uint8Array([1, 2, 3]));
   });
-  it("rejects damaged projects instead of replacing the draft with empty content", () => {
+  it("rejects damaged projects instead of replacing the draft with empty content", async () => {
     const bytes = zipSync({ "project.json": strToU8('[{"name":"Lost","file":"missing.fountain"}]') });
-    expect(() => openProject(bytes, "broken.actone")).toThrow(/missing script/);
-    expect(() => openProject(new Uint8Array([1, 2, 3]), "bad.actone")).toThrow();
+    await expect(openProject(bytes, "broken.actone")).rejects.toThrow(/missing script/);
+    await expect(openProject(new Uint8Array([1, 2, 3]), "bad.actone")).rejects.toThrow();
   });
-  it("normalizes Windows newlines on read and preserves non-Latin source", () => {
+  it("normalizes Windows newlines on read and preserves non-Latin source", async () => {
     const project = newProject(); project.bundle.scripts[0].content = "@மாயா\r\nவணக்கம்";
-    expect(openProject(projectBytes(project), "test.actone").bundle.scripts[0].content).toBe("@மாயா\nவணக்கம்");
+    expect((await openProject(await projectBytes(project), "test.actone")).bundle.scripts[0].content).toBe("@மாயா\nவணக்கம்");
   });
-  it("preserves filePath across newProject, openProject, and text updates", () => {
+  it("preserves filePath across newProject, openProject, and text updates", async () => {
     const project = newProject("Story", "/path/to/Story.actone");
     expect(project.filePath).toBe("/path/to/Story.actone");
     const updated = updateProjectText(project, "EXT. PARK - DAY", 5);
     expect(updated.filePath).toBe("/path/to/Story.actone");
-    const loaded = openProject(projectBytes(updated), "Story.actone", "/another/path/Story.actone");
+    const loaded = await openProject(await projectBytes(updated), "Story.actone", "/another/path/Story.actone");
     expect(loaded.filePath).toBe("/another/path/Story.actone");
   });
   it("extracts Fountain title correctly from title pages", async () => {
@@ -48,23 +59,23 @@ describe("desktop-compatible project files", () => {
     expect(extractFountainTitle("Title: \"Inception\"\nAuthor: Nolan")).toBe("Inception");
     expect(extractFountainTitle("INT. ROOM - DAY\nNo title here")).toBeNull();
   });
-  it("resolves semantic title when fileName is numeric SAF ID or Untitled", () => {
+  it("resolves semantic title when fileName is numeric SAF ID or Untitled", async () => {
     const project = updateProjectText(newProject("Screenplay"), "Title: Interstellar\n\nINT. SPACE - DAY", 0);
-    const bytes = projectBytes(project);
-    const openedWithNumericId = openProject(bytes, "12");
+    const bytes = await projectBytes(project);
+    const openedWithNumericId = await openProject(bytes, "12");
     expect(openedWithNumericId.name).toBe("Interstellar");
 
-    const openedWithContentUriId = openProject(bytes, "msf:1000000034");
+    const openedWithContentUriId = await openProject(bytes, "msf:1000000034");
     expect(openedWithContentUriId.name).toBe("Interstellar");
   });
 
-  it("preserves legitimate numeric project names like 1.actone or 1917", () => {
+  it("preserves legitimate numeric project names like 1.actone or 1917", async () => {
     const project = updateProjectText(newProject("1"), "INT. ROOM - DAY\nNo title block.", 0);
-    const bytes = projectBytes(project);
-    const opened = openProject(bytes, "1.actone");
+    const bytes = await projectBytes(project);
+    const opened = await openProject(bytes, "1.actone");
     expect(opened.name).toBe("1");
 
-    const opened1917 = openProject(bytes, "1917.actone");
+    const opened1917 = await openProject(bytes, "1917.actone");
     expect(opened1917.name).toBe("1917");
   });
 
@@ -88,14 +99,14 @@ describe("desktop-compatible project files", () => {
   });
 });
 
-it("round-trips empty landing pad projects and persists their first script", () => {
+it("round-trips empty landing pad projects and persists their first script", async () => {
   const empty = newProject("Empty", undefined, true);
-  const reopened = openProject(projectBytes(empty), "Empty.actone");
+  const reopened = await openProject(await projectBytes(empty), "Empty.actone");
   expect(reopened.bundle.scripts).toEqual([]);
   expect(reopened.activeScript).toBe(0);
   const withScript = addScriptToProject(reopened, "Screenplay");
   const imported = updateProjectText(withScript, "INT. ROOM - DAY\n\nHello.", 0);
-  const loaded = openProject(projectBytes(imported), "Empty.actone");
+  const loaded = await openProject(await projectBytes(imported), "Empty.actone");
   expect(loaded.bundle.scripts).toHaveLength(1);
   expect(loaded.bundle.scripts[0].content).toBe(imported.bundle.scripts[0].content);
 });

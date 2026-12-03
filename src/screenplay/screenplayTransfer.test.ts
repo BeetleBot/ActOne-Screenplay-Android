@@ -1,7 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { strToU8, zipSync } from "fflate";
-import { importScreenplay } from "./screenplayTransfer";
-import { screenplayExportBytes } from "./screenplayTransfer";
+import { importScreenplay, screenplayExportBytes } from "./screenplayTransfer";
+
+const mockInvoke = vi.fn();
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...args: unknown[]) => mockInvoke(...args),
+}));
+
+afterEach(() => {
+  mockInvoke.mockReset();
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
@@ -55,6 +65,37 @@ describe("screenplay export", () => {
     await expect(screenplayExportBytes("INT. ROOM", {
       format: "fdx", titlePage: true, sections: false, synopses: false,
     })).rejects.toThrow("Android app");
+  });
+
+  it("delegates FDX/FadeIn import and Fountain export prep to Rust when running in Tauri", async () => {
+    (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    mockInvoke
+      .mockResolvedValueOnce(".INT. ROOM - DAY\n\nAction.")
+      .mockResolvedValueOnce("INT. ROOM - DAY\n");
+
+    const fdxBytes = encode("<FinalDraft/>");
+    const imported = await importScreenplay({ name: "Script.fdx", bytes: fdxBytes });
+    expect(imported).toBe(".INT. ROOM - DAY\n\nAction.");
+    expect(mockInvoke).toHaveBeenNthCalledWith(1, "import_script_content", {
+      name: "Script.fdx",
+      bytes: Array.from(fdxBytes),
+    });
+
+    const exported = await screenplayExportBytes("int. room - day", {
+      format: "fountain",
+      titlePage: false,
+      sections: false,
+      synopses: false,
+    });
+    expect(new TextDecoder().decode(exported)).toBe("INT. ROOM - DAY\n");
+    expect(mockInvoke).toHaveBeenNthCalledWith(2, "prepare_fountain_export", {
+      rawText: "int. room - day",
+      options: {
+        titlePage: false,
+        sections: false,
+        synopses: false,
+      },
+    });
   });
 });
 

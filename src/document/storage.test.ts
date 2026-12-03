@@ -1,7 +1,20 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { newProject, projectBytes } from "./project";
 import { recordRecentProject, recentDrafts, loadDraft } from "./storage";
 import * as files from "../platform/files";
+import { handleMockActoneInvoke } from "../test/mockNativeActone";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args: Record<string, unknown>) => handleMockActoneInvoke(cmd, args),
+}));
+
+beforeEach(() => {
+  (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+});
+
+afterEach(() => {
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 describe("recent project storage and live disk verification", () => {
   it("retains bookmarks while storage permission is denied", async () => {
@@ -44,7 +57,7 @@ describe("recent project storage and live disk verification", () => {
     recordRecentProject(project);
 
     // Mock readFileFromPath returning valid bytes
-    const bytes = projectBytes(project);
+    const bytes = await projectBytes(project);
     vi.spyOn(files, "readFileFromPath").mockResolvedValue(bytes);
 
     const loaded = await loadDraft(project.filePath!);

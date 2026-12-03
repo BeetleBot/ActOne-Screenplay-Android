@@ -24,10 +24,18 @@ export async function importScreenplay(file: PickedFile): Promise<string> {
     fountain = await invoke<string>("import_pdf_screenplay", {
       bytes: Array.from(file.bytes),
     });
-  } else if (name.endsWith(".fadein")) {
-    fountain = parseFadeInToFountain(file.bytes);
-  } else if (name.endsWith(".fdx")) {
-    fountain = parseFdxToFountain(new TextDecoder().decode(file.bytes));
+  } else if (name.endsWith(".fadein") || name.endsWith(".fdx")) {
+    if (isNative()) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      fountain = await invoke<string>("import_script_content", {
+        name: file.name,
+        bytes: Array.from(file.bytes),
+      });
+    } else if (name.endsWith(".fadein")) {
+      fountain = parseFadeInToFountain(file.bytes);
+    } else {
+      fountain = parseFdxToFountain(new TextDecoder().decode(file.bytes));
+    }
   } else if (name.endsWith(".fountain")) {
     fountain = new TextDecoder().decode(file.bytes);
   } else {
@@ -43,11 +51,17 @@ export async function screenplayExportBytes(
   fountain: string,
   settings: ScreenplayExportSettings
 ): Promise<Uint8Array> {
-  const cleaned = stripFountainForExport(fountain, {
+  const options = {
     titlePage: settings.titlePage,
     sections: settings.format === "fountain" && settings.sections,
     synopses: settings.format === "fountain" && settings.synopses,
-  });
+  };
+  const cleaned = isNative()
+    ? await (await import("@tauri-apps/api/core")).invoke<string>("prepare_fountain_export", {
+        rawText: fountain,
+        options,
+      })
+    : stripFountainForExport(fountain, options);
   if (settings.format === "fountain") return new TextEncoder().encode(cleaned);
   if (!isNative()) throw new Error("FDX and Fade In export require the Android app.");
 

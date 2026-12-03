@@ -198,6 +198,47 @@ fn check_file_exists(path: String) -> Result<bool, String> {
     }
 }
 
+pub(crate) fn write_file_atomically<P: AsRef<std::path::Path>, C: AsRef<[u8]>>(
+    path: P,
+    data: C,
+) -> Result<(), String> {
+    let path = path.as_ref();
+    let parent = path.parent().unwrap_or_else(|| std::path::Path::new(""));
+
+    static SAVE_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = SAVE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let pid = std::process::id();
+
+    let temp_name = format!(
+        ".{}.{}-{}.tmp",
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("temp_save"),
+        pid,
+        seq
+    );
+    let temp_path = parent.join(temp_name);
+
+    {
+        use std::io::Write;
+        let mut temporary = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp_path)
+            .map_err(|e| e.to_string())?;
+        temporary.write_all(data.as_ref()).map_err(|e| e.to_string())?;
+        temporary.sync_all().map_err(|e| e.to_string())?;
+    }
+    std::fs::rename(&temp_path, path).map_err(|e| {
+        format!(
+            "Could not replace destination: {e}. Original preserved; temporary file: {}",
+            temp_path.display()
+        )
+    })?;
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -218,10 +259,18 @@ pub fn run() {
             pdf_commands::list_pdf_fonts,
             screenplay_commands::generate_screenplay_export,
             screenplay_commands::import_pdf_screenplay,
+            actone::read_actone_bundle,
+            actone::unpack_actone_bundle,
+            actone::pack_actone_bundle,
+            actone::save_actone_bundle,
+            file_formats::import_script_content,
+            file_formats::prepare_fountain_export,
         ])
         .run(tauri::generate_context!())
         .expect("Unable to launch ActOne Mobile");
 }
+pub mod actone;
+pub mod file_formats;
 pub mod pdf;
 mod document_picker;
 mod appearance;

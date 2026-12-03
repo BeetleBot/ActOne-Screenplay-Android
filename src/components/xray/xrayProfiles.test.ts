@@ -1,7 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addScriptToProject, newProject, projectBytes } from "../../document/project";
 import { unpackActoneBundle } from "../../../../ActOne-Screenplay/src/utils/actone";
 import { readCharacterProfile, readCharacterProfiles, updateCharacterProfile } from "./xrayProfiles";
+import { handleMockActoneInvoke } from "../../test/mockNativeActone";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args: Record<string, unknown>) => handleMockActoneInvoke(cmd, args),
+}));
+
+beforeEach(() => {
+  (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+});
+
+afterEach(() => {
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 describe("X-Ray character profiles", () => {
   it("isolates profile changes to the active screenplay and preserves profile fields", () => {
@@ -25,10 +38,10 @@ describe("X-Ray character profiles", () => {
     expect(readCharacterProfile({ ...project, activeScript: 1 }, "ALICE").description).toBe("Legacy");
   });
 
-  it("round trips profiles through the desktop-compatible project bundle", () => {
+  it("round trips profiles through the desktop-compatible project bundle", async () => {
     let project = newProject("Film");
     project = updateCharacterProfile(project, "ALICE", { role: "Protagonist", relationships: [{ target: "BOB", type: "sibling" }] });
-    const bytes = projectBytes(project);
+    const bytes = await projectBytes(project);
     const desktop = unpackActoneBundle(bytes);
     expect(desktop.settings.characterProfiles[project.bundle.scripts[0].fileName].ALICE).toMatchObject({ role: "Protagonist", relationships: [{ target: "BOB", type: "sibling" }] });
   });

@@ -1,7 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newProject, openProject, projectBytes } from "../document/project";
 import { defaultPdfSettings, pdfSettingsFromProject, validatePdfSettings } from "./pdfSettings";
 import { detectScripts } from "./scriptFonts";
+import { handleMockActoneInvoke } from "../test/mockNativeActone";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args: Record<string, unknown>) => handleMockActoneInvoke(cmd, args),
+}));
+
+beforeEach(() => {
+  (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+});
+
+afterEach(() => {
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 describe("PDF project preferences", () => {
   it("reads desktop formats, numbering, and watermarks without losing defaults", () => {
@@ -17,7 +30,7 @@ describe("PDF project preferences", () => {
     expect(settings.watermarkSettings.centerOpacity).toBe(40);
   });
 
-  it("retains Android PDF preferences through .actone save and open", () => {
+  it("retains Android PDF preferences through .actone save and open", async () => {
     const project = newProject("PDF draft");
     const preferences = defaultPdfSettings();
     preferences.paperSize = "a4";
@@ -25,7 +38,7 @@ describe("PDF project preferences", () => {
     preferences.watermarkSettings.centerType = "image";
     preferences.watermarkSettings.centerImageData = "data:image/png;base64,dGVzdA==";
     project.bundle.settings.pdfExportSettings = preferences;
-    const reopened = openProject(projectBytes(project), "PDF draft.actone");
+    const reopened = await openProject(await projectBytes(project), "PDF draft.actone");
     expect(pdfSettingsFromProject(reopened.bundle.settings)).toEqual(preferences);
   });
 

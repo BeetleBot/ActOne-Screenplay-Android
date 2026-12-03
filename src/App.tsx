@@ -393,7 +393,7 @@ export function App() {
           if (file.error) { report(new Error(file.error)); continue; }
           const bytes = await readFileFromPath(file.path);
           if (!bytes) { report(new Error("Could not read this screenplay.")); continue; }
-          const next = openProject(bytes, projectNameFromPath(file.name), file.path);
+          const next = await openProject(bytes, projectNameFromPath(file.name), file.path);
           lastSaveTime.current = Date.now();
           lastEditTime.current = 0;
           isDirty.current = false;
@@ -455,7 +455,7 @@ export function App() {
     }
 
     const next = newProject(projectTitle, chosenPath, true);
-    const initialBytes = projectBytes(next);
+    const initialBytes = await projectBytes(next);
     await writeToPath(chosenPath, initialBytes);
     recordRecentProject(next);
 
@@ -494,7 +494,7 @@ export function App() {
       next = updateProjectText(newProject(effectiveName, path), fountainContent, 0);
       await saveProjectToFile(next);
     } else {
-      next = openProject(file.bytes, cleanName, file.path);
+      next = await openProject(file.bytes, cleanName, file.path);
     }
 
     recordRecentProject(next);
@@ -534,7 +534,7 @@ export function App() {
     const next = updateProjectText(addScriptToProject(newProject(title, path, true), title, prose ? "markdown" : "fountain"), fountain, 0);
     next.bundle.scripts[0].name = title;
 
-    await writeToPath(path, projectBytes(next));
+    await writeToPath(path, await projectBytes(next));
     recordRecentProject(next);
     lastSaveTime.current = Date.now();
     lastEditTime.current = 0;
@@ -1156,7 +1156,7 @@ export function App() {
               if (!chosenPath) return;
               const brandNew = newProject(projectTitle, chosenPath, false);
               const withTemplate = updateProjectText(brandNew, templateText, 0);
-              await writeToPath(chosenPath, projectBytes(withTemplate));
+              await writeToPath(chosenPath, await projectBytes(withTemplate));
               recordRecentProject(withTemplate);
               lastSaveTime.current = Date.now();
               lastEditTime.current = 0;

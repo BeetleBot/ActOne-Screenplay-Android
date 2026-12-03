@@ -3,10 +3,23 @@ import { createRoot } from "react-dom/client";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { history, undo, redo } from "@codemirror/commands";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TitlePageEditorPage } from "./TitlePageEditorPage";
 import { applyTitlePage, buildTitlePage, extractTitlePage } from "./titlePageModel";
 import { newProject, updateProjectText, projectBytes, openProject } from "../../document/project";
+import { handleMockActoneInvoke } from "../../test/mockNativeActone";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args: Record<string, unknown>) => handleMockActoneInvoke(cmd, args),
+}));
+
+beforeEach(() => {
+  (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+});
+
+afterEach(() => {
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 // @ts-expect-error React testing flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -58,7 +71,7 @@ describe("mobile Title Page editor", () => {
     expect(page.view.state.doc.toString()).toBe(header + body);
     redo(page.view);
     expect(page.view.state.doc.toString()).toBe(updated);
-    const reopened = openProject(projectBytes(updateProjectText(newProject(), updated, 0)), "Film.actone");
+    const reopened = await openProject(await projectBytes(updateProjectText(newProject(), updated, 0)), "Film.actone");
     expect(extractTitlePage(reopened.bundle.scripts[0].content).fields.title).toBe("New Film தமிழ்");
   });
 

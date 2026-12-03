@@ -186,7 +186,7 @@ export async function loadDraft(idOrPath: string): Promise<Project> {
     throw new Error("Could not open file: access failed or file is unavailable. Your recent entry is preserved.");
   }
 
-  const project = openProject(bytes, targetName, targetPath);
+  const project = await openProject(bytes, targetName, targetPath);
   recordRecentProject(project);
   return project;
 }

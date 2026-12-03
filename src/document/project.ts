@@ -1,9 +1,11 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import {
   packActoneBundle,
+  saveActoneBundle,
   unpackActoneBundle,
   type ActoneBundle,
 } from "./desktopBundle";
+import { writeToPath } from "../platform/files";
+import { recordRecentProject } from "./storage";
 
 export interface Project {
   id: string;
@@ -40,33 +42,6 @@ export function newProject(name = "Untitled", filePath?: string, empty = false):
   };
 }
 
-function archiveEntries(bytes: Uint8Array): Record<string, Uint8Array> {
-  if (bytes.byteLength > 50 * 1024 * 1024) {
-    throw new Error("This project is too large for the mobile editor (50 MB limit).");
-  }
-
-  const matchesMagic = (offset: number) => {
-    return strFromU8(bytes.slice(offset, offset + 4)) === "ACT1";
-  };
-
-  const zipData = matchesMagic(0)
-    ? bytes.slice(4)
-    : matchesMagic(bytes.length - 4)
-      ? bytes.slice(0, -4)
-      : bytes;
-
-  let totalSize = 0;
-  return unzipSync(zipData, {
-    filter: (file) => {
-      totalSize += file.originalSize;
-      if (totalSize > 100 * 1024 * 1024) {
-        throw new Error("Project contents exceed the 100 MB limit.");
-      }
-      return true;
-    },
-  });
-}
-
 export function extractFountainTitle(text: string): string | null {
   const match = text.match(/^(?:Title|TITLE):\s*([^\r\n]+)/m);
   if (match && match[1]) {
@@ -79,31 +54,9 @@ export function extractFountainTitle(text: string): string | null {
   return null;
 }
 
-export function openProject(bytes: Uint8Array, fileName: string, filePath?: string): Project {
-  const entries = archiveEntries(bytes);
-  const manifestBytes = entries["project.json"] ?? entries["fountain.json"];
-
-  if (manifestBytes) {
-    const manifest: unknown = JSON.parse(strFromU8(manifestBytes));
-    const isValidManifest =
-      Array.isArray(manifest) &&
-      manifest.every(
-        (item) =>
-          item &&
-          typeof item.name === "string" &&
-          typeof item.file === "string" &&
-          (entries[item.file] || entries[`files/${item.file}`])
-      );
-
-    if (!isValidManifest) {
-      throw new Error("This .actone file has an invalid project manifest or missing script.");
-    }
-  } else if (!Object.keys(entries).some((entryName) => entryName.endsWith(".fountain"))) {
-    throw new Error("This archive does not contain a screenplay.");
-  }
-
+export async function openProject(bytes: Uint8Array, fileName: string, filePath?: string): Promise<Project> {
   const cleanFileName = fileName.replace(/\.(actone|zip)$/i, "").trim();
-  const bundle = unpackActoneBundle(bytes, cleanFileName || "Untitled");
+  const bundle = await unpackActoneBundle(bytes, cleanFileName || "Untitled");
 
   const activeScript = 0;
 
@@ -140,34 +93,13 @@ export function openProject(bytes: Uint8Array, fileName: string, filePath?: stri
   return {
     ...newProject(resolvedName, filePath),
     bundle,
-    entries,
+    entries: {},
     activeScript: Math.max(0, activeScript),
   };
 }
 
-export function projectBytes(project: Project): Uint8Array {
-  // Keep attachments, unknown entries, settings, and non-edited scripts from desktop projects
-  const originalSettings = project.entries["settings.json"]
-    ? (JSON.parse(strFromU8(project.entries["settings.json"])) as Record<string, unknown>)
-    : {};
-
-  const packed = packActoneBundle(project.bundle.scripts, {
-    ...originalSettings,
-    ...project.bundle.settings,
-  });
-
-  const merged = {
-    ...project.entries,
-    ...unzipSync(packed.slice(4)),
-  };
-
-  const zipped = zipSync(merged);
-  const result = new Uint8Array(4 + zipped.length);
-
-  result.set(strToU8("ACT1"));
-  result.set(zipped, 4);
-
-  return result;
+export async function projectBytes(project: Project): Promise<Uint8Array> {
+  return packActoneBundle(project.bundle.scripts, project.bundle.settings);
 }
 
 export function updateProjectText(
@@ -239,17 +171,14 @@ export function safeFileName(name: string, extension: string): string {
   return `${sanitized || "Untitled"}.${extension}`;
 }
 
-
-import { writeToPath } from "../platform/files";
-import { recordRecentProject } from "./storage";
-
 export async function saveProjectToFile(project: Project): Promise<void> {
   if (!project.filePath) {
     throw new Error("Choose a .actone save location before saving this project.");
   }
-  if (!await writeToPath(project.filePath, projectBytes(project))) {
+  if (!project.filePath.startsWith("content://") && !project.filePath.startsWith("browser-handle:")) {
+    await saveActoneBundle(project.filePath, project.bundle.scripts, project.bundle.settings);
+  } else if (!await writeToPath(project.filePath, await projectBytes(project))) {
     throw new Error("The file could not be saved. Your changes are still unsaved.");
   }
   recordRecentProject(project);
 }
-
