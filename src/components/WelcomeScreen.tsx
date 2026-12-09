@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { version as packageVersion } from "../../package.json";
 import type { RecentProject } from "../document/storage";
@@ -18,17 +18,29 @@ interface WelcomeScreenProps {
   busy: boolean;
 }
 
+const SEARCH_THRESHOLD = 3;
+
 function relativeDate(timestamp: number): string {
-  const diff = Date.now() - timestamp;
+  const diff = Math.max(0, Date.now() - timestamp);
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(diff / 3_600_000);
+  if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(diff / 86_400_000);
-  if (days < 1) {
-    const hours = Math.floor(diff / 3_600_000);
-    if (hours < 1) return "Just now";
-    return `${hours}h ago`;
-  }
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days}d ago`;
   return new Date(timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function getLocationHint(filePath?: string): string {
+  if (!filePath) return "On device";
+  const normalized = filePath.replace(/\\/g, "/");
+  const parts = normalized.split("/").filter(Boolean);
+  if (parts.length >= 2) {
+    return parts[parts.length - 2];
+  }
+  return "Saved file";
 }
 
 export function WelcomeScreen({
@@ -42,37 +54,72 @@ export function WelcomeScreen({
   busy,
 }: WelcomeScreenProps) {
   const [version, setVersion] = useState(packageVersion);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const recentListRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const list = recentListRef.current;
     if (list) list.scrollTop = 0;
-  }, [recent]);
+  }, [recent, searchQuery]);
+
+  useEffect(() => {
+    if (recent.length < SEARCH_THRESHOLD && (searchOpen || searchQuery)) {
+      setSearchOpen(false);
+      setSearchQuery("");
+    }
+  }, [recent.length, searchOpen, searchQuery]);
+
+  useEffect(() => {
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
     let active = true;
-    void getVersion().then((value) => {
-      if (active) setVersion(value);
-    }).catch(() => {});
+    void getVersion()
+      .then((value) => {
+        if (active) setVersion(value);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  const sortedRecents = [...recent].sort((a, b) => a.updatedAt - b.updatedAt);
+  const sortedRecents = useMemo(
+    () => [...recent].sort((a, b) => b.updatedAt - a.updatedAt),
+    [recent]
+  );
+
+  const filteredRecents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return sortedRecents;
+    return sortedRecents.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        (item.filePath && item.filePath.toLowerCase().includes(q))
+    );
+  }, [sortedRecents, searchQuery]);
+
+  const showSearchToggle = recent.length >= SEARCH_THRESHOLD;
+  const isFiltering = searchQuery.trim().length > 0;
 
   return (
     <main className="welcome-screen">
-      {/* Brand & Hero Banner */}
+      {/* Minimal Studio Top Bar */}
       <header className="welcome-hero">
         <div className="welcome-brand">
           <div className="welcome-logo-badge">
-            <ThemeLogo size={60} />
+            <ThemeLogo size={26} />
           </div>
           <div className="welcome-brand-text">
-            <h1>ActOne <span>Screenplay</span></h1>
-            <p className="welcome-tagline">Craft your screenplay with distraction-free precision</p>
+            <h1>
+              ActOne <span>Screenplay</span>
+            </h1>
           </div>
         </div>
 
@@ -83,137 +130,266 @@ export function WelcomeScreen({
           rel="noopener noreferrer"
           title="Visit iyal.ink"
         >
-          <span>Crafted by</span>
-          <img className="welcome-iyal-logo" src="/brand/iyal-logo.png" alt="" width={16} height={16} />
+          <img
+            className="welcome-iyal-logo"
+            src="/brand/iyal-logo.png"
+            alt=""
+            width={14}
+            height={14}
+          />
           <span className="brand-iyal">iyal.ink</span>
         </a>
       </header>
 
-      {/* Primary Action Suite */}
-      <section className="welcome-project-actions" aria-label="Project actions">
-        <button
-          type="button"
-          className="welcome-new-project"
-          onClick={onNew}
-          disabled={busy}
-          aria-label="New project"
-        >
-          <div className="welcome-btn-icon primary">
-            <Icon name="plus" size={20} />
+      {/* Center Stage: Recent Scripts Spotlight or Cinematic Empty Slate */}
+      <section className="welcome-recents" aria-label="Recent projects">
+        <div className="welcome-section-heading">
+          <div className="welcome-section-title">
+            <span className="welcome-eyebrow">Workspace</span>
+            <div className="welcome-heading-row">
+              <h2>Recent Scripts</h2>
+              {recent.length > 0 && (
+                <span className="recents-counter">{recent.length}</span>
+              )}
+            </div>
           </div>
-          <div className="welcome-btn-text">
-            <strong>New Screenplay</strong>
-            <span>Start a fresh blank script</span>
-          </div>
-          <Icon name="arrow" size={18} className="welcome-btn-caret" />
-        </button>
 
-        <div className="welcome-file-actions">
-          <button
-            type="button"
-            onClick={onOpen}
-            disabled={busy}
-            aria-label="Open .actone"
-          >
-            <Icon name="folder" size={20} />
-            <span>Open Project</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onImport}
-            disabled={busy}
-            aria-label="Import screenplay"
-          >
-            <Icon name="import" size={20} />
-            <span>Import</span>
-          </button>
-
-          {onTemplates && (
+          {showSearchToggle && (
             <button
               type="button"
-              onClick={onTemplates}
+              className={`welcome-search-toggle${searchOpen ? " is-active" : ""}`}
+              aria-label={searchOpen ? "Close search" : "Search recent projects"}
+              aria-expanded={searchOpen}
               disabled={busy}
-              aria-label="Story structures and beat sheets"
-              className="welcome-templates-btn"
+              onClick={() => {
+                setSearchOpen((prev) => {
+                  if (prev) setSearchQuery("");
+                  return !prev;
+                });
+              }}
             >
-              <Icon name="activity" size={20} />
-              <span>Templates</span>
+              <Icon name={searchOpen ? "close" : "search"} size={15} />
             </button>
           )}
         </div>
-      </section>
 
-      {/* Recent Projects Section */}
-      <section className="welcome-recents" aria-label="Recent projects">
-        <div className="welcome-section-heading">
-          <h2>Recent Projects</h2>
-          {recent.length > 0 && <span className="recents-counter">{recent.length}</span>}
-        </div>
+        {searchOpen && showSearchToggle && (
+          <div className="welcome-search-bar">
+            <Icon name="search" size={15} className="welcome-search-icon" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              className="welcome-search-input"
+              placeholder="Search scripts by title or folder..."
+              aria-label="Filter recent projects"
+              value={searchQuery}
+              disabled={busy}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="welcome-search-clear"
+                aria-label="Clear search"
+                disabled={busy}
+                onClick={() => {
+                  setSearchQuery("");
+                  searchInputRef.current?.focus();
+                }}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            )}
+          </div>
+        )}
 
-        {sortedRecents.length > 0 ? (
-          <div ref={recentListRef} className="welcome-recent-list">
-            {sortedRecents.map((item) => (
-              <div className="welcome-recent-item" key={item.id}>
-                <button
-                  type="button"
-                  className="recent-row"
-                  onClick={() => onRecent(item.id)}
-                  disabled={busy}
-                >
-                  <span className="welcome-document-icon">
-                    <Icon name="file" size={20} />
-                  </span>
-                  <div className="welcome-recent-details">
-                    <span className="welcome-recent-name">{item.name}</span>
-                    <span className="welcome-recent-time">{relativeDate(item.updatedAt)}</span>
-                  </div>
-                </button>
-                {onRemoveRecent && (
-                  <button
-                    type="button"
-                    className="welcome-remove"
-                    aria-label={`Remove ${item.name} from recent`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRemoveRecent(item.id);
-                    }}
-                    disabled={busy}
-                    title="Remove from recents"
-                  >
-                    <Icon name="close" size={15} />
-                  </button>
-                )}
+        {sortedRecents.length === 0 ? (
+          <div className="welcome-empty">
+            <div className="welcome-stage-card" aria-hidden="true">
+              <div className="stage-card-back" />
+              <div className="stage-card-front">
+                <span className="stage-slug">FADE IN:</span>
+                <span className="stage-heading">INT. OPENING SCENE - DAY</span>
+                <div className="stage-lines">
+                  <span className="stage-line w-85" />
+                  <span className="stage-line w-65" />
+                  <span className="stage-line w-45 center" />
+                </div>
               </div>
-            ))}
+            </div>
+            <strong>Ready for Act One</strong>
+            <span>
+              Start a fresh screenplay below, open an .actone project, or pick a
+              story template.
+            </span>
+          </div>
+        ) : filteredRecents.length === 0 ? (
+          <div className="welcome-empty welcome-empty-search">
+            <strong>No matching scripts</strong>
+            <span>Nothing matched &ldquo;{searchQuery.trim()}&rdquo;.</span>
+            <button
+              type="button"
+              className="welcome-empty-reset"
+              disabled={busy}
+              onClick={() => setSearchQuery("")}
+            >
+              Clear filter
+            </button>
           </div>
         ) : (
-          <div className="welcome-empty">
-            <div className="welcome-empty-icon">
-              <Icon name="edit" size={28} />
-            </div>
-            <strong>No recent projects</strong>
-            <span>Create a new screenplay or pick a narrative template above to begin.</span>
+          <div ref={recentListRef} className="welcome-recent-list">
+            {filteredRecents.map((item, index) => {
+              const isSpotlight = index === 0 && !isFiltering;
+              return (
+                <div
+                  className={`welcome-recent-item${isSpotlight ? " is-spotlight" : ""}`}
+                  key={item.id}
+                  style={{ "--item-index": index } as CSSProperties}
+                >
+                  <button
+                    type="button"
+                    className="recent-row"
+                    onClick={() => onRecent(item.id)}
+                    disabled={busy}
+                  >
+                    {isSpotlight ? (
+                      <div className="spotlight-content">
+                        <div className="spotlight-top">
+                          <span className="welcome-latest-badge">Continue Writing</span>
+                          <span className="spotlight-time">{relativeDate(item.updatedAt)}</span>
+                        </div>
+                        <span className="welcome-recent-name spotlight-title">
+                          {item.name}
+                        </span>
+                        <div className="spotlight-bottom">
+                          <span className="welcome-recent-location">
+                            <Icon name="folder" size={12} />
+                            {getLocationHint(item.filePath)}
+                          </span>
+                          <span className="spotlight-resume-pill" aria-hidden="true">
+                            <span>Resume</span>
+                            <Icon name="arrow" size={13} />
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="welcome-script-thumb" aria-hidden="true">
+                          <span className="thumb-line short" />
+                          <span className="thumb-line" />
+                          <span className="thumb-line medium" />
+                        </span>
+                        <div className="welcome-recent-details">
+                          <span className="welcome-recent-name">{item.name}</span>
+                          <span className="welcome-recent-meta">
+                            <span>{relativeDate(item.updatedAt)}</span>
+                            <span className="welcome-meta-dot" aria-hidden="true">·</span>
+                            <span className="welcome-recent-location">
+                              {getLocationHint(item.filePath)}
+                            </span>
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </button>
+                  {onRemoveRecent && (
+                    <button
+                      type="button"
+                      className="welcome-remove"
+                      aria-label={`Remove ${item.name} from recent`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveRecent(item.id);
+                      }}
+                      disabled={busy}
+                      title="Remove from recents"
+                    >
+                      <Icon name="close" size={15} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {/* Footer Meta & Community */}
-      <footer className="welcome-meta">
-        <a
-          className="welcome-discord"
-          href="https://discord.gg/zpFPpdAxnW"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Icon name="discord" size={16} />
-          <span>Join Community</span>
-        </a>
-        <div className="welcome-version">
-          <span>Version {version}</span>
-          <span>© {new Date().getFullYear()} iyal.ink</span>
-        </div>
-      </footer>
+      {/* Bottom Thumb-Zone Studio Dock */}
+      <div className="welcome-dock">
+        <section className="welcome-project-actions" aria-label="Project actions">
+          <button
+            type="button"
+            className="welcome-new-project"
+            onClick={onNew}
+            disabled={busy}
+            aria-label="New project"
+          >
+            <span className="welcome-btn-icon primary">
+              <Icon name="plus" size={20} />
+            </span>
+            <span className="welcome-btn-text">
+              <strong>New Screenplay</strong>
+              <span>Blank script or .actone project</span>
+            </span>
+            <span className="welcome-btn-caret-pill" aria-hidden="true">
+              <Icon name="arrow" size={16} />
+            </span>
+          </button>
+
+          <div className="welcome-file-actions">
+            <button
+              type="button"
+              className="welcome-dock-pill"
+              onClick={onOpen}
+              disabled={busy}
+              aria-label="Open .actone"
+            >
+              <Icon name="folder" size={17} />
+              <span>Open</span>
+            </button>
+
+            <button
+              type="button"
+              className="welcome-dock-pill"
+              onClick={onImport}
+              disabled={busy}
+              aria-label="Import screenplay"
+            >
+              <Icon name="import" size={17} />
+              <span>Import</span>
+            </button>
+
+            {onTemplates && (
+              <button
+                type="button"
+                className="welcome-dock-pill welcome-templates-btn"
+                onClick={onTemplates}
+                disabled={busy}
+                aria-label="Story structures and beat sheets"
+              >
+                <Icon name="navigator" size={17} />
+                <span>Templates</span>
+              </button>
+            )}
+          </div>
+        </section>
+
+        <footer className="welcome-meta">
+          <a
+            className="welcome-discord"
+            href="https://discord.gg/zpFPpdAxnW"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon name="discord" size={14} />
+            <span>Community</span>
+          </a>
+          <div className="welcome-version">
+            <span>Version {version}</span>
+            <span>© {new Date().getFullYear()} iyal.ink</span>
+          </div>
+        </footer>
+      </div>
     </main>
   );
 }

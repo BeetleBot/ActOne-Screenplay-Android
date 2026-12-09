@@ -35,7 +35,7 @@ async function mountPage(page: ActivityPage, text = "INT. ROOM - DAY\n\nWriting 
   await act(async () => renderPage());
   cleanups.push(async () => { await act(async () => root.unmount()); editor.destroy(); container.remove(); });
   const click = async (label: string) => {
-    const button = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((item) => item.getAttribute("aria-label") === label || item.textContent?.trim() === label)!;
+    const button = Array.from(container.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input[role="switch"]')).find((item) => item.getAttribute("aria-label") === label || item.textContent?.trim() === label)!;
     expect(button, label).toBeDefined();
     await act(async () => button.click());
   };

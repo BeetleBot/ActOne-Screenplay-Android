@@ -1,3 +1,4 @@
+import { ToggleSwitch } from "../ToggleSwitch";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Compartment, StateEffect, Transaction, type EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -177,14 +178,14 @@ export function FindReplaceControls({ editor, keyboardVisible, onClose }: FindRe
       if (event.key === "Escape") {
         event.preventDefault();
         if (confirmAll) setConfirmAll(false); else if (optionsOpen) setOptionsOpen(false); else onClose();
-      } else if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+      } else if (event.key === "Enter" && event.target instanceof HTMLInputElement && event.target.type !== "checkbox") {
         event.preventDefault();
         if (event.target === replaceRef.current) replace(false); else navigate(event.shiftKey ? -1 : 1);
       }
     }}>
     {optionsOpen && <div className="find-options" role="group" aria-label="Search options">
-      <DockButton label="Match case" type="button" aria-pressed={matchCase} onClick={() => setMatchCase(!matchCase)}>Match case {matchCase && <Icon name="check" size={16} />}</DockButton>
-      <DockButton label="Whole word" type="button" aria-pressed={wholeWord} onClick={() => setWholeWord(!wholeWord)}>Whole word {wholeWord && <Icon name="check" size={16} />}</DockButton>
+      <label className="find-option-switch">Match case <ToggleSwitch label="Match case" checked={matchCase} onChange={setMatchCase} /></label>
+      <label className="find-option-switch">Whole word <ToggleSwitch label="Whole word" checked={wholeWord} onChange={setWholeWord} /></label>
       <DockButton type="button" label="Close find and replace" onClick={onClose}>Close find <Icon name="close" size={18} /></DockButton>
     </div>}
     <div id={replaceId} className="find-replace-tier" role="group" aria-label="Replace controls" aria-hidden={!replaceOpen} inert={!replaceOpen}>

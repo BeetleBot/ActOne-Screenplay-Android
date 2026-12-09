@@ -267,8 +267,6 @@
 .navigator-setting-group { margin-bottom: 24px; }
 .navigator-setting, .navigator-action { display: flex; align-items: center; gap: 12px; justify-content: space-between; width: 100%; min-height: 52px; padding: 8px 0; border: none; background: transparent; color: var(--text-main); font: 500 14px/1.35 var(--font-ui); text-align: left; }
 .navigator-action { justify-content: flex-start; }
-.navigator-checkbox { display: grid; place-items: center; flex: 0 0 20px; width: 20px; height: 20px; border: 0; border-radius: 6px; }
-.navigator-setting[aria-checked="true"] .navigator-checkbox { background: var(--accent-color); color: var(--bg-surface); }
 .navigator-primary-button, .navigator-secondary-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 12px; background: var(--bg-app); color: var(--text-main); font: 600 14px/1.35 var(--font-ui); }
 .navigator-primary-button { min-height: 52px; border-color: var(--accent-color); background: var(--accent-color); color: var(--bg-surface); }
 .navigator-muted { color: var(--text-muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }

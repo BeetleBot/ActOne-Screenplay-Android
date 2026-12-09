@@ -121,7 +121,7 @@ export function SelectField({ id, label, value, options, onChange, disabled = fa
       data-placement={position?.above ? "above" : "below"} style={position ? { left: position.left, top: position.top, width: position.width, maxHeight: position.maxHeight } : { visibility: "hidden" }}>
       {options.map((option, index) => <button key={option.value} ref={(element) => { optionRefs.current[index] = element; }} type="button" role="option"
         aria-selected={option.value === value} className={`select-field-option${option.value === value ? " selected" : ""}`} onClick={() => choose(option.value)}>
-        <span>{option.label}</span>{option.value === value && <Icon name="check" size={17} />}
+        <span>{option.label}</span>
       </button>)}
     </div>, rootRef.current?.closest('[role="dialog"]') ?? document.body)}
   </div>;

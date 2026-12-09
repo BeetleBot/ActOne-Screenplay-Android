@@ -45,3 +45,33 @@ it("previews the current options without exporting and returns to the same form"
     delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
   }
 });
+
+it("toggles each formatting option independently with native buttons", async () => {
+  const settings = defaultPdfSettings();
+  const onSettingsChange = vi.fn();
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const testGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    await act(async () => root.render(
+      <PdfExportPage source="" title="Draft" initialSettings={settings}
+        onSettingsChange={onSettingsChange} onExport={vi.fn()} />,
+    ));
+    await act(async () => host.querySelector<HTMLButtonElement>("#pdf-tab-1")?.click());
+    const group = host.querySelector(".pdf-style-toggles");
+    const buttons = group?.querySelectorAll("button");
+    expect(buttons).toHaveLength(3);
+    if (!buttons) throw new Error("Missing element-style buttons");
+    const previous = buttons[0].getAttribute("aria-pressed");
+    const other = buttons[1].getAttribute("aria-pressed");
+    await act(async () => buttons[0].click());
+    expect(buttons[0].getAttribute("aria-pressed")).toBe(previous === "true" ? "false" : "true");
+    expect(buttons[1].getAttribute("aria-pressed")).toBe(other);
+    expect(onSettingsChange).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
+  }
+});

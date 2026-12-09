@@ -160,13 +160,13 @@ const lines = layer({
       // Give the gutter its own touch surface so holding it cannot select editor text.
       const hitLeft = wide ? left - 3.5 * view.scaleX : textOrigin - 30 * view.scaleX;
       const hitWidth = (wide ? 10 : 26) * view.scaleX;
-      const endGap = Math.min(END_GAPS[kind] * view.scaleY, Math.max(0, height - 4 * view.scaleY) / 2);
+      const endGap = Math.min(END_GAPS[kind] * view.scaleY, height - 4 * view.scaleY);
       return [
         new RectangleMarker("cm-android-structure-hit", hitLeft, top, hitWidth, height),
         new RectangleMarker(
           `cm-android-structure-line structure-${block.kind}`,
           left + ((wide ? 3 : 2) - width) * view.scaleX / 2,
-          top + endGap, width * view.scaleX, height - 2 * endGap,
+          top, width * view.scaleX, height - endGap,
         ),
       ];
     });

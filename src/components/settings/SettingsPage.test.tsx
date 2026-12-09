@@ -42,7 +42,7 @@ describe("Settings", () => {
       await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Editor font"] [role="radio"]')!.click());
       expect(readEditorPreferences().fontFamily).toBe("courier-prime");
       for (const label of ["Autocomplete", "Smart Quotes", "Auto-match ( )", "Auto (CONT'D)", "Hide Markup", "Show structure lines", "Line Focus"]) {
-        const control = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+        const control = host.querySelector<HTMLInputElement>(`input[role="switch"][aria-label="${label}"]`)!;
         expect(control).not.toBeNull();
         await act(async () => control.click());
       }

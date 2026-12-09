@@ -43,7 +43,6 @@ export function createAppTheme(mode: ColorMode, colors: PaletteColors) { return 
         disableRipple: true,
       },
     },
-    MuiToggleButton: { styleOverrides: { root: { border: 0 } } },
     MuiButton: {
       defaultProps: {
         disableElevation: true,
@@ -178,39 +177,6 @@ export function createAppTheme(mode: ColorMode, colors: PaletteColors) { return 
           "&.Mui-checked": {
             color: colors.text,
           },
-        },
-      },
-    },
-    MuiSwitch: {
-      styleOverrides: {
-        root: {
-          width: 50,
-          height: 32,
-          padding: 0,
-          display: "flex",
-        },
-        switchBase: {
-          padding: 4,
-          color: colors.surface,
-          "&.Mui-checked": {
-            transform: "translateX(18px)",
-            color: colors.onAccent,
-            "& + .MuiSwitch-track": {
-              backgroundColor: colors.accent,
-              opacity: 1,
-            },
-          },
-        },
-        thumb: {
-          width: 24,
-          height: 24,
-          boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-        },
-        track: {
-          borderRadius: 16,
-          opacity: 1,
-          backgroundColor: colors.strong,
-          boxSizing: "border-box",
         },
       },
     },

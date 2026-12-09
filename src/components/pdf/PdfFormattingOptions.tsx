@@ -1,5 +1,4 @@
-import { ToggleButton, ToggleButtonGroup } from "@mui/material";
-import { ELEMENT_LABELS, type ElementFormat, type ElementKey, type PdfSettings } from "../../pdf/pdfSettings";
+import { ELEMENT_LABELS, type ElementKey, type PdfSettings } from "../../pdf/pdfSettings";
 import { PdfOption } from "./PdfOption";
 import { SelectField } from "../SelectField";
 
@@ -42,37 +41,26 @@ export function PdfFormattingOptions({ settings, onChange }: PdfFormattingOption
               className="screenplay-option-row pdf-element-style-row"
             >
               <span className="screenplay-option-label">{label}</span>
-              <ToggleButtonGroup
-                aria-label={`${label} styles`}
-                size="small"
-                value={(Object.keys(settings.elementFormats[key]) as (keyof ElementFormat)[]).filter(
-                  (style) => settings.elementFormats[key][style]
-                )}
-                onChange={(_, values: string[]) =>
-                  onChange({
-                    ...settings,
-                    elementFormats: {
-                      ...settings.elementFormats,
-                      [key]: {
-                        bold: values.includes("bold"),
-                        italic: values.includes("italic"),
-                        underline: values.includes("underline"),
-                      },
-                    },
-                  })
-                }
-              >
+              <div className="pdf-style-toggles" role="group" aria-label={`${label} styles`}>
                 {(["bold", "italic", "underline"] as const).map((style) => (
-                  <ToggleButton
+                  <button
                     key={style}
-                    value={style}
+                    type="button"
                     aria-label={`${label} ${style}`}
+                    aria-pressed={settings.elementFormats[key][style]}
                     className={`pdf-style-toggle pdf-style-${style}`}
+                    onClick={() => onChange({
+                      ...settings,
+                      elementFormats: {
+                        ...settings.elementFormats,
+                        [key]: { ...settings.elementFormats[key], [style]: !settings.elementFormats[key][style] },
+                      },
+                    })}
                   >
                     {style === "bold" ? "B" : style === "italic" ? "I" : "U"}
-                  </ToggleButton>
+                  </button>
                 ))}
-              </ToggleButtonGroup>
+              </div>
             </div>
           ))}
         </div>

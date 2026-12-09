@@ -1,6 +1,19 @@
-/* Editor-only structure marks use the existing screenplay margin. */
+/* Keep CodeMirror layer geometry in the bundled stylesheet for release WebViews. */
+.cm-android-structure-enabled .cm-scroller {
+  position: relative;
+}
+
 .cm-android-structure-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  contain: size style;
   pointer-events: none;
+}
+
+.cm-android-structure-layer > .cm-android-structure-line,
+.cm-android-structure-layer > .cm-android-structure-hit {
+  position: absolute;
 }
 
 .cm-android-structure-line {

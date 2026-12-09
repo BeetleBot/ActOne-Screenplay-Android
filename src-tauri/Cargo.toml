@@ -1,6 +1,6 @@
 [package]
 name = "actone-mobile"
-version = "0.4.0"
+version = "0.4.5"
 description = "ActOne mobile screenplay writer"
 authors = ["iyal.ink"]
 license = "GPL-3.0-only"

@@ -152,11 +152,38 @@
   padding: 9px 12px;
 }
 
-.pdf-style-toggle.MuiToggleButton-root {
-  min-width: 36px;
-  min-height: 36px;
+.pdf-style-toggles {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.pdf-style-toggle {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
   padding: 6px;
+  appearance: none;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
+  color: var(--text-main);
+  font: 600 13px/1 var(--font-ui);
+}
+
+.pdf-style-toggle[aria-pressed="true"] {
+  background: var(--accent-color);
+  color: var(--on-accent);
+}
+
+.pdf-style-toggle:focus-visible {
+  outline: 2px solid var(--text-main);
+  outline-offset: -2px;
 }
 
 .pdf-style-bold { font-weight: 800; }
@@ -173,24 +200,12 @@
   text-align: center;
 }
 
-.pdf-export-content .MuiToggleButtonGroup-root {
-  display: inline-flex;
-  flex: 0 0 auto;
-  max-width: 100%;
-}
-
-.pdf-export-content .MuiToggleButtonGroup-root .MuiToggleButton-root {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 6px;
-}
-
 @media (max-width: 380px) {
   .pdf-export-content .pdf-element-style-row {
     flex-wrap: wrap;
   }
 
-  .pdf-export-content .pdf-element-style-row .MuiToggleButtonGroup-root {
+  .pdf-export-content .pdf-element-style-row .pdf-style-toggles {
     margin-left: auto;
   }
 }

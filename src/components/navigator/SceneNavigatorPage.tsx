@@ -1,3 +1,4 @@
+import { ToggleSwitch } from "../ToggleSwitch";
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type TouchEvent } from "react";
 import { undo, redo, undoDepth, redoDepth } from "@codemirror/commands";
 import { Compartment, StateEffect } from "@codemirror/state";
@@ -231,9 +232,9 @@ function NavigatorPreferences({ kind, options, stats, onChange }: NavigatorPrefe
   return (
     <div className="navigator-setting-group"><h3>Show in outline</h3>
       {([ ["sections", "Sections"], ["scenes", "Scenes"], ["synopses", "Synopses"], ["storylines", "Storylines"] ] as const).map(([key, label]) => (
-        <button type="button" key={key} className="navigator-setting" role="checkbox" aria-checked={options[key]} onClick={() => onChange({ [key]: !options[key] })}>
-          {label}<span className="navigator-checkbox">{options[key] && <Icon name="check" size={16} />}</span>
-        </button>
+        <label key={key} className="navigator-setting">
+          {label}<ToggleSwitch label={label} checked={options[key]} onChange={(checked) => onChange({ [key]: checked })} />
+        </label>
       ))}
     </div>
   );

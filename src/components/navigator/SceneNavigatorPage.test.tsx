@@ -38,7 +38,7 @@ async function mountPage(source = text, session = createNavigatorSession()) {
   await act(async () => renderPage());
   cleanups.push(async () => { await act(async () => root.unmount()); editor.destroy(); container.remove(); });
   const clickLabel = async (label: string) => {
-    const button = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((button) => button.getAttribute("aria-label") === label || button.textContent?.trim() === label);
+    const button = Array.from(container.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input[role="switch"]')).find((button) => button.getAttribute("aria-label") === label || button.textContent?.trim() === label);
     expect(button, `button: ${label}`).toBeDefined();
     await act(async () => button!.click());
   };
@@ -145,7 +145,7 @@ describe("full-screen Navigator", () => {
   it("keeps keyboard focus inside an options panel and closes it before the full page", async () => {
     const page = await mountPage();
     await page.clickLabel("Navigator display options");
-    const firstOption = page.container.querySelector<HTMLButtonElement>(".navigator-panel button")!;
+    const firstOption = page.container.querySelector<HTMLInputElement>('.navigator-panel input[role="switch"]')!;
     expect(document.activeElement).toBe(firstOption);
     await act(async () => firstOption.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
     expect(page.container.querySelector(".navigator-panel")).toBeNull();

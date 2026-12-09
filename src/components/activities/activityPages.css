@@ -43,7 +43,6 @@
 .task-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .task-row { display: flex; align-items: center; min-width: 0; border: 0; border-radius: 10px; background: var(--hover-bg); }
 .task-toggle { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 8px 0 8px 12px; background: transparent; color: var(--text-main); text-align: left; }
-.task-toggle > svg { flex-shrink: 0; color: var(--text-muted); }
 .task-text { flex: 1; min-width: 0; font: 400 13px/1.45 var(--font-ui); overflow-wrap: anywhere; }
 .task-status { flex-shrink: 0; padding: 2px 5px; border: 0; border-radius: 4px; color: var(--text-muted); font: 600 9px/1.35 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; }
 .task-row > .activity-icon-button { color: var(--text-muted); }

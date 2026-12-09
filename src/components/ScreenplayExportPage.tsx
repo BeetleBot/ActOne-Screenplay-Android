@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Switch } from "@mui/material";
+import { Alert } from "@mui/material";
+import { ToggleSwitch } from "./ToggleSwitch";
 import { ButtonActionDock } from "./ActionDock";
 import type { ScreenplayExportSettings, ScreenplayFormat } from "../screenplay/screenplayTransfer";
 import "./exportPage.css";
@@ -92,33 +93,21 @@ export function ScreenplayExportPage({ title, onExport }: ScreenplayExportPagePr
         </div>
 
         <span className="screenplay-export-section-label">Options</span>
-        <div className="screenplay-option-row">
+        <label className="screenplay-option-row">
           <span className="screenplay-option-label">Include title page</span>
-          <Switch
-            checked={settings.titlePage}
-            disabled={exporting}
-            onChange={(e) => update({ titlePage: e.target.checked })}
-          />
-        </div>
+          <ToggleSwitch label="Include title page" checked={settings.titlePage} disabled={exporting} onChange={(checked) => update({ titlePage: checked })} />
+        </label>
 
         {settings.format === "fountain" && (
           <>
-            <div className="screenplay-option-row">
+            <label className="screenplay-option-row">
               <span className="screenplay-option-label">Section headings (#)</span>
-              <Switch
-                checked={settings.sections}
-                disabled={exporting}
-                onChange={(e) => update({ sections: e.target.checked })}
-              />
-            </div>
-            <div className="screenplay-option-row">
+              <ToggleSwitch label="Section headings (#)" checked={settings.sections} disabled={exporting} onChange={(checked) => update({ sections: checked })} />
+            </label>
+            <label className="screenplay-option-row">
               <span className="screenplay-option-label">Synopses (=)</span>
-              <Switch
-                checked={settings.synopses}
-                disabled={exporting}
-                onChange={(e) => update({ synopses: e.target.checked })}
-              />
-            </div>
+              <ToggleSwitch label="Synopses (=)" checked={settings.synopses} disabled={exporting} onChange={(checked) => update({ synopses: checked })} />
+            </label>
           </>
         )}
 

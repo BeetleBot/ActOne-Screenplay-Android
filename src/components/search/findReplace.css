@@ -11,6 +11,15 @@
 .find-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .find-options { position: absolute; bottom: calc(100% + 8px); right: 0; display: flex; flex-direction: column; gap: 2px; width: 192px; max-width: 100%; max-height: max(132px, calc(var(--app-height, 100dvh) - 180px)); overflow-y: auto; padding: var(--dock-padding-x); border-radius: var(--dock-panel-radius); background: var(--dock-surface); box-shadow: var(--dock-panel-shadow); }
 .find-options > button { justify-content: space-between; }
+.find-option-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  color: var(--dock-text);
+  font: 600 var(--dock-label-size)/1.3 var(--font-ui);
+}
 .find-options-dot { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-color); }
 .find-confirm { display: flex; align-items: center; width: 100%; height: var(--dock-control-size); }
 .find-confirm p { flex: 1; min-width: 0; max-height: var(--dock-control-size); overflow-y: auto; margin: 0; padding: 0 6px; font-size: var(--dock-meta-size); line-height: 1.35; overflow-wrap: anywhere; }

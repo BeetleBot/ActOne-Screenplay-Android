@@ -26,6 +26,23 @@ describe("Release Build and WebView Style Integrity", () => {
     expect(css).toMatch(/-webkit-appearance:\s*none/);
   });
 
+  it("positions screenplay structure layers and hit targets with bundled CSS", () => {
+    const css = fs.readFileSync(path.resolve(__dirname, "../editor/structureLines.css"), "utf-8");
+    expect(css).toMatch(/\.cm-android-structure-enabled \.cm-scroller\s*\{[^}]*position:\s*relative/);
+    expect(css).toMatch(/\.cm-android-structure-layer\s*\{[^}]*position:\s*absolute[^}]*top:\s*0[^}]*left:\s*0/);
+    expect(css).toMatch(/\.cm-android-structure-layer > \.cm-android-structure-line,\s*\.cm-android-structure-layer > \.cm-android-structure-hit\s*\{[^}]*position:\s*absolute/);
+  });
+
+  it("bundles switch geometry and visible PDF button states", () => {
+    const globals = fs.readFileSync(path.resolve(__dirname, "../index.css"), "utf-8");
+    expect(globals).toMatch(/\.toggle-switch\s*\{[^}]*position:\s*relative/);
+    expect(globals).toMatch(/\.toggle-switch > input\s*\{[^}]*position:\s*absolute[^}]*opacity:\s*0/);
+    expect(globals).toMatch(/\.toggle-switch > input:checked \+ \.toggle-switch-track::after\s*\{[^}]*transform:\s*translateX/);
+    const pdf = fs.readFileSync(path.resolve(__dirname, "../components/pdf/pdfExport.css"), "utf-8");
+    expect(pdf).toMatch(/\.pdf-style-toggles\s*\{[^}]*display:\s*inline-flex/);
+    expect(pdf).toMatch(/\.pdf-style-toggle\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--accent-color\)/);
+  });
+
   it("ensures vite.config.ts does not isolate MUI or Emotion into asynchronous chunks", () => {
     const viteConfigPath = path.resolve(__dirname, "../../vite.config.ts");
     const viteConfig = fs.readFileSync(viteConfigPath, "utf-8");

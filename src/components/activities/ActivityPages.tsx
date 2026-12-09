@@ -1,3 +1,4 @@
+import { ToggleSwitch } from "../ToggleSwitch";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { EditorView } from "@codemirror/view";
 import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
@@ -29,13 +30,13 @@ function TaskList({ tasks, onChange }: { tasks: TaskItem[]; onChange: (tasks: Ta
   const composing = useRef(false);
   const active = tasks.filter((task) => !task.completed);
   const completed = tasks.filter((task) => task.completed);
-  const toggle = (id: string) => onChange(tasks.map((task) => task.id === id
-    ? { ...task, completed: !task.completed, completedAt: task.completed ? undefined : Date.now() } : task));
+  const toggle = (id: string, completed: boolean) => onChange(tasks.map((task) => task.id === id
+    ? { ...task, completed, completedAt: completed ? Date.now() : undefined } : task));
   const row = (task: TaskItem) => <li key={task.id} className={`task-row${task.completed ? " task-completed" : ""}`}>
-    <button type="button" className="task-toggle" aria-label={task.text} aria-pressed={task.completed} onClick={() => toggle(task.id)}>
-      <Icon name={task.completed ? "checkCircle" : "circle"} size={20} />
+    <label className="task-toggle">
+      <ToggleSwitch label={task.text} checked={task.completed} onChange={(checked) => toggle(task.id, checked)} />
       <span className="task-text">{task.text}</span><span className="task-status">{task.completed ? "Completed" : "Pending"}</span>
-    </button>
+    </label>
     <button type="button" className="activity-icon-button" aria-label={`Delete task: ${task.text}`} onClick={() => onChange(tasks.filter((item) => item.id !== task.id))}><Icon name="close" size={18} /></button>
   </li>;
   return <div className="activity-tasks-body">

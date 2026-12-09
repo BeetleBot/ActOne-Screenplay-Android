@@ -28,7 +28,7 @@ async function mount(doc = "Bob bobby BOB Bob.", selected?: { anchor: number; he
   await act(async () => root.render(<ActionDock content={<FindReplaceControls editor={editor} keyboardVisible={keyboardVisible} onClose={onClose} />} />));
   const unmount = async () => { await act(async () => root.unmount()); editor.destroy(); host.remove(); editorHost.remove(); };
   cleanups.push(unmount);
-  const button = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((node) => node.getAttribute("aria-label") === label || node.textContent?.trim() === label)!;
+  const button = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input[role="switch"]')).find((node) => node.getAttribute("aria-label") === label || node.textContent?.trim() === label)!;
   const click = async (label: string) => { expect(button(label)).toBeDefined(); await act(async () => button(label).click()); };
   const input = (label: string) => host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
   const edit = async (label: string, text: string) => {

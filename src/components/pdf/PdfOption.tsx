@@ -1,4 +1,4 @@
-import { Switch } from "@mui/material";
+import { ToggleSwitch } from "../ToggleSwitch";
 
 interface PdfOptionProps {
   label: string;
@@ -8,9 +8,9 @@ interface PdfOptionProps {
 
 export function PdfOption({ label, checked, onChange }: PdfOptionProps) {
   return (
-    <div className="screenplay-option-row" style={{ margin: 0 }}>
+    <label className="screenplay-option-row">
       <span className="screenplay-option-label">{label}</span>
-      <Switch checked={checked} onChange={(_, value) => onChange(value)} />
-    </div>
+      <ToggleSwitch label={label} checked={checked} onChange={onChange} />
+    </label>
   );
 }

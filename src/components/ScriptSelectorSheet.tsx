@@ -90,7 +90,6 @@ export function ScriptSelectorSheet({
                   }}
                 >
                   <span>{fileName}</span>
-                  {isActive && <span>✓</span>}
                 </Button>
               );
             })}

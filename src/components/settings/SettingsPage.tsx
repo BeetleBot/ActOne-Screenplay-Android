@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { Icon } from "../Icons";
-import { Switch } from "@mui/material";
+import { ToggleSwitch } from "../ToggleSwitch";
 import type { EditorPreferences } from "./editorPreferences";
 import { SelectField } from "../SelectField";
 import { useAppearance } from "../../theme/AppearanceProvider";
@@ -17,7 +17,7 @@ export function SettingsPage({ onClose, preferences, onChange }: SettingsPagePro
   const backRef = useRef<HTMLButtonElement>(null);
   const appearance = useAppearance();
   const toggle = (key: keyof Pick<EditorPreferences, "autoSaveEnabled" | "autocompleteEnabled" | "smartQuotesEnabled" | "matchParenthesesEnabled" | "autoContdEnabled" | "hideMarkup" | "lineFocusEnabled" | "structureLinesEnabled">, label: string) =>
-    <label className="settings-row" key={key}><span>{label}</span><Switch checked={preferences[key]} onChange={(_, checked) => onChange({ [key]: checked })} slotProps={{ input: { "aria-label": label } }} /></label>;
+    <label className="settings-row" key={key}><span>{label}</span><ToggleSwitch label={label} checked={preferences[key]} onChange={(checked) => onChange({ [key]: checked })} /></label>;
 
   useEffect(() => { backRef.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
@@ -48,7 +48,7 @@ export function SettingsPage({ onClose, preferences, onChange }: SettingsPagePro
         <div className="settings-fonts" role="radiogroup" aria-label="Editor font">
           {([ ["courier-prime", "Courier Prime"], ["courier-prime-sans", "Courier Prime Sans"] ] as const).map(([value, label]) =>
             <button type="button" key={value} role="radio" aria-checked={preferences.fontFamily === value} className={`settings-font${preferences.fontFamily === value ? " selected" : ""}`} onClick={() => onChange({ fontFamily: value })}>
-              <span className="settings-font-label">{label}<Icon name={preferences.fontFamily === value ? "checkCircle" : "circle"} size={18} /></span>
+              <span className="settings-font-label">{label}<span className="settings-radio-dot" aria-hidden="true" /></span>
               <span className="settings-font-preview" style={{ fontFamily: `"${label}", var(--font-editor-indic), sans-serif` }}>INT. YOUR STORY - DAY</span>
             </button>)}
         </div>

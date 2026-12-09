@@ -59,7 +59,7 @@ describe("FixFormattingSheet", () => {
     const doneBtn = Array.from(res.container.querySelectorAll("button")).find(
       (b) => b.textContent?.trim() === "Done"
     );
-    expect(doneBtn).toBeDefined();
+    expect(doneBtn?.classList.contains("format-result-done")).toBe(true);
     await act(async () => {
       doneBtn?.click();
     });
