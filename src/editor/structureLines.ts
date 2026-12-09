@@ -284,9 +284,11 @@ class StructureGestures {
     const picker = document.createElement("div");
     picker.className = "cm-structure-picker";
     picker.setAttribute("aria-hidden", "true");
-    const left = Math.max(8, textLeft - 2);
+    const editor = this.view.dom;
+    const bounds = editor.getBoundingClientRect();
+    const left = Math.max(8, (textLeft - bounds.left) / this.view.scaleX - 2);
     picker.style.left = `${left}px`;
-    picker.style.width = `${Math.min(gesture.blocks.length * 104, window.innerWidth - left - 8)}px`;
+    picker.style.width = `${Math.min(gesture.blocks.length * 104, Math.max(0, editor.clientWidth - left - 8))}px`;
     for (const block of gesture.blocks) {
       const item = document.createElement("div");
       item.className = `cm-structure-picker-lane structure-${block.kind}`;
@@ -299,9 +301,10 @@ class StructureGestures {
       picker.append(item);
       this.items.push(item);
     }
-    document.body.append(picker);
+    editor.append(picker);
     const height = picker.offsetHeight;
-    picker.style.top = `${Math.max(8, Math.min(gesture.y - height / 2, window.innerHeight - height - 8))}px`;
+    const touchTop = (gesture.y - bounds.top) / this.view.scaleY;
+    picker.style.top = `${Math.max(8, Math.min(touchTop - height / 2, editor.clientHeight - height - 8))}px`;
     this.picker = picker;
   }
 

@@ -148,3 +148,21 @@
 .editor-bottom-dock.dock-hidden .bottom-dock-action-button.command:active { transform: scale(1); }
 
 @media (prefers-reduced-motion: reduce) { .action-dock, .dock-control, .dock-field { transition: none; animation: none; } }
+
+/* The dock measures its overlap. The clearance is part of the scroll range. */
+[data-dock-clearance] {
+  --dock-clearance: calc(var(--dock-overlap) + 12px);
+}
+
+:is(main, div)[data-dock-clearance]:not(.editor-host) {
+  padding-bottom: var(--dock-clearance);
+  scroll-padding-bottom: var(--dock-clearance);
+}
+
+.editor-host[data-dock-clearance] .cm-editor .cm-content {
+  padding-bottom: var(--dock-clearance);
+}
+
+.editor-host[data-dock-clearance] .cm-editor .cm-scroller {
+  scroll-padding-bottom: var(--dock-clearance);
+}

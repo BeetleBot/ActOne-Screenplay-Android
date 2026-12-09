@@ -130,7 +130,7 @@ body,
   width: 100%;
   max-width: 816px;
   margin: 0 auto;
-  padding: max(80px, calc(env(safe-area-inset-top) + 64px)) max(20px, env(safe-area-inset-right)) max(88px, calc(env(safe-area-inset-bottom) + 72px)) max(34px, calc(env(safe-area-inset-left) + 16px));
+  padding: max(80px, calc(env(safe-area-inset-top) + 64px)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(34px, calc(env(safe-area-inset-left) + 16px));
   caret-color: var(--text-main);
   color: var(--text-main);
   white-space: break-spaces;

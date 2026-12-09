@@ -101,7 +101,10 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           ]),
           ...(!propsRef.current.prose ? [EditorView.inputHandler.of((editor, from, to, text) => assistedInput(editor, from, to, text, propsRef.current.preferences) || screenplayTextInput(editor, from, to, text))] : []),
           EditorView.lineWrapping,
-          EditorView.scrollMargins.of(() => ({ top: 72, bottom: 80 })),
+          EditorView.scrollMargins.of(() => ({
+            top: 72,
+            bottom: Number.parseFloat(hostRef.current?.style.getPropertyValue("--dock-overlap") ?? "") || 0,
+          })),
           placeholder(propsRef.current.prose ? "Start writing…" : "INT. YOUR STORY - DAY"),
           EditorView.contentAttributes.of({
             "aria-label": propsRef.current.prose ? "Prose" : "Screenplay",

@@ -59,6 +59,6 @@ export function TitlePageEditorPage({ editor, onClose }: TitlePageEditorPageProp
         </label>; })}
       </div>
     </div>
-    <ButtonActionDock label="Apply Changes" icon="check" onClick={apply} />
+    <ButtonActionDock scrollTarget=".title-page-body" label="Apply Changes" icon="check" onClick={apply} />
   </div>;
 }

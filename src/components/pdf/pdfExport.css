@@ -131,11 +131,36 @@
   padding: 2px 8px;
 }
 
-.pdf-opacity-control .MuiSlider-root {
+.pdf-opacity-slider {
   display: block;
-  width: calc(100% - 16px);
-  margin: 0 8px;
-  color: var(--accent-color);
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+}
+
+.pdf-opacity-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border-strong);
+}
+
+.pdf-opacity-slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  appearance: none;
+  border: 2px solid var(--bg-app);
+  border-radius: 50%;
+  background: var(--accent-color);
+}
+
+.pdf-opacity-slider:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+  border-radius: 8px;
 }
 
 .pdf-image-select-btn {

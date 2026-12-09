@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Alert, Box, Slider, Typography } from "@mui/material";
+import { Alert, Box, Typography } from "@mui/material";
 import type { WatermarkSettings } from "../../pdf/pdfSettings";
 import { watermarkImage } from "../../pdf/watermarkImage";
 import { PdfOption } from "./PdfOption";
@@ -25,15 +25,16 @@ export function PdfWatermarkOptions({ settings, onChange }: PdfWatermarkOptionsP
         <span className="pdf-section-note">
           Opacity · {settings[key]}%
         </span>
-        <Slider
+        <input
+          className="pdf-opacity-slider"
+          type="range"
           aria-label={`${label} opacity`}
+          aria-valuetext={`${settings[key]}%`}
           value={settings[key]}
           min={10}
           max={100}
           step={5}
-          valueLabelDisplay="auto"
-          valueLabelFormat={(value) => `${value}%`}
-          onChange={(_, value) => change(key, value as number)}
+          onChange={(event) => change(key, event.currentTarget.valueAsNumber)}
         />
       </div>
     );

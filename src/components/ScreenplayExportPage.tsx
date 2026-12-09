@@ -133,6 +133,7 @@ export function ScreenplayExportPage({ title, onExport }: ScreenplayExportPagePr
       </main>
 
       <ButtonActionDock
+        scrollTarget=".screenplay-export-body"
         label={`Export ${formats.find((format) => format.id === settings.format)?.label}`}
         loadingLabel="Exporting…"
         successLabel="Export Successful"

@@ -473,6 +473,7 @@ export function SceneNavigatorPage({ title, source, editor, session, prose = fal
           </div>
         </div>
         <NavigatorActionDock
+          scrollTarget=".navigator-list"
           query={options.query}
           placeholder={prose ? "Search headings…" : "Search outline…"}
           activeFiltersCount={activeFilters}

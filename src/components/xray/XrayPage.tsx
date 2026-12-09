@@ -118,7 +118,7 @@ function CharacterEditor({ name, initial, onCancel, onSave }: {
         </div>
       </section>
     </div>
-    <DockSurface label="Character profile actions" className="xray-profile-dock">
+    <DockSurface label="Character profile actions" className="xray-profile-dock" scrollTarget=".xray-profile-form">
       <DockButton label="Cancel profile edits" onClick={onCancel}>Cancel</DockButton>
       <DockButton label="Save character profile" tone="primary" onClick={() => onSave(profile)}>Save</DockButton>
     </DockSurface>

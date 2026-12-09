@@ -192,7 +192,7 @@ export function PdfExportPage({
         </fieldset>
       </main>
 
-      <DockSurface className="pdf-export-actions" label="PDF actions">
+      <DockSurface className="pdf-export-actions" label="PDF actions" scrollTarget=".pdf-export-content">
         <DockButton ref={previewButton} disabled={busy} aria-busy={operation === "preview"}
           label={operation === "preview" ? "Preparing preview…" : "Preview PDF"}
           onClick={() => void run("preview")}>

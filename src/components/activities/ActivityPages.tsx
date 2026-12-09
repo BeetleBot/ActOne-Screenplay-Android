@@ -50,7 +50,7 @@ function TaskList({ tasks, onChange }: { tasks: TaskItem[]; onChange: (tasks: Ta
         {showCompleted && <ul className="task-list" aria-label="Completed tasks">{completed.map(row)}</ul>}
       </section>}
     </div>
-    <DockSurface className="task-composer" label="Task action dock">
+    <DockSurface className="task-composer" label="Task action dock" scrollTarget=".task-lists">
       <DockField>
         <input type="text" aria-label="New task" placeholder="Add a task…" value={input} onChange={(event) => setInput(event.target.value)}
           onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} />
@@ -110,7 +110,7 @@ export function ActivityPages({ page, title, source, notepad, parking, tasks, on
       <label className="activity-field-label" htmlFor={noteId}>Notes for this screenplay</label>
       <textarea id={noteId} className="activity-notepad" value={notepad} placeholder="Draft goals, beats, ideas, or a note for later…" onChange={(event) => onNotepadChange(event.target.value)} spellCheck />
     </div> : <>
-      <DockSurface className="activity-toolbar" label={page === "markers" ? "Marker action dock" : "Parking action dock"}>
+      <DockSurface className="activity-toolbar" scrollTarget=".activity-list" label={page === "markers" ? "Marker action dock" : "Parking action dock"}>
         {page === "markers" && <DockButton label="Filter marker colors" className="activity-filter-button" aria-pressed={Boolean(color)} aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((previous) => !previous)}><Icon name="filters" size={20} />{color && <b className="navigator-dock-badge">1</b>}</DockButton>}
         <DockField className="activity-search"><Icon name="search" size={18} />

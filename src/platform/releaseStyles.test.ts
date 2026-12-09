@@ -28,6 +28,8 @@ describe("Release Build and WebView Style Integrity", () => {
 
   it("positions screenplay structure layers and hit targets with bundled CSS", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "../editor/structureLines.css"), "utf-8");
+    expect(css).toMatch(/\.cm-android-structure-enabled\s*\{[^}]*isolation:\s*isolate/);
+    expect(css).toMatch(/\.cm-structure-picker\s*\{[^}]*position:\s*absolute/);
     expect(css).toMatch(/\.cm-android-structure-enabled \.cm-scroller\s*\{[^}]*position:\s*relative/);
     expect(css).toMatch(/\.cm-android-structure-layer\s*\{[^}]*position:\s*absolute[^}]*top:\s*0[^}]*left:\s*0/);
     expect(css).toMatch(/\.cm-android-structure-layer > \.cm-android-structure-line,\s*\.cm-android-structure-layer > \.cm-android-structure-hit\s*\{[^}]*position:\s*absolute/);
@@ -41,6 +43,13 @@ describe("Release Build and WebView Style Integrity", () => {
     const pdf = fs.readFileSync(path.resolve(__dirname, "../components/pdf/pdfExport.css"), "utf-8");
     expect(pdf).toMatch(/\.pdf-style-toggles\s*\{[^}]*display:\s*inline-flex/);
     expect(pdf).toMatch(/\.pdf-style-toggle\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--accent-color\)/);
+  });
+
+  it("bundles both parts of the Android watermark opacity slider", () => {
+    const css = fs.readFileSync(path.resolve(__dirname, "../components/pdf/pdfExport.css"), "utf-8");
+    expect(css).toMatch(/\.pdf-opacity-slider\s*\{[^}]*appearance:\s*none/);
+    expect(css).toMatch(/\.pdf-opacity-slider::-webkit-slider-runnable-track\s*\{[^}]*background:/);
+    expect(css).toMatch(/\.pdf-opacity-slider::-webkit-slider-thumb\s*\{[^}]*appearance:\s*none[^}]*background:/);
   });
 
   it("ensures vite.config.ts does not isolate MUI or Emotion into asynchronous chunks", () => {

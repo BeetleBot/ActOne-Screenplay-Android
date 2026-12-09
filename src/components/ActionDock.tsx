@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import React, { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { CircularProgress } from "@mui/material";
 import { Icon, type IconName } from "./Icons";
 import { ThemeLogo } from "./ThemeLogo";
@@ -6,7 +6,11 @@ import { commandCategoryHeading, filteredCommands, type WriterCommand } from "./
 import "./commandPaletteDock.css";
 import "./actionDock.css";
 
-interface DockSurfaceProps extends React.HTMLAttributes<HTMLElement> { label: string }
+interface DockSurfaceProps extends React.HTMLAttributes<HTMLElement> {
+  label: string;
+  /** Selector for the scroll area this dock floats over, relative to their shared parent. */
+  scrollTarget?: string;
+}
 interface DockFieldProps extends React.HTMLAttributes<HTMLDivElement> { children: React.ReactNode }
 interface DockButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
@@ -16,8 +20,39 @@ interface DockButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
 }
 
 /** Shared anatomy for every editor, search, composer and page-action dock. */
-export function DockSurface({ label, className = "", children, ...props }: DockSurfaceProps) {
-  return <nav {...props} className={`action-dock ${className}`.trim()} aria-label={label}>{children}</nav>;
+export function DockSurface({ label, className = "", children, scrollTarget, ...props }: DockSurfaceProps) {
+  const dockRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const dock = dockRef.current;
+    const parent = dock?.parentElement;
+    const scroll = scrollTarget && parent?.querySelector<HTMLElement>(scrollTarget);
+    if (!dock || !parent || !scroll) return;
+
+    const measure = () => {
+      const bar = dock.getBoundingClientRect();
+      const viewport = scroll.getBoundingClientRect();
+      const overlaps = bar.width > 0 && bar.height > 0 && bar.right > viewport.left
+        && bar.left < viewport.right && bar.bottom > viewport.top && bar.top < viewport.bottom;
+      scroll.toggleAttribute("data-dock-clearance", overlaps);
+      if (overlaps) scroll.style.setProperty("--dock-overlap", `${Math.ceil(viewport.bottom - bar.top)}px`);
+      else scroll.style.removeProperty("--dock-overlap");
+    };
+
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    observer?.observe(dock);
+    observer?.observe(scroll);
+    observer?.observe(parent);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      scroll.removeAttribute("data-dock-clearance");
+      scroll.style.removeProperty("--dock-overlap");
+    };
+  }, [scrollTarget]);
+
+  return <nav {...props} ref={dockRef} className={`action-dock ${className}`.trim()} aria-label={label}>{children}</nav>;
 }
 
 export function DockField({ className = "", children, ...props }: DockFieldProps) {
@@ -301,6 +336,7 @@ export function ActionDock({
       <DockSurface
         className={`editor-bottom-dock${effectiveVisible ? "" : " dock-hidden"}${isSearching ? " search-active" : ""}`}
         label={label}
+        scrollTarget=".editor-host"
       >
         {content ?? (actions ? actions.map(action => action.secondary ? (
           <div key={action.label} className="bottom-dock-doc-pill dock-split-pill">
@@ -463,6 +499,7 @@ export type EditorBottomBarProps = ActionDockProps;
 
 export interface ButtonActionDockProps {
   label: string;
+  scrollTarget?: string;
   loadingLabel?: string;
   successLabel?: string;
   isLoading?: boolean;
@@ -474,6 +511,7 @@ export interface ButtonActionDockProps {
 
 export function ButtonActionDock({
   label,
+  scrollTarget,
   loadingLabel = "Exporting…",
   successLabel = "Export Successful",
   isLoading = false,
@@ -483,7 +521,7 @@ export function ButtonActionDock({
   onClick,
 }: ButtonActionDockProps) {
   return (
-    <DockSurface className="action-dock-button" label="Action Dock">
+    <DockSurface className="action-dock-button" label="Action Dock" scrollTarget={scrollTarget}>
       <DockButton label={isLoading ? loadingLabel : isSuccess ? successLabel : label} tone="primary" aria-busy={isLoading}
         type="button"
         className={`action-dock-submit-btn${isSuccess ? " success" : ""}`}
@@ -509,6 +547,7 @@ export function ButtonActionDock({
 
 export interface NavigatorActionDockProps {
   query: string;
+  scrollTarget?: string;
   placeholder?: string;
   activeFiltersCount?: number;
   onQueryChange: (query: string) => void;
@@ -518,6 +557,7 @@ export interface NavigatorActionDockProps {
 
 export function NavigatorActionDock({
   query,
+  scrollTarget,
   placeholder = "Search outline…",
   activeFiltersCount = 0,
   onQueryChange,
@@ -525,7 +565,7 @@ export function NavigatorActionDock({
   onOpenDisplayOptions,
 }: NavigatorActionDockProps) {
   return (
-    <DockSurface className="action-dock-navigator" label="Outline navigation controls">
+    <DockSurface className="action-dock-navigator" label="Outline navigation controls" scrollTarget={scrollTarget}>
       <DockButton
         type="button"
         className={`bottom-dock-action-button navigator-dock-filter-btn navigator-filter-button${activeFiltersCount > 0 ? " active" : ""}`}

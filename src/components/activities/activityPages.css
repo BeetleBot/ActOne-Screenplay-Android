@@ -27,7 +27,6 @@
 .activity-list { flex: 1; width: 100%; max-width: 800px; min-height: 0; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; -webkit-overflow-scrolling: touch; }
 .activity-page-markers .activity-page-header p { display: none; }
 .activity-page-markers .activity-list, .activity-page-markers .activity-list-summary { max-width: 960px; }
-.activity-page-markers .activity-list, .activity-page-parking .activity-list { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .activity-filter-backdrop { position: absolute; inset: 0; z-index: 55; padding: 0; border: 0; background: rgba(0, 0, 0, .2); }
 .activity-page-markers .activity-color-filters { position: absolute; z-index: 60; bottom: calc(76px + env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); left: max(16px, env(safe-area-inset-left)); flex-wrap: wrap; width: auto; max-width: 500px; max-height: min(480px, calc(var(--app-height, 100dvh) - 150px)); padding: 16px; overflow-y: auto; border: 0; border-radius: var(--dock-panel-radius); background: var(--dock-surface); box-shadow: var(--dock-panel-shadow); }
 .marker-card { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 48px; margin: 0 0 6px; padding: 8px; border: 0; border-radius: 12px; background: var(--bg-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .03); color: var(--text-main); font-family: var(--font-ui); text-align: left; content-visibility: auto; contain-intrinsic-size: auto 64px; touch-action: pan-y; }
@@ -39,7 +38,7 @@
 .activity-tag { display: inline-flex; flex: 0 0 auto; max-width: 100%; padding: 1px 5px; border: 0; border-radius: 4px; background: var(--hover-bg); color: var(--text-muted); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
 .activity-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .activity-tasks-body { display: flex; flex: 1; flex-direction: column; gap: 12px; width: 100%; max-width: 800px; min-height: 0; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
-.task-lists { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(84px + env(safe-area-inset-bottom)); scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+.task-lists { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
 .task-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .task-row { display: flex; align-items: center; min-width: 0; border: 0; border-radius: 10px; background: var(--hover-bg); }
 .task-toggle { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 8px 0 8px 12px; background: transparent; color: var(--text-main); text-align: left; }

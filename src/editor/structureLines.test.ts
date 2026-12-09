@@ -100,7 +100,9 @@ describe("structure line navigation", () => {
   it("holds, follows the same finger across enlarged lanes, and jumps on release", () => {
     touch("touchstart", 16, 120);
     vi.advanceTimersByTime(HOLD_TEST_DELAY);
-    const lanes = [...document.querySelectorAll<HTMLElement>(".cm-structure-picker-lane")];
+    const picker = view.dom.querySelector(".cm-structure-picker");
+    expect(picker?.parentElement).toBe(view.dom);
+    const lanes = [...view.dom.querySelectorAll<HTMLElement>(".cm-structure-picker-lane")];
     expect(lanes.map((lane) => lane.textContent)).toEqual(["ActAct One", "SequenceArrival", "SceneINT. STATION - DAY"]);
     lanes.forEach((lane, index) => {
       vi.spyOn(lane, "getBoundingClientRect").mockReturnValue(new DOMRect(38 + index * 90, 80, 90, 88));

@@ -1,3 +1,9 @@
+/* Keep the rail and its touch targets below sibling app controls. */
+.cm-android-structure-enabled {
+  position: relative;
+  isolation: isolate;
+}
+
 /* Keep CodeMirror layer geometry in the bundled stylesheet for release WebViews. */
 .cm-android-structure-enabled .cm-scroller {
   position: relative;
@@ -60,8 +66,8 @@
 }
 
 .cm-structure-picker {
-  position: fixed;
-  z-index: 1100;
+  position: absolute;
+  z-index: 160;
   display: flex;
   min-height: 84px;
   padding: 4px;

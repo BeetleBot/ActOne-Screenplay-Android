@@ -3,7 +3,7 @@
 .title-page-header h1 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; }
 .title-page-icon-button { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-main); }
 .title-page-clear { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 8px; background: transparent; color: var(--text-main); font: 500 12px var(--font-ui); }
-.title-page-body { flex: 1; min-height: 0; width: 100%; max-width: 800px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 90px; }
+.title-page-body { flex: 1; min-height: 0; width: 100%; max-width: 800px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; }
 .title-page-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .title-page-field { display: flex; flex-direction: column; min-width: 0; gap: 6px; padding: 12px 14px 6px; border-radius: 12px; background: var(--bg-surface); }
 .title-page-field > span { color: var(--text-muted); font-size: 11px; font-weight: 600; }

@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { ActionDock, ButtonActionDock, NavigatorActionDock, type ActionDockProps } from "./ActionDock";
+import { ActionDock, ButtonActionDock, DockSurface, NavigatorActionDock, type ActionDockProps } from "./ActionDock";
 
 // @ts-expect-error React 19 testing flag
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -28,6 +28,44 @@ async function renderDock(props: Partial<ActionDockProps> = {}) {
 }
 
 describe("ActionDock", () => {
+  it("measures floating dock clearance and clears it when the dock no longer overlaps", async () => {
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    let dockTop = 530;
+    const geometry = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("action-dock")) return new DOMRect(10, dockTop, 280, 50);
+      if (this.classList.contains("test-scroll-area")) return new DOMRect(0, 90, 300, 510);
+      return new DOMRect();
+    });
+    let scroll: HTMLElement | null = null;
+    try {
+      await act(async () => root.render(<div>
+        <main className="test-scroll-area"><button>Last option</button></main>
+        <DockSurface scrollTarget=".test-scroll-area" label="Test dock">Actions</DockSurface>
+      </div>));
+      scroll = container.querySelector(".test-scroll-area");
+      expect(scroll?.hasAttribute("data-dock-clearance")).toBe(true);
+      expect(scroll?.style.getPropertyValue("--dock-overlap")).toBe("70px");
+
+      dockTop = 490;
+      window.dispatchEvent(new Event("resize"));
+      expect(scroll?.style.getPropertyValue("--dock-overlap")).toBe("110px");
+
+      dockTop = 600;
+      window.dispatchEvent(new Event("resize"));
+      expect(scroll?.hasAttribute("data-dock-clearance")).toBe(false);
+      expect(scroll?.style.getPropertyValue("--dock-overlap")).toBe("");
+
+      dockTop = 530;
+      window.dispatchEvent(new Event("resize"));
+    } finally {
+      await act(async () => root.unmount());
+      geometry.mockRestore();
+      container.remove();
+    }
+    expect(scroll?.hasAttribute("data-dock-clearance")).toBe(false);
+  });
+
   it("keeps Navigator search editable and focused when clearing, with working filter and display actions", async () => {
     const container = document.createElement("div"); document.body.appendChild(container);
     const root = createRoot(container);

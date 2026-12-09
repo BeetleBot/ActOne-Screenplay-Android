@@ -75,3 +75,39 @@ it("toggles each formatting option independently with native buttons", async () 
     delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
   }
 });
+
+it("changes each watermark opacity through its native range input", async () => {
+  const settings = defaultPdfSettings();
+  const onSettingsChange = vi.fn();
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const testGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    await act(async () => root.render(
+      <PdfExportPage source="" title="Draft" initialSettings={{
+        ...settings,
+        watermarkSettings: { ...settings.watermarkSettings, headerEnabled: true, footerEnabled: true, centerEnabled: true },
+      }} onSettingsChange={onSettingsChange} onExport={vi.fn()} />,
+    ));
+    await act(async () => host.querySelector<HTMLButtonElement>("#pdf-tab-2")?.click());
+    const ranges = [...host.querySelectorAll<HTMLInputElement>('input[type="range"]')];
+    expect(ranges).toHaveLength(3);
+    for (const [index, key] of (["headerOpacity", "footerOpacity", "centerOpacity"] as const).entries()) {
+      const range = ranges[index];
+      expect([range.min, range.max, range.step]).toEqual(["10", "100", "5"]);
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(range, "65");
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(onSettingsChange).toHaveBeenLastCalledWith(expect.objectContaining({
+        watermarkSettings: expect.objectContaining({ [key]: 65 }),
+      }));
+      expect(range.getAttribute("aria-valuetext")).toBe("65%");
+    }
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    delete testGlobal.IS_REACT_ACT_ENVIRONMENT;
+  }
+});
