@@ -226,6 +226,9 @@ export const lineTypesField = StateField.define<number[]>({
   },
 });
 
+// Keep large pasted lines editable without creating thousands of inline marks.
+const MAX_INLINE_DECORATION_LENGTH = 20_000;
+
 const TYPE_TO_CLASS: Record<number, string> = {
   [LINE_HEADING]: "cm-fountain-heading",
   [LINE_CHARACTER]: "cm-fountain-character",
@@ -270,9 +273,10 @@ export const computeFountainDecorations = (
 
     for (let i = startLine; i <= endLine; i++) {
     const line = doc.line(i);
-    const trimmed = line.text.trim();
     const type = lineTypes[i - 1];
-    const className = TYPE_TO_CLASS[type];
+    const className = type === LINE_SECTION
+      ? `cm-fountain-section cm-fountain-section-${line.text.trimStart().startsWith("##") ? 2 : 1}`
+      : TYPE_TO_CLASS[type];
 
     const lineDecos: { from: number, to: number, dec: Decoration }[] = [];
 
@@ -282,6 +286,12 @@ export const computeFountainDecorations = (
       lineDecos.push({ from: line.from, to: line.from, dec: Decoration.line({ class: className }) });
     }
 
+    if (line.length > MAX_INLINE_DECORATION_LENGTH) {
+      allDecos.push(...lineDecos);
+      continue;
+    }
+
+    const trimmed = line.text.trim();
     if (type === LINE_HEADING) {
       const sceneNumMatch = trimmed.match(/#([^#\s]+)#/);
       if (sceneNumMatch) {

@@ -404,3 +404,20 @@ describe("formatted and highlighted elements in classifyLines", () => {
   });
 });
 
+
+describe("oversized editor lines", () => {
+  it("preserves pasted source and decorates the next line without marking every inline token", () => {
+    const pasted = "**large** ".repeat(4_000);
+    const state = EditorState.create({ doc: "\n**Next line**" }).update({
+      changes: { from: 0, insert: pasted },
+    }).state;
+    const decorations = computeFountainDecorations(state, classifyLines(state.doc), false);
+    const classes: string[] = [];
+    decorations.between(0, state.doc.length, (_from, _to, decoration) => {
+      if (decoration.spec.class) classes.push(decoration.spec.class);
+    });
+    expect(state.doc.toString()).toBe(pasted + "\n**Next line**");
+    expect(classes.filter((name) => name === "cm-fountain-syntax")).toHaveLength(2);
+    expect(decorations.size).toBeLessThan(10);
+  });
+});

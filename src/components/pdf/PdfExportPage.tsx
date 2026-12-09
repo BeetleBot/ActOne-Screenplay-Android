@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@mui/material";
 import { defaultPdfSettings, validatePdfSettings, type PdfSettings } from "../../pdf/pdfSettings";
 import { availablePdfFonts, detectScripts, SCRIPT_FONTS } from "../../pdf/scriptFonts";
 import { PdfDocumentOptions } from "./PdfDocumentOptions";
 import { PdfFormattingOptions } from "./PdfFormattingOptions";
 import { PdfWatermarkOptions } from "./PdfWatermarkOptions";
-import { ButtonActionDock } from "../ActionDock";
+import { DockButton, DockSurface } from "../ActionDock";
 import "../exportPage.css";
 import "./pdfExport.css";
+
+import { PdfPreview } from "./PdfPreview";
 
 interface PdfExportPageProps {
   prose?: boolean;
@@ -42,7 +44,25 @@ export function PdfExportPage({
   const [fileName, setFileName] = useState(title);
   const [systemFonts, setSystemFonts] = useState<string[]>([]);
   const [error, setError] = useState("");
-  const [exporting, setExporting] = useState(false);
+  const [operation, setOperation] = useState<"preview" | "export" | null>(null);
+  const [preview, setPreview] = useState<Uint8Array | null>(null);
+  const exportTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const busy = operation !== null;
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const closePreview = useCallback(() => {
+    restoreFocus.current = true;
+    setPreview(null);
+  }, []);
+
+  useEffect(() => {
+    if (!preview && restoreFocus.current) {
+      previewButton.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [preview]);
+
+  useEffect(() => () => clearTimeout(exportTimer.current), []);
   const [exportSuccess, setExportSuccess] = useState(false);
 
   useEffect(() => {
@@ -67,30 +87,37 @@ export function PdfExportPage({
     setError("");
   }
 
-  async function exportFile() {
+  async function run(action: "preview" | "export") {
     const validation = validatePdfSettings(settings);
     if (validation) {
       setError(validation);
       setTab(prose ? 1 : 2);
       return;
     }
-    setExporting(true);
+    setOperation(action);
     setError("");
     try {
+      if (action === "preview") {
+        const { screenplayPdf } = await import("../../pdf/exportPdf");
+        setPreview(await screenplayPdf(source, settings, prose));
+        return;
+      }
       onSettingsChange(settings);
       const saved = await onExport(settings, fileName.trim() || title);
       if (saved) {
         setExportSuccess(true);
-        setTimeout(() => {
+        exportTimer.current = setTimeout(() => {
           setExportSuccess(false);
         }, 3000);
       }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
-      setExporting(false);
+      setOperation(null);
     }
   }
+
+  if (preview) return <PdfPreview bytes={preview} onClose={closePreview} />;
 
   return (
     <div className="pdf-export-fullscreen" role="dialog" aria-modal="true" aria-labelledby="pdf-export-title">
@@ -112,7 +139,7 @@ export function PdfExportPage({
             aria-selected={tab === index}
             id={`pdf-tab-${index}`}
             aria-controls={`pdf-panel-${index}`}
-            disabled={exporting}
+            disabled={busy}
             className={`pdf-tab-btn${tab === index ? " active" : ""}`}
             onClick={() => setTab(index)}
           >
@@ -122,7 +149,7 @@ export function PdfExportPage({
       </nav>
 
       <main className="pdf-export-content">
-        <fieldset className="pdf-export-fieldset" disabled={exporting}>
+        <fieldset className="pdf-export-fieldset" disabled={busy}>
           <div className="pdf-options-stack">
             {error && <Alert severity="error" role="alert" sx={{ borderRadius: "12px" }}>{error}</Alert>}
 
@@ -156,7 +183,7 @@ export function PdfExportPage({
             <button
               type="button"
               onClick={() => update(defaultPdfSettings())}
-              disabled={exporting}
+              disabled={busy}
               className="pdf-reset-btn"
             >
               Reset PDF options
@@ -165,14 +192,18 @@ export function PdfExportPage({
         </fieldset>
       </main>
 
-      <ButtonActionDock
-        label="Export to PDF"
-        loadingLabel="Exporting…"
-        successLabel="Export Successful"
-        isLoading={exporting}
-        isSuccess={exportSuccess}
-        onClick={() => void exportFile()}
-      />
+      <DockSurface className="pdf-export-actions" label="PDF actions">
+        <DockButton ref={previewButton} disabled={busy} aria-busy={operation === "preview"}
+          label={operation === "preview" ? "Preparing preview…" : "Preview PDF"}
+          onClick={() => void run("preview")}>
+          {operation === "preview" ? "Preparing preview…" : "Preview PDF"}
+        </DockButton>
+        <DockButton tone="primary" disabled={busy || exportSuccess} aria-busy={operation === "export"}
+          label={operation === "export" ? "Exporting…" : exportSuccess ? "Export successful" : "Export PDF"}
+          onClick={() => void run("export")}>
+          {operation === "export" ? "Exporting…" : exportSuccess ? "Export successful" : "Export PDF"}
+        </DockButton>
+      </DockSurface>
     </div>
   );
 }

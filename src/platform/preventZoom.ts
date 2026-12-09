@@ -8,7 +8,7 @@ export function initPreventZoom(): () => void {
 
   // Intercept multi-touch touchstart / touchmove (pinch gestures)
   const handleTouch = (event: TouchEvent) => {
-    if (event.touches.length > 1) {
+    if (event.cancelable && event.touches.length > 1) {
       event.preventDefault();
     }
   };

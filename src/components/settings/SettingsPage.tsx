@@ -16,7 +16,7 @@ export function SettingsPage({ onClose, preferences, onChange }: SettingsPagePro
   const titleId = useId();
   const backRef = useRef<HTMLButtonElement>(null);
   const appearance = useAppearance();
-  const toggle = (key: keyof Pick<EditorPreferences, "autoSaveEnabled" | "autocompleteEnabled" | "smartQuotesEnabled" | "matchParenthesesEnabled" | "autoContdEnabled" | "hideMarkup" | "lineFocusEnabled">, label: string) =>
+  const toggle = (key: keyof Pick<EditorPreferences, "autoSaveEnabled" | "autocompleteEnabled" | "smartQuotesEnabled" | "matchParenthesesEnabled" | "autoContdEnabled" | "hideMarkup" | "lineFocusEnabled" | "structureLinesEnabled">, label: string) =>
     <label className="settings-row" key={key}><span>{label}</span><Switch checked={preferences[key]} onChange={(_, checked) => onChange({ [key]: checked })} slotProps={{ input: { "aria-label": label } }} /></label>;
 
   useEffect(() => { backRef.current?.focus({ preventScroll: true }); }, []);
@@ -77,6 +77,7 @@ export function SettingsPage({ onClose, preferences, onChange }: SettingsPagePro
           onChange={(value) => onChange({ paginationPaperSize: value as EditorPreferences["paginationPaperSize"] })} />
         <p className="settings-pagination-note">Paper size used for screenplay page numbers. Editor width and PDF export size stay independent.</p>
         {toggle("hideMarkup", "Hide Markup")}
+        {toggle("structureLinesEnabled", "Show structure lines")}
         {toggle("lineFocusEnabled", "Line Focus")}
       </section>
     </div>

@@ -710,6 +710,41 @@ mod tests {
     }
 
     #[test]
+    fn reopens_desktop_bundle_after_mobile_resave() {
+        let bytes = include_bytes!("../tests/fixtures/Indian-Languages.actone");
+        let desktop = unpack(bytes, Some("Indian Languages")).unwrap();
+        assert_eq!(desktop.scripts[0].file_name, "files/Four Voices.fountain");
+        assert!(desktop.scripts[0].content.chars().any(|ch| !ch.is_ascii()));
+        let mobile = unpack(&pack(&desktop.scripts, &desktop.settings).unwrap(), None).unwrap();
+        assert_eq!(mobile.scripts[0].content, desktop.scripts[0].content);
+        assert_eq!(mobile.settings, desktop.settings);
+    }
+
+    #[test]
+    fn failed_atomic_replacement_preserves_existing_bundle_and_recoverable_bytes() {
+        let dir = std::env::temp_dir().join(format!("actone-replace-failure-{}", std::process::id()));
+        let destination = dir.join("blocked.actone");
+        std::fs::create_dir_all(&destination).unwrap();
+        let original_path = destination.join("original.actone");
+        let original = include_bytes!("../tests/fixtures/Indian-Languages.actone");
+        std::fs::write(&original_path, original).unwrap();
+        let mut replacement = unpack(original, None).unwrap();
+        replacement.scripts[0].content = "INT. REPLACEMENT - DAY".into();
+
+        let error = save(&destination, &replacement.scripts, &replacement.settings).unwrap_err();
+        assert!(error.contains("Original preserved"));
+        assert_eq!(std::fs::read(original_path).unwrap(), original);
+        let pending = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| path.extension().is_some_and(|ext| ext == "tmp"))
+            .unwrap();
+        let recovered = unpack(&std::fs::read(pending).unwrap(), None).unwrap();
+        assert_eq!(recovered.scripts[0].content, "INT. REPLACEMENT - DAY");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn atomic_save_writes_valid_bundle_without_leftover_temp_files() {
         let dir = std::env::temp_dir().join(format!("actone-android-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();

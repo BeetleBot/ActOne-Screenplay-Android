@@ -28,6 +28,20 @@ describe("mobile appearance palettes", () => {
     expect(resolveColorMode("dark", false)).toBe("dark");
   });
 
+  it("publishes distinct desktop-style structure colors in each active palette", () => {
+    const root = document.documentElement;
+    const readLines = () => ["section", "subsection", "scene"].map((lane) =>
+      root.style.getPropertyValue(`--structure-line-${lane}`));
+    applyAppearance({ mode: "light", family: "classic" }, false);
+    expect(readLines()).toEqual(["hsl(220, 85%, 42%)", "hsl(355, 85%, 42%)", "hsl(100, 85%, 44%)"]);
+    applyAppearance({ mode: "dark", family: "classic" }, false);
+    expect(new Set(readLines()).size).toBe(3);
+    expect(readLines()[0]).toBe("hsl(195, 85%, 60%)");
+    applyAppearance({ mode: "light", family: "material" }, false, { ...palettes.material.light, accent: "#6f3b9d" });
+    expect(readLines()[0]).toBe("#6f3b9d");
+    expect(new Set(readLines()).size).toBe(3);
+  });
+
   for (const family of Object.keys(palettes) as ThemeFamily[]) {
     for (const mode of ["light", "dark"] as ColorMode[]) {
       it(`keeps ${family} ${mode} text and actions readable across surfaces`, () => {

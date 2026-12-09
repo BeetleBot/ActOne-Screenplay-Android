@@ -41,12 +41,12 @@ describe("Settings", () => {
       expect(host.textContent).not.toMatch(/Typewriter|Timeline|Zoom|Spellcheck/);
       await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Editor font"] [role="radio"]')!.click());
       expect(readEditorPreferences().fontFamily).toBe("courier-prime");
-      for (const label of ["Autocomplete", "Smart Quotes", "Auto-match ( )", "Auto (CONT'D)", "Hide Markup", "Line Focus"]) {
+      for (const label of ["Autocomplete", "Smart Quotes", "Auto-match ( )", "Auto (CONT'D)", "Hide Markup", "Show structure lines", "Line Focus"]) {
         const control = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
         expect(control).not.toBeNull();
         await act(async () => control.click());
       }
-      expect(readEditorPreferences()).toMatchObject({ autocompleteEnabled: true, smartQuotesEnabled: true, matchParenthesesEnabled: false, autoContdEnabled: false, hideMarkup: true, lineFocusEnabled: true });
+      expect(readEditorPreferences()).toMatchObject({ autocompleteEnabled: true, smartQuotesEnabled: true, matchParenthesesEnabled: false, autoContdEnabled: false, hideMarkup: true, structureLinesEnabled: true, lineFocusEnabled: true });
       const railBehaviour = host.querySelector<HTMLButtonElement>('#rail-behaviour')!;
       await act(async () => railBehaviour.click());
       const pageBased = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="option"]')).find((option) => option.textContent === "Page Based")!;

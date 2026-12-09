@@ -1,0 +1,102 @@
+/* Editor-only structure marks use the existing screenplay margin. */
+.cm-android-structure-layer {
+  pointer-events: none;
+}
+
+.cm-android-structure-line {
+  border-radius: 9999px;
+  background-color: var(--structure-guide);
+}
+
+/* Long enclosing guides recede so the three strokes never read as a frame. */
+.cm-android-structure-line.structure-section {
+  --structure-guide: color-mix(in srgb, var(--structure-ink) 55%, transparent);
+}
+
+.cm-android-structure-line.structure-subsection {
+  --structure-guide: color-mix(in srgb, var(--structure-ink) 58%, transparent);
+}
+
+.cm-android-structure-line.structure-scene {
+  --structure-guide: color-mix(in srgb, var(--structure-ink) 65%, transparent);
+}
+
+.cm-android-structure-hit {
+  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: pointer;
+}
+
+.structure-section { --structure-ink: var(--structure-line-section, hsl(220, 85%, 42%)); }
+.structure-subsection { --structure-ink: var(--structure-line-subsection, hsl(355, 85%, 42%)); }
+.structure-scene { --structure-ink: var(--structure-line-scene, hsl(100, 85%, 44%)); }
+
+.editor-host {
+  container-type: inline-size;
+}
+
+@container (min-width: 768px) {
+  .cm-android-structure-enabled .cm-fountain-section-1 {
+    margin-left: -72px;
+  }
+
+  .cm-android-structure-enabled .cm-fountain-section-2 {
+    margin-left: -64px;
+  }
+}
+
+.cm-structure-picker {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  min-height: 84px;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: var(--dock-panel-shadow);
+  pointer-events: none;
+  user-select: none;
+}
+
+.cm-structure-picker-lane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 6px;
+  border-radius: 8px;
+}
+
+.cm-structure-picker-lane::before {
+  content: "";
+  width: 3px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--structure-ink);
+}
+
+.cm-structure-picker-lane strong {
+  color: var(--text-muted);
+  font: 700 10px/1.25 var(--font-ui);
+  text-transform: uppercase;
+}
+
+.cm-structure-picker-lane span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 600 11px/1.3 var(--font-ui);
+}
+
+.cm-structure-picker-lane.is-selected {
+  background: var(--selection-bg);
+  color: var(--text-main);
+  outline: 1px solid var(--accent-color);
+  outline-offset: -1px;
+}

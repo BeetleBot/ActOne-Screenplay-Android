@@ -11,6 +11,7 @@ export interface EditorPreferences {
   matchParenthesesEnabled: boolean;
   autoContdEnabled: boolean;
   hideMarkup: boolean;
+  structureLinesEnabled: boolean;
   lineFocusEnabled: boolean;
 }
 
@@ -19,7 +20,7 @@ export const defaultEditorPreferences: EditorPreferences = {
   paginationPaperSize: "letter",
   fontFamily: "courier-prime-sans", autoSaveEnabled: true, autoSaveInterval: 300_000,
   autocompleteEnabled: false, smartQuotesEnabled: false, matchParenthesesEnabled: true,
-  autoContdEnabled: true, hideMarkup: false, lineFocusEnabled: false,
+  autoContdEnabled: true, hideMarkup: false, structureLinesEnabled: false, lineFocusEnabled: false,
 };
 
 export const autoSaveIntervals = [30_000, 60_000, 120_000, 300_000] as const;
@@ -31,6 +32,7 @@ const storageKeys: Record<keyof EditorPreferences, string> = {
   smartQuotesEnabled: "actone-smart-quotes-enabled", matchParenthesesEnabled: "actone-match-parentheses-enabled",
   autoContdEnabled: "actone-auto-contd-enabled", hideMarkup: "actone-hide-syntax-enabled",
   lineFocusEnabled: "actone-line-focus-enabled",
+  structureLinesEnabled: "actone-structure-lines-enabled",
 };
 
 export function readEditorPreferences(): EditorPreferences {

@@ -24,6 +24,29 @@ export const palettes: Record<ThemeFamily, Record<ColorMode, PaletteColors>> = {
   },
 };
 
+/** Desktop's accent-based structure hues, using the active Android palette. */
+export function structureLineColors(accent: string, mode: ColorMode) {
+  const [red, green, blue] = [1, 3, 5].map((start) => Number.parseInt(accent.slice(start, start + 2), 16) / 255);
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const range = max - min;
+  const saturation = range ? range / (1 - Math.abs(max + min - 1)) : 0;
+  const dark = mode === "dark";
+  // Near-white and near-black accents can have high HSL saturation yet look neutral.
+  const monochrome = saturation < 0.12 || range < 0.04;
+  const baseHue = monochrome ? (dark ? 195 : 220) : (
+    (max === red ? (green - blue) / range
+      : max === green ? 2 + (blue - red) / range
+        : 4 + (red - green) / range) * 60 + 360
+  ) % 360;
+  const strength = monochrome ? 85 : Math.max(65, saturation * 100);
+  return {
+    section: monochrome ? `hsl(${baseHue}, ${strength}%, ${dark ? 60 : 42}%)` : accent,
+    subsection: `hsl(${(baseHue + 135) % 360}, ${Math.max(75, strength)}%, ${dark ? 58 : 42}%)`,
+    scene: `hsl(${(baseHue + 240) % 360}, ${strength}%, ${dark ? 62 : 44}%)`,
+  };
+}
+
 const preferenceKey = "actone-mobile-appearance";
 export function readAppearance(): Appearance {
   try {

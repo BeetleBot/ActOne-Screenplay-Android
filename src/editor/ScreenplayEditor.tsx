@@ -14,6 +14,7 @@ import {
 } from "./fountainCommands";
 import { formatSelection } from "./touchCommands";
 import { rail, railBehaviourEffect } from "./rail";
+import { structureLines, structureLinesCompartment } from "./structureLines";
 import { autoContdField, updateAutoContdEffect } from "./autoContd";
 import { cachedCharactersField, cachedLocationsField, touchAutocomplete } from "./inlineAutocomplete";
 import { assistedBeforeInput, assistedInput, lineFocus, smartQuotes } from "./writingAssistance";
@@ -76,6 +77,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
           autoContdField,
           assistance.current.of(assistanceExtensions(propsRef.current.preferences)),
           rail(() => {}, propsRef.current.preferences.railBehaviour),
+          structureLinesCompartment.of(structureLines(propsRef.current.preferences.structureLinesEnabled)),
           ]),
           history(),
           parkingHistory(propsRef.current.initialParking ?? []),
@@ -118,6 +120,7 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
             },
           }),
           EditorView.updateListener.of((update) => {
+              if (propsRef.current.sessionKey !== sessionKey) return;
             if (update.transactions.some((transaction) => transaction.effects.some((effect) => effect.is(parkingEffect)))) {
               propsRef.current.onParkingChange?.(update.state.field(parkingField));
             }
@@ -208,6 +211,14 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
       updateAutoContdEffect.of(props.preferences.autoContdEnabled),
     ] });
   }, [props.preferences, viewRef]);
+
+  useEffect(() => {
+    if (!propsRef.current.prose) {
+      viewRef.current?.dispatch({
+        effects: structureLinesCompartment.reconfigure(structureLines(props.preferences.structureLinesEnabled)),
+      });
+    }
+  }, [props.preferences.structureLinesEnabled, viewRef]);
 
   return (
     <><section

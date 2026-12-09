@@ -1218,6 +1218,14 @@ mod tests {
     }
 
     #[test]
+    fn exports_nested_tight_lists_with_following_content() {
+        let md = "# Profiles\n\n- **Role:** Builder\n- **Tasks:**\n  - [x] Use `code`.\n  - [ ] Add [notes](https://example.com).\n\n## Next section\n\nAfter the list.\n";
+        let bytes = render(md).unwrap();
+        assert!(bytes.starts_with(b"%PDF"));
+        assert!(String::from_utf8_lossy(&bytes).contains("example.com"));
+    }
+
+    #[test]
     fn exports_empty_document() {
         let bytes = render("").unwrap();
         assert!(bytes.starts_with(b"%PDF"));

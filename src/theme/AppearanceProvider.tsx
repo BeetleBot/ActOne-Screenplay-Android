@@ -3,7 +3,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { invoke } from "@tauri-apps/api/core";
 import { createAppTheme } from "./theme";
-import { palettes, parseMaterialPalette, readMaterialPalette, readAppearance, resolveColorMode, saveAppearance, type Appearance, type ColorMode, type PaletteColors } from "./palettes";
+import { palettes, parseMaterialPalette, readMaterialPalette, readAppearance, resolveColorMode, saveAppearance, structureLineColors, type Appearance, type ColorMode, type PaletteColors } from "./palettes";
 
 interface AppearanceContextValue extends Appearance { resolvedMode: ColorMode; updateAppearance: (patch: Partial<Appearance>) => void }
 const AppearanceContext = createContext<AppearanceContextValue>({ mode: "auto", family: "classic", resolvedMode: "light", updateAppearance: () => {} });
@@ -16,12 +16,16 @@ export function applyAppearance(appearance: Appearance, systemDark: boolean, ove
   root.dataset.colorMode = mode;
   root.dataset.themeFamily = appearance.family;
   root.style.colorScheme = mode;
+  const structure = structureLineColors(colors.accent, mode);
   const tokens = {
     "--bg-app": colors.app, "--bg-surface": colors.surface, "--bg-surface-elevated": colors.elevated,
     "--text-main": colors.text, "--text-muted": colors.muted, "--border-color": colors.border,
     "--border-strong": colors.strong, "--hover-bg": colors.hover, "--selection-bg": colors.selection,
     "--accent-color": colors.accent, "--on-accent": colors.onAccent, "--highlight-bg": colors.highlight,
     "--success-color": colors.success, "--success-bg": colors.successBg,
+    "--structure-line-section": structure.section,
+    "--structure-line-subsection": structure.subsection,
+    "--structure-line-scene": structure.scene,
   };
   Object.entries(tokens).forEach(([key, value]) => root.style.setProperty(key, value));
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors.app);

@@ -275,7 +275,9 @@ export function App() {
     if (currentProjectRef.current) {
       if (isDirty.current || pendingSave.current) {
         await pendingSave.current;
-        if (isDirty.current && !await saveCurrentProject()) return;
+        while (isDirty.current) {
+          if (!await saveCurrentProject()) return;
+        }
       }
     }
     setFindOpen(false);
@@ -772,7 +774,15 @@ export function App() {
     },
   ];
 
-  const isProse = project?.bundle.scripts[project.activeScript]?.type === "markdown";
+  const activeDocument = project?.bundle.scripts[project.activeScript];
+  const isProse = activeDocument?.type === "markdown";
+
+  function currentEditorProject() {
+    const current = currentProjectRef.current;
+    return current && current.id === project?.id
+      && current.bundle.scripts[current.activeScript]?.fileName === activeDocument?.fileName
+      ? current : null;
+  }
   const visibleCommands = commands.filter((command) => !isProse || !["find", "xray", "titlePage", "fixFormatting", "screenplayExport"].includes(command.id)).map((command) =>
     command.id === "markup" && isProse ? { ...command, label: `${prosePreview ? "Show Markdown source" : "Show live preview"}`, run: () => setProsePreview((preview) => !preview) } : command);
   if (isProse) visibleCommands.push({ id: "exportMarkdown", category: "File", label: "Export Markdown", keywords: "md prose save", run: () => void perform(async () => {
@@ -878,21 +888,17 @@ export function App() {
               initialParking={readParking(project)}
               onParkingChange={(items) => persistActivityData("parking", items)}
               onChange={(text, cursor) => {
+                const current = currentEditorProject();
+                if (!current) return;
                 setHeaderVisible(false);
-                if (currentProjectRef.current) {
-                  lastEditTime.current = Date.now();
-                  isDirty.current = true;
-                  setStatus("Unsaved changes");
-                  commit(updateProjectText(currentProjectRef.current, text, cursor));
-                }
+                lastEditTime.current = Date.now();
+                isDirty.current = true;
+                setStatus("Unsaved changes");
+                commit(updateProjectText(current, text, cursor));
               }}
               onCursorChange={(cursor) => {
-                if (currentProjectRef.current) {
-                  currentProjectRef.current = {
-                    ...currentProjectRef.current,
-                    cursor,
-                  };
-                }
+                const current = currentEditorProject();
+                if (current) currentProjectRef.current = { ...current, cursor };
               }}
               onUserScroll={() => {
                 setHeaderVisible(true);
