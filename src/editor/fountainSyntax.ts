@@ -226,6 +226,8 @@ export const lineTypesField = StateField.define<number[]>({
   },
 });
 
+const SCENE_NUMBER_RE = /#([^#\s]+)#/;
+
 // Keep large pasted lines editable without creating thousands of inline marks.
 const MAX_INLINE_DECORATION_LENGTH = 20_000;
 
@@ -293,7 +295,7 @@ export const computeFountainDecorations = (
 
     const trimmed = line.text.trim();
     if (type === LINE_HEADING) {
-      const sceneNumMatch = trimmed.match(/#([^#\s]+)#/);
+      const sceneNumMatch = trimmed.match(SCENE_NUMBER_RE);
       if (sceneNumMatch) {
         const num = sceneNumMatch[1].trim();
         lineDecos.push({

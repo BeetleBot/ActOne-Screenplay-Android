@@ -26,6 +26,7 @@ pub enum Block {
     Blockquote(Vec<Block>),
     CodeBlock { lang: String, text: String },
     Table { alignments: Vec<Align>, header: Vec<RichString>, rows: Vec<Vec<RichString>> },
+    Image { url: String, alt: String },
     HorizontalRule,
     RawHtml(String),
     FootnoteDefinition { label: String, blocks: Vec<Block> },
@@ -109,9 +110,42 @@ fn parse_blocks<'a>(
             Event::Start(tag) => match tag {
                 Tag::Paragraph => {
                     *index += 1;
-                    let rs = parse_inline(src, events, index, TagEnd::Paragraph);
-                    if !rs.elements.is_empty() {
-                        blocks.push(Block::Paragraph(rs));
+                    // Imported images occupy a paragraph of their own. Keep inline
+                    // images in mixed text as descriptions, as before.
+                    let image = if let Some((Event::Start(Tag::Image { dest_url, .. }), _)) =
+                        events.get(*index)
+                    {
+                        let url = dest_url.to_string();
+                        let mut end = *index + 1;
+                        let mut alt = String::new();
+                        while end < events.len()
+                            && !matches!(events[end].0, Event::End(TagEnd::Image))
+                        {
+                            if let Event::Text(text) = &events[end].0 {
+                                alt.push_str(text);
+                            }
+                            end += 1;
+                        }
+                        if matches!(
+                            events.get(end + 1).map(|e| &e.0),
+                            Some(Event::End(TagEnd::Paragraph))
+                        ) && url.starts_with("data:image/")
+                        {
+                            Some((url, alt, end + 2))
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    };
+                    if let Some((url, alt, end)) = image {
+                        *index = end;
+                        blocks.push(Block::Image { url, alt });
+                    } else {
+                        let rs = parse_inline(src, events, index, TagEnd::Paragraph);
+                        if !rs.elements.is_empty() {
+                            blocks.push(Block::Paragraph(rs));
+                        }
                     }
                 }
                 Tag::Heading { level, .. } => {

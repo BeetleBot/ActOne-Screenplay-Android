@@ -158,7 +158,8 @@
 .dock-dropup-item-arrow { color: var(--dock-secondary-text); flex-shrink: 0; margin-left: 8px; }
 .dock-dropup-empty { padding: 18px 12px; text-align: center; font-size: var(--dock-label-size); color: var(--dock-secondary-text); }
 
-.editor-bottom-dock.search-active .dock-dropup-list {
+.editor-bottom-dock.search-active .dock-dropup-list,
+.editor-bottom-dock.insert-active .dock-dropup-list {
   display: flex;
   flex-direction: column;
   bottom: calc(100% + 8px);
@@ -214,7 +215,8 @@
 .command-category-heading { flex: 0 0 auto; margin: 10px 0 2px; padding: 4px 12px; color: var(--text-muted); font: 700 10px/24px var(--font-ui); letter-spacing: .05em; text-transform: uppercase; list-style: none; }
 .command-category-heading:first-child { margin-top: 0; }
 
-.editor-bottom-dock.search-active .dock-dropup-item {
+.editor-bottom-dock.search-active .dock-dropup-item,
+.editor-bottom-dock.insert-active .dock-dropup-item {
   flex: 0 0 auto;
   min-height: 48px;
   margin: 0;

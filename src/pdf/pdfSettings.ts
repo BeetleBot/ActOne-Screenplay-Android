@@ -1,3 +1,5 @@
+import { DEFAULT_PROSE_EXPORT_STYLE, PROSE_EXPORT_STYLES } from "../constants/proseExportStyles";
+
 export interface ElementFormat {
   bold: boolean;
   italic: boolean;
@@ -32,6 +34,7 @@ export interface WatermarkSettings {
 export interface PdfSettings {
   paperSize: "letter" | "a4";
   fontFamily: "courier-prime" | "courier-prime-sans";
+  proseStyle: string;
   exportTitlePage: boolean;
   exportSections: boolean;
   exportSynopses: boolean;
@@ -51,7 +54,7 @@ export function defaultPdfSettings(): PdfSettings {
     }]),
   ) as ElementFormats;
   return {
-    paperSize: "letter", fontFamily: "courier-prime", exportTitlePage: true,
+    paperSize: "letter", fontFamily: "courier-prime", proseStyle: DEFAULT_PROSE_EXPORT_STYLE, exportTitlePage: true,
     exportSections: false, exportSynopses: false, exportSceneColors: false,
     scenePageBreaks: false, sceneNumberMode: "left_side", autoContd: true,
     elementFormats, scriptFonts: {},
@@ -85,6 +88,7 @@ export function pdfSettingsFromProject(saved: Record<string, unknown>): PdfSetti
   } as PdfSettings;
   if (!["letter", "a4"].includes(result.paperSize)) result.paperSize = defaults.paperSize;
   if (!["courier-prime", "courier-prime-sans"].includes(result.fontFamily)) result.fontFamily = defaults.fontFamily;
+  if (!PROSE_EXPORT_STYLES.some((style) => style.id === result.proseStyle)) result.proseStyle = defaults.proseStyle;
   if (!["off", "left_side", "mirror"].includes(result.sceneNumberMode)) result.sceneNumberMode = defaults.sceneNumberMode;
   return result;
 }

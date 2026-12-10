@@ -36,6 +36,9 @@
 .mobile-canvas .default-sidebar-trigger,
 .mobile-canvas .layer-ui__library,
 .mobile-canvas [data-testid="addToLibrary"],
+.mobile-canvas .help-icon,
+.mobile-canvas [data-testid="help-icon"],
+.excalidraw .HelpDialog,
 .mobile-canvas .App-toolbar__extra-tools-dropdown [data-testid="toolbar-laser"] ~ * {
   display: none;
 }

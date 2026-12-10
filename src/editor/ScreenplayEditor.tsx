@@ -22,10 +22,12 @@ import type { EditorPreferences } from "../components/settings/editorPreferences
 import { parkingEffect, parkingField, parkingHistory, type ParkedItem } from "../components/activities/activityModel";
 import { installSelectionActions, SelectionContextMenu, type SelectionMenuState } from "../components/activities/SelectionActions";
 
-import { proseSoftwareEnter, proseExtensions } from "./prose/ProseEditor";
+import { proseSoftwareEnter, proseExtensions, setProseImages } from "./prose/ProseEditor";
+import type { ProseImageRegistry } from "../utils/proseAssets";
 
 interface ScreenplayEditorProps {
   prose?: boolean;
+  proseImages?: ProseImageRegistry;
   sessionKey: string;
   initialText: string;
   initialCursor: number;
@@ -152,6 +154,9 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
     if (!propsRef.current.prose) view.dispatch({
       effects: [updateHideSyntaxEffect.of(propsRef.current.hideMarkup), updateAutoContdEffect.of(propsRef.current.preferences.autoContdEnabled)],
     });
+    else if (propsRef.current.proseImages) view.dispatch({
+      effects: setProseImages.of(propsRef.current.proseImages),
+    });
 
     return () => {
       removeSelectionActions();
@@ -202,9 +207,16 @@ export function ScreenplayEditor(props: ScreenplayEditorProps) {
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: propsRef.current.prose ? proseMode.current.reconfigure(proseExtensions(hideMarkup)) : updateHideSyntaxEffect.of(hideMarkup),
+      effects: propsRef.current.prose
+        ? [proseMode.current.reconfigure(proseExtensions(hideMarkup)), setProseImages.of(propsRef.current.proseImages ?? {})]
+        : updateHideSyntaxEffect.of(hideMarkup),
     });
   }, [hideMarkup, viewRef]);
+
+  useEffect(() => {
+    if (!propsRef.current.prose) return;
+    viewRef.current?.dispatch({ effects: setProseImages.of(props.proseImages ?? {}) });
+  }, [props.proseImages, viewRef]);
 
   useEffect(() => {
     if (propsRef.current.prose) return;

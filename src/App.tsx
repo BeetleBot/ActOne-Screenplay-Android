@@ -1,7 +1,9 @@
 import { manageDocument } from "./document/projectDocuments";
 import { trackViewport } from "./platform/viewport";
 import { saveProjectToFile } from "./document/project";
-import { lazy, Suspense, useEffect, useRef, useState, useCallback } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { ProseMediaModals } from "./editor/prose/ProseMediaModals";
+import { getProseImages, resolveProseImages, type ProseImageRegistry } from "./utils/proseAssets";
 import { PageNumberPill } from "./components/pagination/DocumentPagination";
 import { EditorView } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
@@ -146,6 +148,8 @@ export function App() {
   const { preferences, updatePreferences } = useEditorPreferences();
   const hideMarkup = preferences.hideMarkup;
   const [prosePreview, setProsePreview] = useState(true);
+  const [proseTableOpen, setProseTableOpen] = useState(false);
+  const proseImagePickerRef = useRef<(() => void) | null>(null);
   const [headerVisible, setHeaderVisible] = useState(true);
   const [fixFormattingReport, setFixFormattingReport] = useState<FixFormattingReport | null>(null);
 
@@ -612,6 +616,22 @@ export function App() {
     commit(updateCharacterProfile(snapshot, name, profile));
   }
 
+  function persistProseImages(nextImages: ProseImageRegistry) {
+    const snapshot = currentProjectRef.current;
+    if (!snapshot) return;
+    isDirty.current = true;
+    lastEditTime.current = Date.now();
+    setStatus("Unsaved changes");
+    commit({
+      ...snapshot,
+      updatedAt: Date.now(),
+      bundle: {
+        ...snapshot.bundle,
+        settings: { ...snapshot.bundle.settings, proseImages: nextImages },
+      },
+    });
+  }
+
   async function exportPdf(settings: PdfSettings, fileName: string): Promise<boolean> {
     const snapshot = currentProjectRef.current;
     if (!snapshot) {
@@ -621,7 +641,8 @@ export function App() {
     await flush();
     const { screenplayPdf } = await import("./pdf/exportPdf");
     const script = snapshot.bundle.scripts[snapshot.activeScript];
-    const bytes = await screenplayPdf(script.content, settings, script.type === "markdown");
+    const source = script.type === "markdown" ? resolveProseImages(script.content, snapshot.bundle.settings) : script.content;
+    const bytes = await screenplayPdf(source, settings, script.type === "markdown");
 
     const success = await writeDocument(
       safeFileName(fileName.replace(/\.pdf$/i, ""), "pdf"),
@@ -795,6 +816,7 @@ export function App() {
   const activeDocument = project?.bundle.scripts[project.activeScript];
   const isProse = activeDocument?.type === "markdown";
   const isCanvas = activeDocument?.type === "canvas";
+  const proseImages = useMemo(() => getProseImages(project?.bundle.settings), [project?.bundle.settings]);
 
   function currentEditorProject() {
     const current = currentProjectRef.current;
@@ -808,12 +830,36 @@ export function App() {
     id: "exportCanvasImage", category: "File", label: "Save Canvas image", keywords: "png svg drawing",
     run: () => window.dispatchEvent(new Event("actone:canvas-export-image")),
   });
-  if (isProse) visibleCommands.push({ id: "exportMarkdown", category: "File", label: "Export Markdown", keywords: "md prose save", run: () => void perform(async () => {
-    await flush();
-    const snapshot = currentProjectRef.current;
-    const script = snapshot?.bundle.scripts[snapshot.activeScript];
-    if (script) await writeDocument(safeFileName(script.name, "md"), new TextEncoder().encode(script.content), "text/markdown");
-  }) });
+  if (isProse) {
+    visibleCommands.push(
+      {
+        id: "insertImage",
+        category: "Format",
+        label: "Insert Image…",
+        keywords: "image photo picture import prose",
+        run: () => proseImagePickerRef.current?.(),
+      },
+      {
+        id: "insertTable",
+        category: "Format",
+        label: "Insert Table",
+        keywords: "table grid rows columns prose",
+        run: () => setProseTableOpen(true),
+      },
+      {
+        id: "exportMarkdown",
+        category: "File",
+        label: "Export Markdown",
+        keywords: "md prose save",
+        run: () => void perform(async () => {
+          await flush();
+          const snapshot = currentProjectRef.current;
+          const script = snapshot?.bundle.scripts[snapshot.activeScript];
+          if (script) await writeDocument(safeFileName(script.name, "md"), new TextEncoder().encode(script.content), "text/markdown");
+        }),
+      },
+    );
+  }
   const displayName = getDocumentPillTitle(project);
   const navigatorKey = project ? `${project.id}:${project.activeScript}` : "";
   let navigatorSession = navigatorSessions.current.get(navigatorKey);
@@ -927,6 +973,7 @@ export function App() {
             ) : <ScreenplayEditor
               onViewReady={setPaginationEditor}
               prose={isProse}
+              proseImages={proseImages}
               sessionKey={`${project.id}:${project.bundle.scripts[project.activeScript].fileName}`}
               initialText={project.bundle.scripts[project.activeScript].content}
               initialCursor={project.cursor}
@@ -972,6 +1019,8 @@ export function App() {
               onOpenNotepad={isCanvas ? undefined : () => setPanel("notepad")}
               onOpenParking={isCanvas ? undefined : () => setPanel("parking")}
               onOpenTasks={isCanvas ? undefined : () => setPanel("tasks")}
+              onInsertTable={isProse ? () => setProseTableOpen(true) : undefined}
+              onInsertImage={isProse ? () => proseImagePickerRef.current?.() : undefined}
               onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
               onCloseOverlays={() => setDropdownAnchor(null)}
             />
@@ -1056,12 +1105,25 @@ export function App() {
         key={`${project.id}:${project.activeScript}`}
         prose={isProse}
         title={project.bundle.scripts[project.activeScript].name || project.name}
-        source={project.bundle.scripts[project.activeScript].content}
+        source={isProse ? resolveProseImages(project.bundle.scripts[project.activeScript].content, project.bundle.settings) : project.bundle.scripts[project.activeScript].content}
         initialSettings={pdfSettingsFromProject(project.bundle.settings)}
         onSettingsChange={persistPdfSettings}
         onClose={() => setPanel(null)}
         onExport={exportPdf}
       />}
+
+      {isProse && (
+        <ProseMediaModals
+          viewRef={viewRef}
+          prose={isProse}
+          images={proseImages}
+          onUpdateImages={persistProseImages}
+          tableOpen={proseTableOpen}
+          onCloseTable={() => setProseTableOpen(false)}
+          imagePickerRef={proseImagePickerRef}
+          onNotify={notify}
+        />
+      )}
 
       {panel === "screenplayExport" && project && <ScreenplayExportPage
         key={`${project.id}:${project.activeScript}`}

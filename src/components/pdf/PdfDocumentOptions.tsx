@@ -1,4 +1,5 @@
 import type { PdfSettings } from "../../pdf/pdfSettings";
+import { DEFAULT_PROSE_EXPORT_STYLE, PROSE_EXPORT_STYLES } from "../../constants/proseExportStyles";
 import { SCRIPT_FONTS } from "../../pdf/scriptFonts";
 import { PdfOption } from "./PdfOption";
 import { SelectField } from "../SelectField";
@@ -37,16 +38,34 @@ export function PdfDocumentOptions({ prose = false, settings, onChange, scripts,
         onChange={(value) => change("paperSize", value as PdfSettings["paperSize"])}
       />
 
-      {!prose && <SelectField
-        id="pdf-fontfamily-select"
-        label="Screenplay font"
-        value={settings.fontFamily}
-        options={[
-          { value: "courier-prime", label: "Courier Prime" },
-          { value: "courier-prime-sans", label: "Courier Prime Sans" },
-        ]}
-        onChange={(value) => change("fontFamily", value as PdfSettings["fontFamily"])}
-      />}
+      {prose ? (
+        <>
+          <SelectField
+            id="pdf-prosestyle-select"
+            label="Export style"
+            value={settings.proseStyle || DEFAULT_PROSE_EXPORT_STYLE}
+            options={PROSE_EXPORT_STYLES.map((style) => ({
+              value: style.id,
+              label: `${style.name} · ${style.font}`,
+            }))}
+            onChange={(value) => change("proseStyle", value)}
+          />
+          <span className="pdf-section-note">
+            {(PROSE_EXPORT_STYLES.find((s) => s.id === (settings.proseStyle || DEFAULT_PROSE_EXPORT_STYLE)) ?? PROSE_EXPORT_STYLES[0]).description}
+          </span>
+        </>
+      ) : (
+        <SelectField
+          id="pdf-fontfamily-select"
+          label="Screenplay font"
+          value={settings.fontFamily}
+          options={[
+            { value: "courier-prime", label: "Courier Prime" },
+            { value: "courier-prime-sans", label: "Courier Prime Sans" },
+          ]}
+          onChange={(value) => change("fontFamily", value as PdfSettings["fontFamily"])}
+        />
+      )}
 
       <div className="pdf-section-divider" role="separator" />
 

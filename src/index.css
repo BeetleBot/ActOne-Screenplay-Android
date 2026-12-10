@@ -163,6 +163,23 @@ body,
   font-weight: 700;
 }
 
+.cm-fountain-heading {
+  position: relative;
+}
+
+.cm-fountain-heading[data-scene-number]::after {
+  content: attr(data-scene-number);
+  position: absolute;
+  top: 0;
+  left: calc(100% + 4px);
+  font-weight: 700;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--text-muted);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 .cm-fountain-character {
   margin-left: 36%;
   text-transform: uppercase;

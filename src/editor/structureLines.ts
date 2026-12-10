@@ -8,7 +8,7 @@ const MOVE_TOLERANCE = 9;
 const KINDS = ["section", "subsection", "scene"] as const;
 const LABELS = { section: "Act", subsection: "Sequence", scene: "Scene" } as const;
 const LINE_OFFSETS = [23, 17, 11];
-const STROKE_WIDTHS = [1, 1.5, 2];
+const STROKE_WIDTHS = [1.5, 2, 2.5];
 const END_GAPS = [3, 5, 7];
 
 export function structureSectionDepth(text: string) {

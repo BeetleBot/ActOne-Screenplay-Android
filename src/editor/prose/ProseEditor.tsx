@@ -1,19 +1,27 @@
 import { markdown, markdownLanguage, insertNewlineContinueMarkup } from "@codemirror/lang-markdown";
-import { treeGrowthEffect } from "./tree-progress";
 import { tables, tabNavigation } from "./table-widget";
-import { StateField } from "@codemirror/state";
-import { syntaxTree } from "@codemirror/language";
-import { Decoration, WidgetType, EditorView, keymap, type DecorationSet } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import { inlinePreview, handleMarkdownEnter } from "./inline-preview";
+import { proseImagesField, proseMedia, setProseImages } from "./prose-media";
 import { formatSelection } from "../touchCommands";
 import "./prose.css";
+
+export { setProseImages };
 
 function openProseLink(url: string) {
   if (/^(https?:|mailto:)/i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
 }
 
 export function proseExtensions(preview: boolean) {
-  return [markdown({ base: markdownLanguage }), keymap.of([{ key: "Mod-b", run: (view) => { formatProse(view, "**"); return true; } }, { key: "Mod-i", run: (view) => { formatProse(view, "*"); return true; } }]), ...(preview ? [inlinePreview({ onLinkClick: openProseLink }), tablePreview, tables({ onLinkClick: openProseLink })] : [])];
+  return [
+    markdown({ base: markdownLanguage }),
+    proseImagesField,
+    keymap.of([
+      { key: "Mod-b", run: (view) => { formatProse(view, "**"); return true; } },
+      { key: "Mod-i", run: (view) => { formatProse(view, "*"); return true; } },
+    ]),
+    ...(preview ? [inlinePreview({ onLinkClick: openProseLink }), proseMedia, tables({ onLinkClick: openProseLink })] : []),
+  ];
 }
 
 export function formatProse(view: EditorView, format: string) {
@@ -73,60 +81,4 @@ export function proseSoftwareEnter(view: EditorView, event: InputEvent): boolean
   const handled = handleMarkdownEnter(view) || insertNewlineContinueMarkup(view);
   if (handled) event.preventDefault();
   return handled;
-}
-
-/** Keep Markdown as source of truth. Tap a preview cell to edit its source. */
-class ProseTableWidget extends WidgetType {
-  constructor(readonly source: string, readonly from: number) { super(); }
-  eq(other: ProseTableWidget) { return this.source === other.source && this.from === other.from; }
-  toDOM(view: EditorView) {
-    const wrap = document.createElement("div");
-    wrap.className = "mobile-prose-table";
-    wrap.setAttribute("role", "group");
-    wrap.setAttribute("aria-label", "Markdown table. Tap a cell to edit.");
-    const table = document.createElement("table");
-    let offset = this.from;
-    this.source.split("\n").forEach((line, row) => {
-      if (row === 1 && /^\s*\|?\s*:?-/.test(line)) { offset += line.length + 1; return; }
-      const tr = document.createElement("tr");
-      const start = line.startsWith("|") ? 1 : 0;
-      const end = line.endsWith("|") ? line.length - 1 : line.length;
-      const parts = line.slice(start, end).split(/(?<!\\)\|/);
-      let column = start;
-      parts.forEach((part) => {
-        const cell = document.createElement(row === 0 ? "th" : "td");
-        cell.textContent = part.trim().replace(/\\\|/g, "|");
-        cell.tabIndex = 0;
-        const position = offset + column;
-        const edit = () => { view.dispatch({ selection: { anchor: Math.min(position, view.state.doc.length) }, scrollIntoView: true }); view.focus(); };
-        cell.addEventListener("click", edit);
-        cell.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); edit(); } });
-        tr.appendChild(cell); column += part.length + 1;
-      });
-      table.appendChild(tr); offset += line.length + 1;
-    });
-    wrap.appendChild(table); return wrap;
-  }
-  ignoreEvent() { return true; }
-}
-
-const tablePreview = StateField.define<DecorationSet>({
-  create: (state) => buildTablePreview(state),
-  update: (value, transaction) => transaction.docChanged || transaction.selection || transaction.effects.some((effect) => effect.is(treeGrowthEffect)) || syntaxTree(transaction.startState) !== syntaxTree(transaction.state)
-    ? buildTablePreview(transaction.state) : value,
-  provide: (field) => EditorView.decorations.from(field),
-});
-
-function buildTablePreview(state: import("@codemirror/state").EditorState): DecorationSet {
-  const ranges: import("@codemirror/state").Range<Decoration>[] = [];
-  syntaxTree(state).iterate({ enter(node) {
-    if (node.name !== "Table") return;
-    const active = state.selection.ranges.some((range) => range.from <= node.to && range.to >= node.from);
-    if (!active) ranges.push(Decoration.replace({ widget: new ProseTableWidget(state.sliceDoc(node.from, node.to), node.from), block: true }).range(node.from, node.to));
-    else for (let n = state.doc.lineAt(node.from).number; n <= state.doc.lineAt(node.to).number; n++) {
-      ranges.push(Decoration.line({ class: "mobile-prose-table-source" }).range(state.doc.line(n).from));
-    }
-    return false;
-  } });
-  return Decoration.set(ranges, true);
 }

@@ -31,6 +31,7 @@ it("previews the current options without exporting and returns to the same form"
       <PdfExportPage prose source={source} title="Draft" initialSettings={settings}
         onSettingsChange={vi.fn()} onExport={onExport} />,
     ));
+    expect(host.querySelector("#pdf-prosestyle-select")).not.toBeNull();
     await click("Preview PDF");
     expect(renderPdf).toHaveBeenCalledWith(source, settings, true);
     expect(onExport).toHaveBeenCalledTimes(0);

@@ -19,6 +19,8 @@ pub struct Watermarks {
 pub struct PdfSettings {
     #[serde(default)]
     prose: bool,
+    #[serde(default)]
+    prose_style: Option<String>,
     paper_size: String,
     font_family: String,
     export_title_page: bool,
@@ -96,8 +98,9 @@ pub fn render_with_cache(cache: std::path::PathBuf, text: String, settings: PdfS
     };
     let result = if prose {
         let exporter = pdf::prose::export::ProsePdfExporter {
+            prose_style: settings.prose_style,
             paper_size: config.paper_size,
-            export_font: "Times New Roman".into(),
+            export_font: String::new(),
             watermark_header_enabled: config.watermark_header_enabled,
             watermark_header_text: config.watermark_header_text,
             watermark_header_opacity: config.watermark_header_opacity,

@@ -35,6 +35,14 @@ describe("Release Build and WebView Style Integrity", () => {
     expect(css).toMatch(/\.cm-android-structure-layer > \.cm-android-structure-line,\s*\.cm-android-structure-layer > \.cm-android-structure-hit\s*\{[^}]*position:\s*absolute/);
   });
 
+  it("renders scene numbers only on the right side without altering editor margins", () => {
+    const globals = fs.readFileSync(path.resolve(__dirname, "../index.css"), "utf-8");
+    expect(globals).toMatch(/\.cm-fountain-heading\s*\{[^}]*position:\s*relative/);
+    expect(globals).toMatch(/\.cm-fountain-heading\[data-scene-number\]::after\s*\{[^}]*content:\s*attr\(data-scene-number\)/);
+    expect(globals).not.toMatch(/\.cm-fountain-heading\[data-scene-number\]\s*\{[^}]*margin-right:/);
+    expect(globals).not.toMatch(/\.cm-fountain-heading\[data-scene-number\]::before/);
+  });
+
   it("bundles switch geometry and visible PDF button states", () => {
     const globals = fs.readFileSync(path.resolve(__dirname, "../index.css"), "utf-8");
     expect(globals).toMatch(/\.toggle-switch\s*\{[^}]*position:\s*relative/);

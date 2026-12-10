@@ -236,6 +236,8 @@ export interface ActionDockProps {
   onOpenNotepad?: () => void;
   onOpenParking?: () => void;
   onOpenTasks?: () => void;
+  onInsertTable?: () => void;
+  onInsertImage?: () => void;
 }
 
 export function ActionDock({
@@ -254,10 +256,13 @@ export function ActionDock({
   onOpenNotepad,
   onOpenParking,
   onOpenTasks,
+  onInsertTable,
+  onInsertImage,
 }: ActionDockProps) {
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [isSearching, setIsSearching] = useState(false);
   const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const [isInsertOpen, setIsInsertOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -321,20 +326,21 @@ export function ActionDock({
     }
   };
 
-  const effectiveVisible = Boolean(content) || visible || isSearching || isActivityOpen;
+  const effectiveVisible = Boolean(content) || visible || isSearching || isActivityOpen || isInsertOpen;
+  const hasInsertActions = Boolean(onInsertTable || onInsertImage);
 
   return (
     <>
-      {!content && isSearching && (
+      {!content && (isSearching || isInsertOpen) && (
         <div
           className="dock-search-backdrop"
-          onClick={closeSearch}
+          onClick={() => { closeSearch(); setIsInsertOpen(false); }}
           aria-hidden="true"
         />
       )}
 
       <DockSurface
-        className={`editor-bottom-dock${effectiveVisible ? "" : " dock-hidden"}${isSearching ? " search-active" : ""}`}
+        className={`editor-bottom-dock${effectiveVisible ? "" : " dock-hidden"}${isSearching ? " search-active" : ""}${isInsertOpen ? " insert-active" : ""}`}
         label={label}
         scrollTarget=".editor-host"
       >
@@ -388,12 +394,47 @@ export function ActionDock({
           </div>
         )}
 
+        {isInsertOpen && hasInsertActions && !isDropUpVisible && (
+          <div className="dock-dropup-list">
+            <div className="dock-dropup-header">
+              <span>Insert</span>
+            </div>
+            <div className="dock-dropup-results" role="menu" aria-label="Insert prose element">
+              {onInsertImage && (
+                <DockButton
+                  label="Insert Image"
+                  type="button"
+                  role="menuitem"
+                  className="dock-dropup-item"
+                  onClick={() => { setIsInsertOpen(false); onInsertImage(); }}
+                >
+                  <span className="dock-dropup-item-label">Insert Image…</span>
+                  <Icon name="arrow" size={15} className="dock-dropup-item-arrow" />
+                </DockButton>
+              )}
+              {onInsertTable && (
+                <DockButton
+                  label="Insert Table"
+                  type="button"
+                  role="menuitem"
+                  className="dock-dropup-item"
+                  onClick={() => { setIsInsertOpen(false); onInsertTable(); }}
+                >
+                  <span className="dock-dropup-item-label">Insert Table</span>
+                  <Icon name="arrow" size={15} className="dock-dropup-item-arrow" />
+                </DockButton>
+              )}
+            </div>
+          </div>
+        )}
+
         <ActivityButtons
           open={isActivityOpen}
           hidden={isSearching || !effectiveVisible}
           onOpenChange={(nextOpen) => {
-            if (nextOpen && onCloseOverlays) {
-              onCloseOverlays();
+            if (nextOpen) {
+              setIsInsertOpen(false);
+              onCloseOverlays?.();
             }
             setIsActivityOpen(nextOpen);
           }}
@@ -403,6 +444,23 @@ export function ActionDock({
           onOpenParking={onOpenParking}
           onOpenTasks={onOpenTasks}
         />
+
+        {hasInsertActions && !isSearching && (
+          <DockButton
+            type="button"
+            className={`bottom-dock-action-button${isInsertOpen ? " active" : ""}`}
+            label="Insert table or image"
+            aria-expanded={isInsertOpen}
+            onClick={() => {
+              setIsActivityOpen(false);
+              onCloseOverlays?.();
+              setIsInsertOpen((open) => !open);
+            }}
+            title="Insert"
+          >
+            <Icon name="plus" size={20} />
+          </DockButton>
+        )}
 
         <DockButton
           type="button"

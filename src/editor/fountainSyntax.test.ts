@@ -421,3 +421,20 @@ describe("oversized editor lines", () => {
     expect(decorations.size).toBeLessThan(10);
   });
 });
+
+describe("scene numbers", () => {
+  it("sets data-scene-number on headings", () => {
+    const state = EditorState.create({
+      doc: "INT. COFFEE SHOP - DAY #12A#\n\nJohn sits.",
+      extensions: [lineTypesField],
+    });
+
+    const decorations = computeFountainDecorations(state, state.field(lineTypesField), false);
+    const attrs: Record<string, string>[] = [];
+    decorations.between(0, state.doc.line(1).to, (_from, _to, dec) => {
+      const spec = dec.spec as { attributes?: Record<string, string> };
+      if (spec.attributes) attrs.push(spec.attributes);
+    });
+    expect(attrs).toContainEqual({ "data-scene-number": "12A" });
+  });
+});

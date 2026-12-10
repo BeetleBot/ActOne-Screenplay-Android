@@ -3,7 +3,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { undo, history } from "@codemirror/commands";
-import { proseExtensions, formatProse, proseSoftwareEnter } from "./ProseEditor";
+import { proseExtensions, formatProse, proseSoftwareEnter, setProseImages } from "./ProseEditor";
 import { parseProseHeadings } from "../../components/navigator/navigatorModel";
 
 function editor(doc: string, head = 0) {
@@ -56,16 +56,30 @@ it("adds table rows and columns without dropping existing cell content", () => {
   expect(view.state.doc.toString()).toContain("Alpha");
 });
 
-it("renders inactive tables and reveals the selected cell source on tap", () => {
+it("renders interactive tables and edits cells inline without dropping source", () => {
   const parent = document.createElement("div"); document.body.appendChild(parent);
   const source = "Intro\n\n| One | Two |\n| --- | --- |\n| Alpha | Beta |\n\nEnd.";
   const view = new EditorView({ parent, state: EditorState.create({ doc: source, extensions: proseExtensions(true) }) });
   try {
-    const cell = parent.querySelector<HTMLElement>(".mobile-prose-table td")!;
-    expect(cell.textContent).toBe("Alpha");
-    cell.click();
-    expect(view.state.doc.lineAt(view.state.selection.main.head).text).toContain("Alpha");
-    expect(parent.querySelector(".mobile-prose-table")).toBeNull();
+    const preview = parent.querySelector<HTMLElement>(".cm-prose-table td .cm-prose-table-cell-preview")!;
+    expect(preview.textContent).toBe("Alpha");
+    preview.click();
+    const input = parent.querySelector<HTMLTextAreaElement>(".cm-prose-table td textarea")!;
+    expect(input.value).toBe("Alpha");
     expect(view.state.doc.toString()).toBe(source);
+  } finally { view.destroy(); parent.remove(); }
+});
+
+it("renders prose images from the proseImages registry", () => {
+  const parent = document.createElement("div"); document.body.appendChild(parent);
+  const dataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const view = new EditorView({
+    parent,
+    state: EditorState.create({ doc: "Intro\n\n![Test](image1)\n\nEnd.", extensions: proseExtensions(true) }),
+  });
+  try {
+    view.dispatch({ effects: setProseImages.of({ image1: dataUrl }) });
+    const img = parent.querySelector<HTMLImageElement>(".cm-prose-image img");
+    expect(img?.src).toBe(dataUrl);
   } finally { view.destroy(); parent.remove(); }
 });
