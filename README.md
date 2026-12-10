@@ -1,5 +1,7 @@
 # ActOne Mobile
 
+Open **Project Settings** from the command palette to edit a saved .actone project’s genre, logline, and cover image. The cover travels with the project and appears in Recent Scripts and Continue Writing.
+
 ## Writing and exporting
 
 - Create a **Canvas** from an empty project or choose **Canvas** when adding a document to an existing project. Draw, double-tap a shape to add text, or place pictures on the board. Use the hand tool to drag the canvas. Canvas documents save with the project and open in ActOne Desktop. Choose **Save Canvas image** to save a PNG or SVG. After inserting a picture, you can keep it or optimize it for the project. On phones, the shape panel scrolls so you can still see the canvas while changing colors or styles.

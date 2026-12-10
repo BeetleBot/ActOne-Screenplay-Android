@@ -1,3 +1,4 @@
+import { readProjectDetails, readProjectThumbnail } from "../utils/projectThumbnail";
 import { openProject, type Project } from "./project";
 import { readFileFromPath } from "../platform/files";
 
@@ -6,6 +7,10 @@ export interface RecentProject {
   name: string;
   filePath?: string;
   updatedAt: number;
+  /** URL of a cached project thumbnail, when available. */
+  thumbnailSrc?: string;
+  genre?: string;
+  logline?: string;
 }
 
 const STORAGE_KEY = "actone_recent_projects_v2";
@@ -130,6 +135,7 @@ export function recordRecentProject(project: Project): void {
 
   const entries = loadStoredEntries();
   const id = project.filePath;
+  const existing = entries.find((e) => e.id === id || e.filePath === project.filePath);
   const filtered = entries.filter((e) => e.id !== id && e.filePath !== project.filePath);
 
   const cleanName =
@@ -137,11 +143,15 @@ export function recordRecentProject(project: Project): void {
       ? "Untitled"
       : project.name;
 
+  const details = readProjectDetails(project.bundle.settings);
   const updated: RecentProject = {
     id,
     name: cleanName,
     filePath: project.filePath,
     updatedAt: project.updatedAt || Date.now(),
+    genre: details.projectGenre,
+    logline: details.projectLogline,
+    thumbnailSrc: "projectThumbnail" in project.bundle.settings ? readProjectThumbnail(project.bundle.settings) : existing?.thumbnailSrc,
   };
 
   saveStoredEntries([updated, ...filtered]);

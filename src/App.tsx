@@ -1,3 +1,5 @@
+import { readProjectDetails, type ProjectDetails } from "./utils/projectThumbnail";
+import { ProjectSettingsDialog } from "./components/ProjectSettingsDialog";
 import { manageDocument } from "./document/projectDocuments";
 import { trackViewport } from "./platform/viewport";
 import { saveProjectToFile } from "./document/project";
@@ -62,7 +64,7 @@ import { updateCharacterProfile, type CharacterProfile } from "./components/xray
 
 const CanvasEditor = lazy(() => import("./editor/canvas/CanvasEditor").then(({ CanvasEditor }) => ({ default: CanvasEditor })));
 
-type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | "xray" | "structures" | ActivityPage | null;
+type ActivePanel = "projectSettings" | "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | "xray" | "structures" | ActivityPage | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
   if (path.startsWith("browser-handle:")) {
@@ -255,7 +257,7 @@ export function App() {
     if (!snapshot) return true;
 
     isSaving.current = true;
-    setStatus("Saving…");
+    setStatus("Savingâ€¦");
     const saving = (async () => {
       try {
         await saveProjectToFile(snapshot);
@@ -268,7 +270,7 @@ export function App() {
         return true;
       } catch (error) {
         isDirty.current = true;
-        setStatus("Save failed — changes unsaved");
+        setStatus("Save failed â€” changes unsaved");
         report(error);
         return false;
       } finally {
@@ -673,6 +675,25 @@ export function App() {
     setPanel("rename");
   }
 
+  async function saveProjectDetails(projectId: string, details: ProjectDetails): Promise<boolean> {
+    if (pendingSave.current) await pendingSave.current;
+    flushCanvas.current?.();
+    const latest = currentProjectRef.current;
+    if (!latest || latest.id !== projectId || !latest.filePath) return false;
+    isDirty.current = true;
+    lastEditTime.current = Date.now();
+    commit({
+      ...latest,
+      bundle: {
+        ...latest.bundle,
+        settings: { ...latest.bundle.settings, ...details },
+      },
+    });
+    const saved = await saveCurrentProject();
+    if (saved) setRecent(await recentDrafts());
+    return saved;
+  }
+
   const commands: WriterCommand[] = [
     {
       id: "find",
@@ -709,6 +730,13 @@ export function App() {
       keywords: "md markdown prose pdf fountain fdx fadein final draft",
       run: () => void perform(importFile),
     },
+    ...(project?.filePath ? [{
+      id: "projectSettings",
+      category: "File",
+      label: "Project Settings",
+      keywords: "genre logline cover image thumbnail photo",
+      run: () => setPanel("projectSettings"),
+    } satisfies WriterCommand] : []),
     {
       id: "save",
       category: "File",
@@ -835,7 +863,7 @@ export function App() {
       {
         id: "insertImage",
         category: "Format",
-        label: "Insert Image…",
+        label: "Insert Imageâ€¦",
         keywords: "image photo picture import prose",
         run: () => proseImagePickerRef.current?.(),
       },
@@ -938,8 +966,8 @@ export function App() {
             />
             <ActionDock
               displayName={project.name.endsWith(".actone") ? project.name : `${project.name}.actone`}
-              isSaving={status === "Saving…"}
-              commands={commands.filter((command) => ["new", "open", "importScreenplay", "save", "saveCopy"].includes(command.id))}
+              isSaving={status === "Savingâ€¦"}
+              commands={commands.filter((command) => ["new", "open", "importScreenplay", "save", "saveCopy", "projectSettings"].includes(command.id))}
               onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
               onCloseOverlays={() => setDropdownAnchor(null)}
             />
@@ -1011,7 +1039,7 @@ export function App() {
                 onClose={() => { setFindOpen(false); setHeaderVisible(true); }}
               /> : undefined}
               displayName={displayName}
-              isSaving={status === "Saving…"}
+              isSaving={status === "Savingâ€¦"}
               visible={headerVisible}
               commands={visibleCommands}
               onOpenNavigator={isCanvas ? undefined : () => setPanel("navigator")}
@@ -1038,6 +1066,14 @@ export function App() {
         }}
       />}
 
+      {panel === "projectSettings" && project?.filePath && <ProjectSettingsDialog
+        key={project.id}
+        name={project.name}
+        path={project.filePath}
+        initial={readProjectDetails(project.bundle.settings, recent.find(item => item.filePath === project.filePath)?.thumbnailSrc)}
+        onClose={() => setPanel(null)}
+        onSave={(details) => saveProjectDetails(project.id, details)}
+      />}
       {panel === "settings" && <SettingsPage preferences={preferences} onChange={updatePreferences} onClose={() => {
         setPanel(null);
         setHeaderVisible(true);
@@ -1199,7 +1235,7 @@ export function App() {
 
       {busy && (
         <div className="busy-overlay" role="status">
-          Working…
+          Working...
         </div>
       )}
 

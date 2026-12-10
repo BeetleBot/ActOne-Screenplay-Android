@@ -43,6 +43,21 @@ function getLocationHint(filePath?: string): string {
   return "Saved file";
 }
 
+function RecentThumbnail({ src }: { src?: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="welcome-script-thumb" aria-hidden="true">
+      {src && !failed ? <img src={src} alt="" onError={() => setFailed(true)} /> : (
+        <>
+          <span className="thumb-line short" />
+          <span className="thumb-line" />
+          <span className="thumb-line medium" />
+        </>
+      )}
+    </span>
+  );
+}
+
 export function WelcomeScreen({
   recent,
   onNew,
@@ -258,9 +273,12 @@ export function WelcomeScreen({
                           <span className="welcome-latest-badge">Continue Writing</span>
                           <span className="spotlight-time">{relativeDate(item.updatedAt)}</span>
                         </div>
-                        <span className="welcome-recent-name spotlight-title">
-                          {item.name}
-                        </span>
+                        <div className="spotlight-project">
+                          <RecentThumbnail key={item.thumbnailSrc} src={item.thumbnailSrc} />
+                          <span className="welcome-recent-name spotlight-title">{item.name}</span>
+                        </div>
+                        {item.genre && <span className="welcome-project-genre">{item.genre}</span>}
+                        {item.logline && <span className="welcome-project-logline">{item.logline}</span>}
                         <div className="spotlight-bottom">
                           <span className="welcome-recent-location">
                             <Icon name="folder" size={12} />
@@ -274,13 +292,11 @@ export function WelcomeScreen({
                       </div>
                     ) : (
                       <>
-                        <span className="welcome-script-thumb" aria-hidden="true">
-                          <span className="thumb-line short" />
-                          <span className="thumb-line" />
-                          <span className="thumb-line medium" />
-                        </span>
+                        <RecentThumbnail key={item.thumbnailSrc} src={item.thumbnailSrc} />
                         <div className="welcome-recent-details">
                           <span className="welcome-recent-name">{item.name}</span>
+                          {item.genre && <span className="welcome-project-genre">{item.genre}</span>}
+                          {item.logline && <span className="welcome-project-logline">{item.logline}</span>}
                           <span className="welcome-recent-meta">
                             <span>{relativeDate(item.updatedAt)}</span>
                             <span className="welcome-meta-dot" aria-hidden="true">·</span>

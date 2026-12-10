@@ -32,6 +32,30 @@ describe("WelcomeScreen component", () => {
     await act(async () => { root.unmount(); });
   });
 
+  it("shows a project thumbnail and restores the script icon when it fails", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const recent = [
+      { id: "latest", name: "Latest", updatedAt: 3, thumbnailSrc: "/latest-thumbnail.png", genre: "Thriller", logline: "A witness vanishes before dawn." },
+      { id: "cover", name: "With cover", updatedAt: 2, thumbnailSrc: "/project-thumbnail.png" },
+      { id: "plain", name: "Plain", updatedAt: 1 },
+    ];
+    await act(async () => root.render(
+      <WelcomeScreen recent={recent} onNew={vi.fn()} onOpen={vi.fn()} onImport={vi.fn()} onRecent={vi.fn()} busy={false} />
+    ));
+    expect(container.textContent).toContain("Thriller");
+    expect(container.textContent).toContain("A witness vanishes before dawn.");
+    const thumbnails = container.querySelectorAll(".welcome-script-thumb");
+    expect(thumbnails[0].querySelector("img")?.getAttribute("src")).toBe("/latest-thumbnail.png");
+    const image = thumbnails[1].querySelector("img")!;
+    expect(image.getAttribute("src")).toBe("/project-thumbnail.png");
+    expect(thumbnails[2].querySelector(".thumb-line")).not.toBeNull();
+    await act(async () => { image.dispatchEvent(new Event("error")); });
+    expect(thumbnails[1].querySelector("img")).toBeNull();
+    expect(thumbnails[1].querySelector(".thumb-line")).not.toBeNull();
+    await act(async () => root.unmount());
+  });
+
   it("renders New project, Open, Import, and Templates buttons, handling clicks", async () => {
     const onNew = vi.fn();
     const onOpen = vi.fn();

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
-import { newProject, projectBytes } from "./project";
+import { newProject, openProject, projectBytes } from "./project";
 import { recordRecentProject, recentDrafts, loadDraft } from "./storage";
 import * as files from "../platform/files";
 import { handleMockActoneInvoke } from "../test/mockNativeActone";
@@ -50,6 +50,21 @@ describe("recent project storage and live disk verification", () => {
     expect(recents).toHaveLength(1);
     expect(recents[0].name).toBe("My Screenplay");
     expect(recents[0].filePath).toBe("/storage/emulated/0/Documents/Script.actone");
+  });
+
+  it("restores project details from a reopened bundle and clears a removed cover", async () => {
+    const path = "/storage/emulated/0/Documents/Script.actone";
+    const project = newProject("Script", path);
+    const cover = "data:image/jpeg;base64,Y292ZXI=";
+    Object.assign(project.bundle.settings, {
+      projectGenre: "Thriller", projectLogline: "A witness vanishes.", projectThumbnail: cover,
+    });
+    const reopened = await openProject(await projectBytes(project), "Script.actone", path);
+    recordRecentProject(reopened);
+    expect((await recentDrafts())[0]).toMatchObject({ genre: "Thriller", logline: "A witness vanishes.", thumbnailSrc: cover });
+    reopened.bundle.settings.projectThumbnail = null;
+    recordRecentProject(await openProject(await projectBytes(reopened), "Script.actone", path));
+    expect((await recentDrafts())[0].thumbnailSrc).toBeUndefined();
   });
 
   it("never removes recent entry merely because read failed", async () => {

@@ -433,10 +433,10 @@
 
 .welcome-script-thumb {
   flex-shrink: 0;
-  width: 32px;
-  height: 40px;
-  padding: 7px 6px;
-  border-radius: 8px;
+  width: 52px;
+  height: 72px;
+  padding: 8px 7px;
+  border-radius: 9px;
   border: 0;
   background: var(--bg-app);
   display: flex;
@@ -966,4 +966,49 @@
   .welcome-discord {
     transition: none;
   }
+}
+
+.welcome-script-thumb {
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-script-thumb > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.spotlight-project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.spotlight-project .welcome-script-thumb {
+  width: 64px;
+  height: 88px;
+}
+
+.welcome-project-genre {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.welcome-project-logline {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }

@@ -1,0 +1,90 @@
+.project-settings-cover {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-settings-cover img {
+  width: 48px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.project-settings-quality {
+  display: grid;
+  gap: 6px;
+}
+
+.project-settings-quality-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.project-settings-quality-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-app);
+}
+
+.project-settings-quality-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  font: 600 12px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.project-settings-quality-toggle button.is-active {
+  background: var(--accent-color);
+  color: var(--on-accent, #ffffff);
+}
+
+.project-settings-quality-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.project-settings-quality-note.is-warning {
+  color: var(--warning-color, #e09132);
+}
+
+.project-settings-form .settings-group {
+  display: grid;
+  gap: 14px;
+}
+
+.project-settings-form .dialog-input {
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--bg-app);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: 16px/1.4 var(--font-ui);
+  user-select: text;
+}
+
+.project-settings-form textarea.dialog-input {
+  min-height: 88px;
+  height: auto;
+  display: block;
+  padding: 12px;
+  line-height: 24px;
+  caret-color: var(--text-main);
+  resize: none;
+}
+
+.project-settings-form .dialog-input:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
