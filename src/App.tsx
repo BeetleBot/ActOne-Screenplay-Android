@@ -1,13 +1,14 @@
 import { manageDocument } from "./document/projectDocuments";
 import { trackViewport } from "./platform/viewport";
 import { saveProjectToFile } from "./document/project";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useCallback } from "react";
 import { PageNumberPill } from "./components/pagination/DocumentPagination";
 import { EditorView } from "@codemirror/view";
 import { undo, redo } from "@codemirror/commands";
 import { ScreenplayEditor } from "./editor/ScreenplayEditor";
 import {
   addScriptToProject,
+  documentExtension,
   extractFountainTitle,
   newProject,
   openProject,
@@ -57,6 +58,8 @@ import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings 
 import { XrayPage } from "./components/xray/XrayPage";
 import { updateCharacterProfile, type CharacterProfile } from "./components/xray/xrayProfiles";
 
+const CanvasEditor = lazy(() => import("./editor/canvas/CanvasEditor").then(({ CanvasEditor }) => ({ default: CanvasEditor })));
+
 type ActivePanel = "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | "xray" | "structures" | ActivityPage | null;
 
 export function projectNameFromPath(path: string, fallback = "Untitled"): string {
@@ -105,7 +108,7 @@ export function getDocumentPillTitle(project: Project | null): string {
   let docFileName = "";
   if (activeScript) {
     const rawFile = activeScript.fileName?.split("/").pop() || activeScript.name;
-    const ext = activeScript.type === "markdown" ? ".md" : ".fountain";
+    const ext = "." + documentExtension(activeScript.type);
     if (rawFile.includes(".")) {
       docFileName = rawFile;
     } else {
@@ -150,6 +153,7 @@ export function App() {
   const lastEditTime = useRef(0);
   const isDirty = useRef(false);
   const isSaving = useRef(false);
+  const flushCanvas = useRef<(() => void) | null>(null);
   const pendingSave = useRef<Promise<boolean> | null>(null);
   const messageTimeoutRef = useRef<number | null>(null);
 
@@ -241,6 +245,7 @@ export function App() {
   }), []);
 
   async function saveCurrentProject(): Promise<boolean> {
+    flushCanvas.current?.();
     if (pendingSave.current) return pendingSave.current;
     const snapshot = currentProjectRef.current;
     if (!snapshot) return true;
@@ -272,9 +277,11 @@ export function App() {
   }
 
   const handleBackToWelcome = useCallback(async () => {
+    flushCanvas.current?.();
     if (currentProjectRef.current) {
       if (isDirty.current || pendingSave.current) {
         await pendingSave.current;
+        flushCanvas.current?.();
         while (isDirty.current) {
           if (!await saveCurrentProject()) return;
         }
@@ -366,6 +373,7 @@ export function App() {
 
   async function flush() {
     await pendingSave.current;
+    flushCanvas.current?.();
     while (currentProjectRef.current && isDirty.current) {
       if (!await saveCurrentProject()) {
         throw new Error("Your changes could not be saved. Keep this screenplay open or save a .actone copy.");
@@ -514,13 +522,21 @@ export function App() {
     const file = await pickScreenplayImport();
     if (!file) return;
 
-    const prose = /\.(md|markdown)$/i.test(file.name);
-    const fountain = prose ? new TextDecoder().decode(file.bytes).replace(/\r\n/g, "\n") : await importScreenplay(file);
-    const sourceName = file.name.replace(/\.(pdf|fountain|fdx|fadein|md|markdown)$/i, "").trim();
+    const type = /\.excalidraw$/i.test(file.name) ? "canvas" : /\.(md|markdown)$/i.test(file.name) ? "markdown" : "fountain";
+    const fountain = type === "fountain" ? await importScreenplay(file) : new TextDecoder().decode(file.bytes).replace(/\r\n/g, "\n");
+    if (type === "canvas") {
+      const { loadFromBlob } = await import("@excalidraw/excalidraw");
+      try {
+        await loadFromBlob(new Blob([fountain], { type: "application/json" }), null, null);
+      } catch {
+        throw new Error("This .excalidraw file could not be opened.");
+      }
+    }
+    const sourceName = file.name.replace(/\.(pdf|fountain|fdx|fadein|md|markdown|excalidraw)$/i, "").trim();
     const title = sourceName || extractFountainTitle(fountain) || "Screenplay";
     const snapshot = currentProjectRef.current;
     if (!welcome && snapshot) {
-      const next = updateProjectText(addScriptToProject(snapshot, title, prose ? "markdown" : "fountain"), fountain, 0);
+      const next = updateProjectText(addScriptToProject(snapshot, title, type), fountain, 0);
       await saveProjectToFile(next);
       commit(next);
       lastSaveTime.current = Date.now();
@@ -533,7 +549,7 @@ export function App() {
     const path = await pickSaveLocation(safeFileName(title, "actone"));
     if (!path) return;
 
-    const next = updateProjectText(addScriptToProject(newProject(title, path, true), title, prose ? "markdown" : "fountain"), fountain, 0);
+    const next = updateProjectText(addScriptToProject(newProject(title, path, true), title, type), fountain, 0);
     next.bundle.scripts[0].name = title;
 
     await writeToPath(path, await projectBytes(next));
@@ -547,11 +563,13 @@ export function App() {
   }
 
   async function saveFile() {
+    flushCanvas.current?.();
     const snapshot = currentProjectRef.current;
     if (!snapshot) return;
     await pendingSave.current;
     const path = await pickSaveLocation(safeFileName(snapshot.name, "actone"));
     if (!path) return;
+    flushCanvas.current?.();
     const next = { ...currentProjectRef.current!, filePath: path };
     await saveProjectToFile(next);
     commit(next);
@@ -776,6 +794,7 @@ export function App() {
 
   const activeDocument = project?.bundle.scripts[project.activeScript];
   const isProse = activeDocument?.type === "markdown";
+  const isCanvas = activeDocument?.type === "canvas";
 
   function currentEditorProject() {
     const current = currentProjectRef.current;
@@ -783,8 +802,12 @@ export function App() {
       && current.bundle.scripts[current.activeScript]?.fileName === activeDocument?.fileName
       ? current : null;
   }
-  const visibleCommands = commands.filter((command) => !isProse || !["find", "xray", "titlePage", "fixFormatting", "screenplayExport"].includes(command.id)).map((command) =>
+  const visibleCommands = commands.filter((command) => isCanvas ? command.category === "File" || command.id === "scripts" : !isProse || !["find", "xray", "titlePage", "fixFormatting", "screenplayExport"].includes(command.id)).map((command) =>
     command.id === "markup" && isProse ? { ...command, label: `${prosePreview ? "Show Markdown source" : "Show live preview"}`, run: () => setProsePreview((preview) => !preview) } : command);
+  if (isCanvas) visibleCommands.push({
+    id: "exportCanvasImage", category: "File", label: "Save Canvas image", keywords: "png svg drawing",
+    run: () => window.dispatchEvent(new Event("actone:canvas-export-image")),
+  });
   if (isProse) visibleCommands.push({ id: "exportMarkdown", category: "File", label: "Export Markdown", keywords: "md prose save", run: () => void perform(async () => {
     await flush();
     const snapshot = currentProjectRef.current;
@@ -841,6 +864,15 @@ export function App() {
             <EditorButtons onBack={() => void handleBackToWelcome()} onOpenSettings={() => setPanel("settings")} />
             <ProjectLandingPad
               projectName={project.name}
+              onCreateCanvas={() => void perform(async () => {
+                const snapshot = currentProjectRef.current;
+                if (!snapshot || snapshot.bundle.scripts.length) return;
+                const next = addScriptToProject(snapshot, "Canvas", "canvas");
+                await saveProjectToFile(next);
+                commit(next);
+                setHeaderVisible(true);
+                setStatus("Saved to file");
+              })}
               onCreateProse={() => void perform(async () => {
                 const snapshot = currentProjectRef.current;
                 if (!snapshot || snapshot.bundle.scripts.length) return;
@@ -867,16 +899,32 @@ export function App() {
             />
           </main>
         ) : (
-          <main className="writer">
+          <main className={isCanvas ? "writer canvas-writer" : "writer"}>
             <EditorButtons
               onOpenSettings={() => setPanel("settings")}
               onBack={() => void handleBackToWelcome()}
               visible={headerVisible}
             />
 
-            {!isProse && <PageNumberPill project={project} preferences={preferences} editor={paginationEditor} dimmed={!headerVisible} />}
+            {!isProse && !isCanvas && <PageNumberPill project={project} preferences={preferences} editor={paginationEditor} dimmed={!headerVisible} />}
 
-            <ScreenplayEditor
+            {isCanvas && activeDocument ? (
+              <Suspense fallback={<p className="mobile-canvas-status" role="status">Opening canvas&hellip;</p>}>
+                <CanvasEditor key={`${project.id}:${activeDocument.fileName}`}
+                  title={activeDocument.name} source={activeDocument.content} onSave={() => void saveCurrentProject()}
+                  onPendingChange={(pending) => {
+                    if (currentEditorProject()) flushCanvas.current = pending;
+                  }}
+                  onChange={(content) => {
+                    const current = currentEditorProject();
+                    if (!current || current.bundle.scripts[current.activeScript].content === content) return;
+                    isDirty.current = true;
+                    lastEditTime.current = Date.now();
+                    setStatus("Unsaved changes");
+                    commit(updateProjectText(current, content, 0));
+                  }} />
+              </Suspense>
+            ) : <ScreenplayEditor
               onViewReady={setPaginationEditor}
               prose={isProse}
               sessionKey={`${project.id}:${project.bundle.scripts[project.activeScript].fileName}`}
@@ -906,7 +954,7 @@ export function App() {
               onEditorFocus={() => {
                 setHeaderVisible(false);
               }}
-            />
+            />}
 
             <ActionDock
               content={findOpen && paginationEditor && panel === null ? <FindReplaceControls
@@ -919,11 +967,11 @@ export function App() {
               isSaving={status === "Saving…"}
               visible={headerVisible}
               commands={visibleCommands}
-              onOpenNavigator={() => setPanel("navigator")}
-              onOpenMarkers={isProse ? undefined : () => setPanel("markers")}
-              onOpenNotepad={() => setPanel("notepad")}
-              onOpenParking={() => setPanel("parking")}
-              onOpenTasks={() => setPanel("tasks")}
+              onOpenNavigator={isCanvas ? undefined : () => setPanel("navigator")}
+              onOpenMarkers={isProse || isCanvas ? undefined : () => setPanel("markers")}
+              onOpenNotepad={isCanvas ? undefined : () => setPanel("notepad")}
+              onOpenParking={isCanvas ? undefined : () => setPanel("parking")}
+              onOpenTasks={isCanvas ? undefined : () => setPanel("tasks")}
               onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
               onCloseOverlays={() => setDropdownAnchor(null)}
             />
@@ -1053,6 +1101,7 @@ export function App() {
         project={project}
         onClose={() => setDropdownAnchor(null)}
         onSelectScript={(scriptIndex) => {
+          flushCanvas.current?.();
           if (currentProjectRef.current) {
             commit({
               ...currentProjectRef.current,
@@ -1076,6 +1125,7 @@ export function App() {
           setHeaderVisible(true);
         }}
         onAddScript={(name, type) => {
+          flushCanvas.current?.();
           if (currentProjectRef.current) {
             isDirty.current = true;
             const updated = addScriptToProject(currentProjectRef.current, name, type);

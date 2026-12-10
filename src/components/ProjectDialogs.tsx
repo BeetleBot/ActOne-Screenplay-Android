@@ -1,3 +1,4 @@
+import type { DocumentType } from "../document/desktopBundle";
 import { useState, useEffect, type FormEvent } from "react";
 import { Sheet } from "./Sheet";
 
@@ -141,7 +142,7 @@ export function RenameProjectDialog({
 export interface NewDocumentDialogProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (name: string, type: "fountain" | "markdown") => void;
+  onSubmit: (name: string, type: DocumentType) => void;
 }
 
 export function NewDocumentDialog({
@@ -150,7 +151,7 @@ export function NewDocumentDialog({
   onSubmit,
 }: NewDocumentDialogProps) {
   const [name, setName] = useState("");
-  const [docType, setDocType] = useState<"fountain" | "markdown">("fountain");
+  const [docType, setDocType] = useState<DocumentType>("fountain");
 
   if (!open) return null;
 
@@ -206,6 +207,11 @@ export function NewDocumentDialog({
                 onChange={() => setDocType("markdown")}
               />
               <span className="dialog-radio-label">Prose (.md)</span>
+            </label>
+            <label className="dialog-radio-card">
+              <input type="radio" name="document-type" value="canvas" checked={docType === "canvas"}
+                onChange={() => setDocType("canvas")} />
+              <span className="dialog-radio-label">Canvas (.excalidraw)</span>
             </label>
           </div>
         </div>

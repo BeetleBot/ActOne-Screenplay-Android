@@ -663,6 +663,30 @@ mod tests {
     }
 
     #[test]
+    fn canvas_images_round_trip_inside_the_project_bundle() {
+        let image = "data:image/png;base64,aGVsbG8=";
+        let scene = json!({
+            "type": "excalidraw",
+            "version": 2,
+            "elements": [{ "type": "image", "fileId": "picture" }],
+            "appState": {},
+            "files": { "picture": { "mimeType": "image/png", "dataURL": image } }
+        });
+        let script = ScriptInfo {
+            kind: "canvas".into(),
+            name: "Storyboard".into(),
+            file_name: "files/Storyboard.excalidraw".into(),
+            content: scene.to_string(),
+            saved_content: String::new(),
+        };
+        let bytes = pack(&[script], &Map::new()).unwrap();
+        let bundle = unpack(&bytes, Some("Film")).unwrap();
+        assert_eq!(bundle.scripts[0].kind, "canvas");
+        let restored: Value = serde_json::from_str(&bundle.scripts[0].content).unwrap();
+        assert_eq!(restored, scene);
+    }
+
+    #[test]
     fn extracts_and_restores_prose_images_and_prunes_unused() {
         let png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
         let md = format!("![pixel](data:image/png;base64,{png_b64})");

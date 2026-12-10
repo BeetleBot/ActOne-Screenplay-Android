@@ -1,3 +1,4 @@
+import type { DocumentType } from "../document/desktopBundle";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Icon } from "./Icons";
 import { NewDocumentDialog } from "./ProjectDialogs";
@@ -12,7 +13,7 @@ interface DocumentDropdownMenuProps {
   project: Project | null;
   onClose: () => void;
   onSelectScript: (scriptIndex: number) => void;
-  onAddScript: (name: string, type: "fountain" | "markdown") => void;
+  onAddScript: (name: string, type: DocumentType) => void;
   onOpenStructures?: () => void;
   onManageDocument?: (action: DocumentAction) => Promise<void>;
 }
@@ -140,6 +141,7 @@ export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, o
           {scripts.map((script, index) => {
             const active = index === project.activeScript;
             const prose = script.type === "markdown";
+            const canvas = script.type === "canvas";
             const displayName = script.fileName.split("/").pop() ?? script.name;
             const isDragging = drag?.from === index;
             const isDropTarget = drag && drag.to === index && drag.from !== index;
@@ -161,7 +163,7 @@ export function DocumentDropdownMenu({ open, project, onClose, onSelectScript, o
                     onSelectScript(index); onClose();
                   }}>
                   <span className="document-dropdown-item-name">{displayName}</span>
-                  <span className="document-dropdown-badge"><span className={`tag ${prose ? "prose" : "script"}`}>{prose ? "PROSE" : "SCRIPT"}</span></span>
+                  <span className="document-dropdown-badge"><span className={`tag ${prose ? "prose" : "script"}`}>{canvas ? "CANVAS" : prose ? "PROSE" : "SCRIPT"}</span></span>
                 </button>
                 {onManageDocument && <button type="button" className="document-more-button" aria-label={`Options for ${displayName}`}
                   aria-haspopup="menu" aria-expanded={menu?.fileName === script.fileName && menu.mode === "actions"}

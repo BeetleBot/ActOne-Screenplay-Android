@@ -1,4 +1,4 @@
-import { safeFileName, type Project } from "./project";
+import { documentExtension, safeFileName, type Project } from "./project";
 
 export type DocumentAction =
   | { type: "rename"; index: number; name: string }
@@ -37,9 +37,9 @@ export function manageDocument(project: Project, action: DocumentAction): Projec
     if (active === source) cursor = 0;
     delete entries[source.fileName];
   } else {
-    const name = action.name.trim().replace(/\.(fountain|md|markdown)$/i, "").trim();
+    const name = action.name.trim().replace(/\.(fountain|md|markdown|excalidraw)$/i, "").trim();
     if (!name) throw new Error("Enter a document name.");
-    const fileName = `files/${safeFileName(name, source.type === "markdown" ? "md" : "fountain")}`;
+    const fileName = `files/${safeFileName(name, documentExtension(source.type))}`;
     if (scripts.some((script, index) => script.fileName.toLowerCase() === fileName.toLowerCase() &&
       (action.type === "duplicate" || index !== action.index))) throw new Error("A document with this name already exists.");
     const document = { ...source, name, fileName };

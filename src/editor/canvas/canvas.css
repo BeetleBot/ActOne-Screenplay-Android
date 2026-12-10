@@ -1,0 +1,118 @@
+.mobile-canvas {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+}
+
+.mobile-canvas > .excalidraw {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  --ui-font: var(--font-ui);
+  --color-primary: var(--accent-color);
+  --color-on-primary-container: var(--on-accent);
+  --island-bg-color: var(--bg-surface);
+  --popup-bg-color: var(--bg-surface);
+  --default-border-color: var(--border-color);
+}
+
+.canvas-writer > .mobile-canvas {
+  margin-top: max(64px, calc(env(safe-area-inset-top) + 56px));
+  margin-bottom: max(74px, calc(env(safe-area-inset-bottom) + 68px));
+}
+
+.mobile-canvas-status {
+  margin: 16px;
+  color: var(--text-muted);
+  font: 500 14px/1.4 var(--font-ui);
+}
+
+.mobile-canvas .default-sidebar-trigger,
+.mobile-canvas .layer-ui__library,
+.mobile-canvas [data-testid="addToLibrary"],
+.mobile-canvas .App-toolbar__extra-tools-dropdown [data-testid="toolbar-laser"] ~ * {
+  display: none;
+}
+
+.canvas-sheet-preview {
+  display: block;
+  width: 100%;
+  max-height: min(260px, 40dvh);
+  object-fit: contain;
+}
+
+.canvas-sheet-note,
+.canvas-sheet-error {
+  margin: 0;
+  color: var(--text-muted);
+  font: 500 13px/1.45 var(--font-ui);
+}
+
+.canvas-sheet-error {
+  color: var(--text-main);
+  background: var(--hover-bg);
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.canvas-export-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font: 600 14px/1.4 var(--font-ui);
+}
+
+.canvas-export-actions {
+  flex-wrap: wrap;
+}
+
+.mobile-canvas .excalidraw--mobile .App-mobile-menu {
+  max-height: min(45dvh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.mobile-canvas .excalidraw--mobile .App-mobile-menu .color-picker-container {
+  grid-template-columns: minmax(0, max-content) 12px 36px;
+  padding-block: 5px;
+}
+
+.mobile-canvas .excalidraw--mobile .App-mobile-menu .color-picker__top-picks {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mobile-canvas .excalidraw--mobile .App-mobile-menu .color-picker__button,
+.mobile-canvas .excalidraw--mobile .App-mobile-menu .color-picker__button.active-color {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+.mobile-canvas .excalidraw--mobile .App-mobile-menu .color-picker__button--large {
+  width: 36px;
+  height: 36px;
+}
+
+@media (max-width: 480px) {
+  .canvas-export-actions > button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .mobile-canvas .HintViewer {
+    display: none;
+  }
+}

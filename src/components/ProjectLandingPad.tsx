@@ -4,10 +4,11 @@ interface ProjectLandingPadProps {
   projectName: string;
   onCreateScript: () => void;
   onCreateProse: () => void;
+  onCreateCanvas?: () => void;
   onImport: () => void;
 }
 
-export function ProjectLandingPad({ projectName, onCreateScript, onCreateProse, onImport }: ProjectLandingPadProps) {
+export function ProjectLandingPad({ projectName, onCreateScript, onCreateProse, onCreateCanvas, onImport }: ProjectLandingPadProps) {
   return (
     <section className="project-landing-pad" aria-label="Project workspace">
       <div className="project-landing-content">
@@ -24,9 +25,13 @@ export function ProjectLandingPad({ projectName, onCreateScript, onCreateProse, 
             <Icon name="notepad" size={24} />
             <span>Create a new prose <small>.md</small></span>
           </button>
+          {onCreateCanvas && <button type="button" onClick={onCreateCanvas}>
+            <Icon name="navigator" size={24} />
+            <span>Create a canvas <small>.excalidraw</small></span>
+          </button>}
           <button type="button" onClick={onImport}>
             <Icon name="folder" size={24} />
-            <span>Import document <small>Markdown, Fountain, FDX, Fade In, PDF</small></span>
+            <span>Import document <small>Markdown, Fountain, FDX, Fade In, PDF, Canvas</small></span>
             <Icon name="arrow" />
           </button>
         </div>

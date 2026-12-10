@@ -839,6 +839,113 @@
   }
 }
 
+/* Tablet Layout (Portrait & Landscape): Wide Canvas + Bottom Command Dock */
+@media (min-width: 720px) {
+  .welcome-screen {
+    max-width: 840px;
+    padding: max(28px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .welcome-hero {
+    padding: 0;
+  }
+
+  .welcome-logo-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .welcome-brand-text h1 {
+    font-size: 20px;
+  }
+
+  .welcome-recents {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .welcome-section-heading {
+    padding: 0 2px 14px;
+  }
+
+  .welcome-section-heading h2 {
+    font-size: 22px;
+  }
+
+  .welcome-recent-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
+  }
+
+  .welcome-recent-item.is-spotlight {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+  }
+
+  .welcome-recent-item.is-spotlight .recent-row {
+    padding: 20px 22px;
+    min-height: 118px;
+  }
+
+  .welcome-stage-card {
+    display: block;
+    width: 210px;
+    height: 114px;
+    margin-bottom: 14px;
+  }
+
+  .welcome-empty {
+    padding: 36px 28px;
+  }
+
+  .welcome-dock {
+    padding: 14px 16px 12px;
+    gap: 12px;
+  }
+
+  .welcome-project-actions {
+    display: grid;
+    grid-template-columns: minmax(240px, 1.35fr) auto;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .welcome-new-project {
+    min-height: 60px;
+    padding: 10px 16px;
+  }
+
+  .welcome-file-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(96px, 1fr);
+    gap: 10px;
+  }
+
+  .welcome-dock-pill {
+    min-height: 60px;
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 960px) {
+  .welcome-screen {
+    max-width: 960px;
+    padding: max(34px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left));
+  }
+
+  .welcome-file-actions {
+    grid-auto-columns: minmax(110px, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .welcome-hero,
   .welcome-search-bar,

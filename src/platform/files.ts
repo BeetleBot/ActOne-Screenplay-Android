@@ -285,7 +285,7 @@ export async function pickScreenplayImport(): Promise<PickedFile | null> {
     const { readFile } = await import("@tauri-apps/plugin-fs");
     const rawPath = usesAndroidDocuments() ? await pickAndroidDocument() : await open({
       multiple: false,
-      filters: [{ name: "Document", extensions: ["md", "markdown", "pdf", "fountain", "fdx", "fadein"] }],
+      filters: [{ name: "Document", extensions: ["md", "markdown", "pdf", "fountain", "fdx", "fadein", "excalidraw"] }],
     });
     if (!rawPath) return null;
 
@@ -299,7 +299,7 @@ export async function pickScreenplayImport(): Promise<PickedFile | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".md,.markdown,.pdf,.fountain,.fdx,.fadein";
+    input.accept = ".md,.markdown,.pdf,.fountain,.fdx,.fadein,.excalidraw";
     input.addEventListener("change", async () => {
       const file = input.files?.[0];
       if (!file) { resolve(null); return; }

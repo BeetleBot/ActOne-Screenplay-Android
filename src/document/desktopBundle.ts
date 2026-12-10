@@ -1,8 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isNative } from "../platform/files";
 
+export type DocumentType = "fountain" | "markdown" | "canvas";
+
 export interface ScriptInfo {
-  type?: "fountain" | "markdown";
+  type?: DocumentType;
   name: string;
   fileName: string;
   content: string;

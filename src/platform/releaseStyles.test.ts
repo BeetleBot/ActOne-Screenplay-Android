@@ -52,6 +52,17 @@ describe("Release Build and WebView Style Integrity", () => {
     expect(css).toMatch(/\.pdf-opacity-slider::-webkit-slider-thumb\s*\{[^}]*appearance:\s*none[^}]*background:/);
   });
 
+  it("loads Canvas layout and the vendor toolbar styles as bundled CSS", () => {
+    const entry = fs.readFileSync(path.resolve(__dirname, "../main.tsx"), "utf-8");
+    expect(entry).toContain('import "@excalidraw/excalidraw/index.css"');
+    expect(entry).toContain('import "./editor/canvas/canvas.css"');
+    const css = fs.readFileSync(path.resolve(__dirname, "../editor/canvas/canvas.css"), "utf-8");
+    expect(css).toMatch(/\.mobile-canvas > \.excalidraw\s*\{[^}]*position:\s*absolute[^}]*height:\s*100%/);
+    expect(css).toMatch(/\.excalidraw--mobile \.App-mobile-menu\s*\{[^}]*max-height:[^}]*overflow:\s*auto/);
+    expect(css).toContain(".canvas-export-option");
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*\.mobile-canvas \.HintViewer\s*\{[^}]*display:\s*none/);
+  });
+
   it("ensures vite.config.ts does not isolate MUI or Emotion into asynchronous chunks", () => {
     const viteConfigPath = path.resolve(__dirname, "../../vite.config.ts");
     const viteConfig = fs.readFileSync(viteConfigPath, "utf-8");

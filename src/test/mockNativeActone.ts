@@ -75,7 +75,7 @@ export function mockUnpackActoneBundle(bytesInput: number[], bundleName = "Untit
   let scripts: ScriptInfo[] = [];
   const manifestBytes = unzipped["project.json"] ?? unzipped["fountain.json"];
   if (manifestBytes) {
-    const manifest = JSON.parse(strFromU8(manifestBytes)) as Array<{ name: string; file: string; type?: "fountain" | "markdown" }>;
+    const manifest = JSON.parse(strFromU8(manifestBytes)) as Array<{ name: string; file: string; type?: ScriptInfo["type"] }>;
     if (!Array.isArray(manifest) || !manifest.every((m) => m && typeof m.name === "string" && typeof m.file === "string" && (unzipped[m.file] || unzipped[`files/${m.file}`]))) {
       throw new Error("This .actone file has an invalid project manifest or missing script.");
     }

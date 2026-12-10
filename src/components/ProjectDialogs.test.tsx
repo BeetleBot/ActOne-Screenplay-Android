@@ -7,7 +7,7 @@ import { NewDocumentDialog } from "./ProjectDialogs";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("NewDocumentDialog", () => {
-  it("renders document name input and document type options with prose enabled", async () => {
+  it("renders document name input and document type options including Canvas", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -25,12 +25,13 @@ describe("NewDocumentDialog", () => {
     expect(document.body.textContent).toContain("New Document");
     expect(document.body.textContent).toContain("Screenplay (.fountain)");
     expect(document.body.textContent).toContain("Prose (.md)");
+    expect(document.body.textContent).toContain("Canvas (.excalidraw)");
 
     const radios = document.body.querySelectorAll('input[type="radio"]');
-    expect(radios).toHaveLength(2);
-    // Screenplay is enabled, Prose is enabled
+    expect(radios).toHaveLength(3);
     expect((radios[0] as HTMLInputElement).disabled).toBe(false);
     expect((radios[1] as HTMLInputElement).disabled).toBe(false);
+    expect((radios[2] as HTMLInputElement).disabled).toBe(false);
 
     await act(async () => {
       root.unmount();
@@ -38,7 +39,7 @@ describe("NewDocumentDialog", () => {
     container.remove();
   });
 
-  it("submits the entered document name and default fountain type", async () => {
+  it.each(["fountain", "canvas"] as const)("submits the entered document name with type %s", async (type) => {
     const onSubmit = vi.fn();
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -66,10 +67,13 @@ describe("NewDocumentDialog", () => {
 
     const submitBtn = document.body.querySelector('button[type="submit"]') as HTMLButtonElement;
     await act(async () => {
+      if (type === "canvas") container.querySelector<HTMLInputElement>('input[value="canvas"]')?.click();
+    });
+    await act(async () => {
       submitBtn.click();
     });
 
-    expect(onSubmit).toHaveBeenCalledWith("Episode 2", "fountain");
+    expect(onSubmit).toHaveBeenCalledWith("Episode 2", type);
 
     await act(async () => {
       root.unmount();

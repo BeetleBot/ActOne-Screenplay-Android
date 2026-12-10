@@ -3,6 +3,7 @@ import {
   saveActoneBundle,
   unpackActoneBundle,
   type ActoneBundle,
+  type DocumentType,
 } from "./desktopBundle";
 import { writeToPath } from "../platform/files";
 import { recordRecentProject } from "./storage";
@@ -120,27 +121,34 @@ export function updateProjectText(
   };
 }
 
+export function documentExtension(type?: DocumentType): string {
+  return type === "canvas" ? "excalidraw" : type === "markdown" ? "md" : "fountain";
+}
+
 export function addScriptToProject(
   project: Project,
   scriptName: string,
-  type: "fountain" | "markdown" = "fountain"
+  type: DocumentType = "fountain"
 ): Project {
   const cleanName =
-    scriptName.trim().replace(/\.(fountain|md|markdown)$/i, "") ||
+    scriptName.trim().replace(/\.(fountain|md|markdown|excalidraw)$/i, "") ||
     `Script ${project.bundle.scripts.length + 1}`;
-  const ext = type === "markdown" ? "md" : "fountain";
+  const ext = documentExtension(type);
   const baseName = safeFileName(cleanName, ext).slice(0, -(ext.length + 1));
   let uniqueName = baseName;
   let suffix = 2;
   while (project.bundle.scripts.some((script) => script.fileName.toLowerCase() === `files/${uniqueName}.${ext}`.toLowerCase())) uniqueName = `${baseName} ${suffix++}`;
   const fileName = `files/${uniqueName}.${ext}`;
 
+  const content = type === "canvas"
+    ? JSON.stringify({ type: "excalidraw", version: 2, source: "ActOne", elements: [], appState: {}, files: {} })
+    : "";
   const newScript = {
     name: uniqueName,
     fileName,
     type,
-    content: "",
-    savedContent: "",
+    content,
+    savedContent: content,
   };
 
   const updatedScripts = [...project.bundle.scripts, newScript];

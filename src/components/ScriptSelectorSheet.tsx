@@ -3,6 +3,7 @@ import { Box, Button, Divider, Typography } from "@mui/material";
 import { Sheet } from "./Sheet";
 import { Icon } from "./Icons";
 import { NewDocumentDialog } from "./ProjectDialogs";
+import type { DocumentType } from "../document/desktopBundle";
 import type { Project } from "../document/project";
 
 interface ScriptSelectorSheetProps {
@@ -10,7 +11,7 @@ interface ScriptSelectorSheetProps {
   project: Project | null;
   onClose: () => void;
   onSelectScript: (scriptIndex: number) => void;
-  onAddScript: (name: string, type: "fountain" | "markdown") => void;
+  onAddScript: (name: string, type: DocumentType) => void;
 }
 
 export function ScriptSelectorSheet({

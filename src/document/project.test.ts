@@ -25,6 +25,16 @@ describe("desktop-compatible project files", () => {
     expect(desktop.scripts[0].content).toBe(project.bundle.scripts[0].content);
     expect(desktop.scripts[0].type).toBe("fountain");
   });
+  it("creates and reopens Canvas documents with the desktop file type", async () => {
+    const project = addScriptToProject(newProject("Film"), "Storyboard.excalidraw", "canvas");
+    const canvas = project.bundle.scripts[project.activeScript];
+    expect(canvas).toMatchObject({ type: "canvas", name: "Storyboard", fileName: "files/Storyboard.excalidraw" });
+    expect(JSON.parse(canvas.content)).toMatchObject({ type: "excalidraw", version: 2, elements: [] });
+
+    const reopened = await openProject(await projectBytes(project), "Film.actone");
+    expect(reopened.bundle.scripts[1]).toMatchObject({ type: "canvas", content: canvas.content });
+  });
+
   it("retains other scripts and metadata when editing one screenplay", async () => {
     const first = newProject();
     first.bundle.scripts.push({ name: "Notes", fileName: "files/Notes.md", type: "markdown", content: "# Keep me", savedContent: "# Keep me" });
