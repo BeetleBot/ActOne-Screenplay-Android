@@ -3,13 +3,11 @@ import { EditorView, layer, RectangleMarker, ViewPlugin } from "@codemirror/view
 import { lineTypesField, LINE_SECTION, LINE_HEADING } from "./fountainSyntax";
 import "./structureLines.css";
 
-const WIDE_EDITOR = 768;
 const HOLD_DELAY = 360;
 const MOVE_TOLERANCE = 9;
 const KINDS = ["section", "subsection", "scene"] as const;
 const LABELS = { section: "Act", subsection: "Sequence", scene: "Scene" } as const;
-const PHONE_OFFSETS = [23, 17, 11];
-const TABLET_OFFSETS = [92, 82, 72];
+const LINE_OFFSETS = [23, 17, 11];
 const STROKE_WIDTHS = [1, 1.5, 2];
 const END_GAPS = [3, 5, 7];
 
@@ -133,7 +131,6 @@ function gutterGeometry(view: EditorView) {
   return {
     bounds,
     textLeft: content.left + padding * view.scaleX,
-    wide: view.dom.clientWidth >= WIDE_EDITOR,
   };
 }
 
@@ -143,7 +140,7 @@ const lines = layer({
   update: (update) => update.docChanged || update.viewportChanged || update.geometryChanged,
   markers(view) {
     const blocks = view.state.field(structureBlocksField);
-    const { bounds, textLeft, wide } = gutterGeometry(view);
+    const { bounds, textLeft } = gutterGeometry(view);
     const documentOffset = view.documentTop - bounds.top + view.scrollDOM.scrollTop * view.scaleY;
     const start = view.state.doc.lineAt(view.viewport.from).number;
     const end = view.state.doc.lineAt(view.viewport.to).number;
@@ -151,21 +148,21 @@ const lines = layer({
       const first = view.lineBlockAt(view.state.doc.line(block.startLine).from);
       const last = view.lineBlockAt(view.state.doc.line(block.endLine).from);
       const kind = KINDS.indexOf(block.kind);
-      const offset = (wide ? TABLET_OFFSETS : PHONE_OFFSETS)[kind];
-      const width = STROKE_WIDTHS[kind] + (wide ? 0.5 : 0);
+      const offset = LINE_OFFSETS[kind];
+      const width = STROKE_WIDTHS[kind];
       const textOrigin = textLeft - bounds.left + view.scrollDOM.scrollLeft * view.scaleX;
       const left = textOrigin - offset * view.scaleX;
       const top = documentOffset + first.top * view.scaleY;
       const height = Math.max(4, last.bottom - first.top) * view.scaleY;
       // Give the gutter its own touch surface so holding it cannot select editor text.
-      const hitLeft = wide ? left - 3.5 * view.scaleX : textOrigin - 30 * view.scaleX;
-      const hitWidth = (wide ? 10 : 26) * view.scaleX;
+      const hitLeft = textOrigin - 30 * view.scaleX;
+      const hitWidth = 26 * view.scaleX;
       const endGap = Math.min(END_GAPS[kind] * view.scaleY, height - 4 * view.scaleY);
       return [
         new RectangleMarker("cm-android-structure-hit", hitLeft, top, hitWidth, height),
         new RectangleMarker(
           `cm-android-structure-line structure-${block.kind}`,
-          left + ((wide ? 3 : 2) - width) * view.scaleX / 2,
+          left + (2 - width) * view.scaleX / 2,
           top, width * view.scaleX, height - endGap,
         ),
       ];
@@ -175,12 +172,11 @@ const lines = layer({
 
 interface GutterTarget {
   blocks: StructureBlock[];
-  wide: boolean;
   textLeft: number;
 }
 
 function gutterTarget(view: EditorView, x: number, y: number): GutterTarget | null {
-  const { bounds, textLeft, wide } = gutterGeometry(view);
+  const { bounds, textLeft } = gutterGeometry(view);
   const unit = view.scaleX;
   if (x < bounds.left + 4 || x > textLeft - 4 * unit || y < bounds.top || y >= bounds.bottom) return null;
   const height = (y - view.documentTop) / view.scaleY;
@@ -189,14 +185,7 @@ function gutterTarget(view: EditorView, x: number, y: number): GutterTarget | nu
   const line = view.state.doc.lineAt(position).number;
   const blocks = structureBlocksAt(view.state.field(structureBlocksField), line);
   if (!blocks.length) return null;
-  return { blocks, wide, textLeft };
-}
-
-function wideTarget(view: EditorView, target: GutterTarget, x: number) {
-  return target.blocks.find((block) => {
-    const left = target.textLeft - TABLET_OFFSETS[KINDS.indexOf(block.kind)] * view.scaleX;
-    return Math.abs(x - left - view.scaleX * 1.5) <= 5 * view.scaleX;
-  });
+  return { blocks, textLeft };
 }
 
 function jump(view: EditorView, block: StructureBlock) {
@@ -271,11 +260,8 @@ class StructureGestures {
     const touch = event.touches[0];
     const target = gutterTarget(this.view, touch.clientX, touch.clientY);
     if (!target) return;
-    const block = target.wide ? wideTarget(this.view, target, touch.clientX) : null;
-    if (target.wide && !block) return;
-    const blocks = block ? [block] : target.blocks;
-    const timer = target.wide ? 0 : window.setTimeout(() => this.openPicker(target.textLeft), HOLD_DELAY);
-    this.gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, blocks, timer };
+    const timer = window.setTimeout(() => this.openPicker(target.textLeft), HOLD_DELAY);
+    this.gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, blocks: target.blocks, timer };
   };
 
   private openPicker(textLeft: number) {
@@ -356,7 +342,7 @@ class StructureGestures {
   private mouseTarget(event: MouseEvent) {
     if (event.button !== 0 || Date.now() < this.suppressMouseUntil) return;
     const target = gutterTarget(this.view, event.clientX, event.clientY);
-    if (target) return target.wide ? wideTarget(this.view, target, event.clientX) : target.blocks.at(-1);
+    if (target) return target.blocks.at(-1);
   }
 
   private mouseDown = (event: MouseEvent) => {

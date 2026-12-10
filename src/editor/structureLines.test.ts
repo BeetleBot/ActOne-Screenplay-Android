@@ -131,15 +131,16 @@ describe("structure line navigation", () => {
     expect(document.querySelector(".cm-structure-picker")).toBeNull();
   });
 
-  it("targets tablet lanes individually and removes gesture handlers when disabled", () => {
+  it("uses the unified phone-style picker on tablet widths and removes gesture handlers when disabled", () => {
     width = 900;
-    view.contentDOM.style.paddingLeft = "96px";
-    touch("touchstart", 5, 120);
-    touch("touchend", 5, 120);
-    expect(scrollIntoView).toHaveBeenCalledWith(view.state.doc.line(1).from, { y: "start", yMargin: 8 });
+    touch("touchstart", 16, 120);
+    vi.advanceTimersByTime(HOLD_TEST_DELAY);
+    const picker = view.dom.querySelector(".cm-structure-picker");
+    expect(picker?.parentElement).toBe(view.dom);
+    touch("touchend", 16, 120);
     vi.setSystemTime(Date.now() + 500);
-    view.scrollDOM.dispatchEvent(new MouseEvent("click", { clientX: 15, clientY: 120, bubbles: true, cancelable: true }));
-    expect(scrollIntoView).toHaveBeenLastCalledWith(view.state.doc.line(2).from, { y: "start", yMargin: 8 });
+    view.scrollDOM.dispatchEvent(new MouseEvent("click", { clientX: 16, clientY: 120, bubbles: true, cancelable: true }));
+    expect(scrollIntoView).toHaveBeenLastCalledWith(view.state.doc.line(3).from, { y: "start", yMargin: 8 });
     view.dispatch({ effects: structureLinesCompartment.reconfigure(structureLines(false)) });
     scrollIntoView.mockClear();
     touch("touchstart", 24, 120);

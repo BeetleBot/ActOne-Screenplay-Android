@@ -219,10 +219,6 @@ body,
 }
 
 @media (min-width: 768px) {
-  .editor-host .cm-editor .cm-content {
-    padding-left: 96px;
-    padding-right: 64px;
-  }
   .cm-fountain-character {
     margin-left: 34%;
   }

@@ -51,20 +51,6 @@
 .structure-subsection { --structure-ink: var(--structure-line-subsection, hsl(355, 85%, 42%)); }
 .structure-scene { --structure-ink: var(--structure-line-scene, hsl(100, 85%, 44%)); }
 
-.editor-host {
-  container-type: inline-size;
-}
-
-@container (min-width: 768px) {
-  .cm-android-structure-enabled .cm-fountain-section-1 {
-    margin-left: -72px;
-  }
-
-  .cm-android-structure-enabled .cm-fountain-section-2 {
-    margin-left: -64px;
-  }
-}
-
 .cm-structure-picker {
   position: absolute;
   z-index: 160;
