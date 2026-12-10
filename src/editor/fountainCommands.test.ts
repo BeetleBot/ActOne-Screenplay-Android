@@ -3,6 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 import { lineTypesField } from "./fountainSyntax";
 import { continueParenthetical, screenplayTextInput, smartEnter, smartEnterTransaction, softwareEnter } from "./fountainCommands";
+import { updateSceneNumbers } from "../parser/FountainParser";
 
 function stateAtEnd(text: string) {
   return EditorState.create({ doc: text, selection: EditorSelection.cursor(text.length), extensions: [lineTypesField] });
@@ -74,5 +75,38 @@ describe("smart screenplay Enter", () => {
     const pos = view.state.doc.length;
     expect(screenplayTextInput(view, pos, pos, "வணக்கம்")).toBe(false);
     view.destroy();
+  });
+
+  it("renumbers scene headings and clears scene numbers", () => {
+    const input = [
+      "Title: Test",
+      "",
+      "INT. CAFE - DAY #10A#",
+      "",
+      "Action line.",
+      "",
+      "EXT. STREET - NIGHT",
+    ].join("\n");
+
+    const renumbered = updateSceneNumbers(input, true);
+    expect(renumbered).toBe([
+      "Title: Test",
+      "",
+      "INT. CAFE - DAY #1#",
+      "",
+      "Action line.",
+      "",
+      "EXT. STREET - NIGHT #2#",
+    ].join("\n"));
+
+    expect(updateSceneNumbers(renumbered, false)).toBe([
+      "Title: Test",
+      "",
+      "INT. CAFE - DAY",
+      "",
+      "Action line.",
+      "",
+      "EXT. STREET - NIGHT",
+    ].join("\n"));
   });
 });

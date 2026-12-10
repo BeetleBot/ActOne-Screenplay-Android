@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
-import { CanvasEditor } from "./CanvasEditor";
+import { CanvasEditor, panEditedElementIntoView } from "./CanvasEditor";
 
 const drawing = vi.hoisted(() => ({
   load: vi.fn(),
@@ -129,10 +129,10 @@ it("exports Canvas images through the Android document writer", async () => {
   }
   try {
     await act(async () => root.render(<CanvasEditor title="Storyboard" source="{}" onChange={vi.fn()} onPendingChange={vi.fn()} />));
-    await click("Save as image");
+    await act(async () => { window.dispatchEvent(new Event("actone:canvas-export-image")); });
     await click("Save PNG");
     expect(drawing.writeDocument).toHaveBeenLastCalledWith("Storyboard.png", new Uint8Array([137, 80, 78, 71]), "image/png");
-    await click("Save as image");
+    await act(async () => { window.dispatchEvent(new Event("actone:canvas-export-image")); });
     await click("Save SVG");
     expect(drawing.writeDocument).toHaveBeenLastCalledWith("Storyboard.svg", new TextEncoder().encode(svg.outerHTML), "image/svg+xml");
   } finally {
@@ -190,6 +190,53 @@ it("keeps the image in place when accepting a resized copy", async () => {
     context.mockRestore();
     data.mockRestore();
     vi.unstubAllGlobals();
+    drawing.api = undefined;
+    host.remove();
+    delete environment.IS_REACT_ACT_ENVIRONMENT;
+  }
+});
+
+it("pans an edited container shape into view when the canvas shrinks for the keyboard", () => {
+  const updateScene = vi.fn();
+  const circle = { id: "circle-1", type: "ellipse", y: 400, height: 140, isDeleted: false };
+  const text = { id: "text-1", type: "text", y: 450, height: 40, containerId: "circle-1", isDeleted: false };
+  const editor = {
+    getAppState: () => ({ editingTextElement: text, scrollY: 0, zoom: { value: 1 } }),
+    getSceneElements: () => [circle, text],
+    updateScene,
+  } as unknown as ExcalidrawImperativeAPI;
+
+  panEditedElementIntoView(editor, 360);
+  // maxBottom = 360 - 76 = 284; circle bottom is 540 -> scrollY = 284 - 540 = -256
+  expect(updateScene).toHaveBeenCalledWith({ appState: { scrollY: -256 }, captureUpdate: "never" });
+
+  updateScene.mockClear();
+  const alreadyVisible = {
+    getAppState: () => ({ editingTextElement: text, scrollY: -256, zoom: { value: 1 } }),
+    getSceneElements: () => [circle, text],
+    updateScene,
+  } as unknown as ExcalidrawImperativeAPI;
+  panEditedElementIntoView(alreadyVisible, 360);
+  expect(updateScene).not.toHaveBeenCalled();
+});
+
+it("confirms and resets the canvas when requested from the command palette", async () => {
+  drawing.load.mockResolvedValue({ elements: [] });
+  const resetScene = vi.fn();
+  drawing.api = { resetScene } as unknown as ExcalidrawImperativeAPI;
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const environment = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  environment.IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    await act(async () => root.render(<CanvasEditor title="Storyboard" source="{}" onChange={vi.fn()} onPendingChange={vi.fn()} />));
+    await act(async () => { window.dispatchEvent(new Event("actone:canvas-reset")); });
+    const confirm = [...document.querySelectorAll("button")].find((item) => item.textContent === "Reset the canvas");
+    expect(confirm).toBeDefined();
+    await act(async () => confirm?.click());
+    expect(resetScene).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => root.unmount());
     drawing.api = undefined;
     host.remove();
     delete environment.IS_REACT_ACT_ENVIRONMENT;

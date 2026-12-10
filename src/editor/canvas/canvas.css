@@ -22,9 +22,21 @@
   --default-border-color: var(--border-color);
 }
 
-.canvas-writer > .mobile-canvas {
-  margin-top: max(64px, calc(env(safe-area-inset-top) + 56px));
-  margin-bottom: max(74px, calc(env(safe-area-inset-bottom) + 68px));
+.canvas-writer > .mobile-canvas .FixedSideContainer_side_top {
+  top: max(64px, calc(env(safe-area-inset-top) + 56px));
+}
+
+.canvas-writer > .mobile-canvas .excalidraw--mobile .App-bottom-bar {
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  padding-bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px));
+}
+
+.canvas-writer.keyboard-open > .mobile-canvas .FixedSideContainer_side_top {
+  top: max(var(--editor-container-padding), env(safe-area-inset-top));
+}
+
+.canvas-writer.keyboard-open > .mobile-canvas .excalidraw--mobile .App-bottom-bar {
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
 .mobile-canvas-status {
@@ -33,6 +45,8 @@
   font: 500 14px/1.4 var(--font-ui);
 }
 
+.mobile-canvas .main-menu-trigger,
+.mobile-canvas [data-testid="main-menu-trigger"],
 .mobile-canvas .default-sidebar-trigger,
 .mobile-canvas .layer-ui__library,
 .mobile-canvas [data-testid="addToLibrary"],
@@ -77,13 +91,48 @@
   flex-wrap: wrap;
 }
 
+.mobile-canvas .excalidraw--mobile .App-bottom-bar footer.App-toolbar {
+  display: none;
+}
+
+.canvas-dock-left {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.canvas-dock-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.mobile-canvas .excalidraw--mobile .App-bottom-bar > .Island {
+  width: 100%;
+  max-width: 500px;
+  min-width: 0;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+}
+
 .mobile-canvas .excalidraw--mobile .App-mobile-menu {
-  max-height: min(45dvh, 360px);
+  max-height: min(460px, 45dvh);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
 }
 
 .mobile-canvas .excalidraw--mobile .App-mobile-menu .color-picker-container {

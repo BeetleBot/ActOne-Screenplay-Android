@@ -39,6 +39,7 @@ import {
   ChartBar,
   UsersThree,
   GlobeHemisphereWest,
+  Palette,
   PencilSimple,
   type IconProps as PhosphorProps,
 } from "@phosphor-icons/react";
@@ -84,6 +85,7 @@ export type IconName =
   | "chartBar"
   | "cast"
   | "world"
+  | "palette"
   | "edit";
 
 interface IconProps {
@@ -134,6 +136,7 @@ const iconComponents: Record<IconName, React.ComponentType<PhosphorProps>> = {
   chartBar: ChartBar,
   cast: UsersThree,
   world: GlobeHemisphereWest,
+  palette: Palette,
   edit: PencilSimple,
 };
 

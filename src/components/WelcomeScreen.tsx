@@ -269,25 +269,27 @@ export function WelcomeScreen({
                   >
                     {isSpotlight ? (
                       <div className="spotlight-content">
-                        <div className="spotlight-top">
-                          <span className="welcome-latest-badge">Continue Writing</span>
-                          <span className="spotlight-time">{relativeDate(item.updatedAt)}</span>
-                        </div>
                         <div className="spotlight-project">
                           <RecentThumbnail key={item.thumbnailSrc} src={item.thumbnailSrc} />
-                          <span className="welcome-recent-name spotlight-title">{item.name}</span>
-                        </div>
-                        {item.genre && <span className="welcome-project-genre">{item.genre}</span>}
-                        {item.logline && <span className="welcome-project-logline">{item.logline}</span>}
-                        <div className="spotlight-bottom">
-                          <span className="welcome-recent-location">
-                            <Icon name="folder" size={12} />
-                            {getLocationHint(item.filePath)}
-                          </span>
-                          <span className="spotlight-resume-pill" aria-hidden="true">
-                            <span>Resume</span>
-                            <Icon name="arrow" size={13} />
-                          </span>
+                          <div className="spotlight-project-info">
+                            <div className="spotlight-top">
+                              <span className="welcome-latest-badge">Continue Writing</span>
+                              <span className="spotlight-time">{relativeDate(item.updatedAt)}</span>
+                            </div>
+                            <span className="welcome-recent-name spotlight-title">{item.name}</span>
+                            {item.genre && <span className="welcome-project-genre">{item.genre}</span>}
+                            {item.logline && <span className="welcome-project-logline">{item.logline}</span>}
+                            <div className="spotlight-bottom">
+                              <span className="welcome-recent-location">
+                                <Icon name="folder" size={12} />
+                                {getLocationHint(item.filePath)}
+                              </span>
+                              <span className="spotlight-resume-pill" aria-hidden="true">
+                                <span>Resume</span>
+                                <Icon name="arrow" size={13} />
+                              </span>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     ) : (
@@ -344,8 +346,8 @@ export function WelcomeScreen({
               <Icon name="plus" size={20} />
             </span>
             <span className="welcome-btn-text">
-              <strong>New Screenplay</strong>
-              <span>Blank script or .actone project</span>
+              <strong>New Project</strong>
+              <span>Create a new .actone project</span>
             </span>
             <span className="welcome-btn-caret-pill" aria-hidden="true">
               <Icon name="arrow" size={16} />

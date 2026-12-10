@@ -222,11 +222,14 @@ export interface DockAction {
 
 export interface ActionDockProps {
   content?: React.ReactNode;
+  leftContent?: React.ReactNode;
+  middleContent?: React.ReactNode;
   displayName?: string;
   isSaving?: boolean;
   actions?: DockAction[];
   label?: string;
   visible?: boolean;
+  showActivityButtons?: boolean;
   commands?: WriterCommand[];
   onOpenDocumentMenu?: (element: HTMLElement) => void;
   onCloseOverlays?: () => void;
@@ -242,11 +245,14 @@ export interface ActionDockProps {
 
 export function ActionDock({
   content,
+  leftContent,
+  middleContent,
   displayName,
   isSaving = false,
   actions,
   label = "Editor controls",
   visible = true,
+  showActivityButtons = true,
   commands,
   onOpenDocumentMenu,
   onCloseOverlays,
@@ -428,7 +434,9 @@ export function ActionDock({
           </div>
         )}
 
-        <ActivityButtons
+        {!isSearching && leftContent}
+
+        {showActivityButtons && <ActivityButtons
           open={isActivityOpen}
           hidden={isSearching || !effectiveVisible}
           onOpenChange={(nextOpen) => {
@@ -443,7 +451,7 @@ export function ActionDock({
           onOpenNotepad={onOpenNotepad}
           onOpenParking={onOpenParking}
           onOpenTasks={onOpenTasks}
-        />
+        />}
 
         {hasInsertActions && !isSearching && (
           <DockButton
@@ -462,20 +470,22 @@ export function ActionDock({
           </DockButton>
         )}
 
-        <DockButton
-          type="button"
-          className={`bottom-dock-doc-pill${saveStatus !== "idle" ? ` ${saveStatus}` : ""}${isSearching ? " dock-item-hidden" : ""}`}
-          label="Switch document"
-          onClick={(e) => {
-            setIsActivityOpen(false);
-            onOpenDocumentMenu?.(e.currentTarget);
-          }}
-        >
-          {saveStatus === "saved" && <Icon name="check" size={14} className="bottom-dock-status-icon" />}
-          <span className="bottom-dock-doc-text">
-            {saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved Successfully" : displayName}
-          </span>
-        </DockButton>
+        {!isSearching && middleContent ? middleContent : (
+          <DockButton
+            type="button"
+            className={`bottom-dock-doc-pill${saveStatus !== "idle" ? ` ${saveStatus}` : ""}${isSearching ? " dock-item-hidden" : ""}`}
+            label="Switch document"
+            onClick={(e) => {
+              setIsActivityOpen(false);
+              onOpenDocumentMenu?.(e.currentTarget);
+            }}
+          >
+            {saveStatus === "saved" && <Icon name="check" size={14} className="bottom-dock-status-icon" />}
+            <span className="bottom-dock-doc-text">
+              {saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved Successfully" : displayName}
+            </span>
+          </DockButton>
+        )}
 
         {isSearching ? (
           <DockField className="bottom-dock-search-container">

@@ -40,7 +40,7 @@ import { ProjectLandingPad } from "./components/ProjectLandingPad";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import type { WriterCommand } from "./components/CommandPalette";
 import { EditorButtons } from "./components/EditorButtons";
-import { ActionDock } from "./components/ActionDock";
+import { ActionDock, DockButton } from "./components/ActionDock";
 import { FindReplaceControls } from "./components/search/FindReplaceDock";
 import { NewProjectDialog, RenameProjectDialog } from "./components/ProjectDialogs";
 import { DocumentDropdownMenu } from "./components/DocumentDropdownMenu";
@@ -56,12 +56,14 @@ import { TitlePageEditorPage } from "./components/titlePage/TitlePageEditorPage"
 import { FixFormattingSheet } from "./components/FixFormattingSheet";
 import { StructureTemplatesSheet } from "./components/StructureTemplatesSheet";
 import { fixFormatting, type FixFormattingReport } from "./utils/fixFormatting";
+import { updateSceneNumbers } from "./parser/FountainParser";
 import { useEditorPreferences } from "./components/settings/editorPreferences";
 import { readNotepad, readParking, readTasks, updateActivityData, type ActivityDataKey, type ActivityPage, type ParkedItem, type TaskItem } from "./components/activities/activityModel";
 import { importScreenplay, screenplayExportBytes, type ScreenplayExportSettings } from "./screenplay/screenplayTransfer";
 import { XrayPage } from "./components/xray/XrayPage";
 import { updateCharacterProfile, type CharacterProfile } from "./components/xray/xrayProfiles";
 
+import type { CanvasDockActions } from "./editor/canvas/CanvasEditor";
 const CanvasEditor = lazy(() => import("./editor/canvas/CanvasEditor").then(({ CanvasEditor }) => ({ default: CanvasEditor })));
 
 type ActivePanel = "projectSettings" | "commands" | "rename" | "scripts" | "newProject" | "pdf" | "screenplayExport" | "navigator" | "settings" | "titlePage" | "xray" | "structures" | ActivityPage | null;
@@ -141,6 +143,7 @@ export function App() {
   const [panel, setPanel] = useState<ActivePanel>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [canvasDockActions, setCanvasDockActions] = useState<CanvasDockActions | null>(null);
   const [dropdownAnchor, setDropdownAnchor] = useState<HTMLElement | null>(null);
   const [renameDefaultName, setRenameDefaultName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -818,6 +821,20 @@ export function App() {
       },
     },
     {
+      id: "renumberScenes",
+      category: "Format",
+      label: "Renumber Scene Headings",
+      keywords: "format scene numbers renumber headings auto",
+      run: () => applyEditorTransform((text) => updateSceneNumbers(text, true)),
+    },
+    {
+      id: "clearSceneNumbers",
+      category: "Format",
+      label: "Clear Scene Numbers",
+      keywords: "format scene numbers clear remove headings",
+      run: () => applyEditorTransform((text) => updateSceneNumbers(text, false)),
+    },
+    {
       id: "undo",
       category: "Edit",
       label: "Undo",
@@ -846,18 +863,47 @@ export function App() {
   const isCanvas = activeDocument?.type === "canvas";
   const proseImages = useMemo(() => getProseImages(project?.bundle.settings), [project?.bundle.settings]);
 
+  function applyEditorTransform(transform: (text: string) => string) {
+    if (!viewRef.current) return;
+    const fullText = viewRef.current.state.doc.toString();
+    const nextText = transform(fullText);
+    if (nextText !== fullText) {
+      viewRef.current.dispatch({
+        changes: { from: 0, to: fullText.length, insert: nextText },
+      });
+    }
+  }
+
   function currentEditorProject() {
     const current = currentProjectRef.current;
     return current && current.id === project?.id
       && current.bundle.scripts[current.activeScript]?.fileName === activeDocument?.fileName
       ? current : null;
   }
-  const visibleCommands = commands.filter((command) => isCanvas ? command.category === "File" || command.id === "scripts" : !isProse || !["find", "xray", "titlePage", "fixFormatting", "screenplayExport"].includes(command.id)).map((command) =>
-    command.id === "markup" && isProse ? { ...command, label: `${prosePreview ? "Show Markdown source" : "Show live preview"}`, run: () => setProsePreview((preview) => !preview) } : command);
-  if (isCanvas) visibleCommands.push({
-    id: "exportCanvasImage", category: "File", label: "Save Canvas image", keywords: "png svg drawing",
-    run: () => window.dispatchEvent(new Event("actone:canvas-export-image")),
+  const canvasExcluded = new Set(["find", "xray", "pdf", "screenplayExport", "markup", "titlePage", "structures", "fixFormatting", "renumberScenes", "clearSceneNumbers", "undo", "redo"]);
+  const proseExcluded = new Set(["find", "xray", "titlePage", "fixFormatting", "renumberScenes", "clearSceneNumbers", "screenplayExport"]);
+  const visibleCommands = commands.filter((command) => {
+    if (isCanvas) return !canvasExcluded.has(command.id);
+    if (isProse) return !proseExcluded.has(command.id);
+    return true;
+  }).map((command) => {
+    if (command.id === "markup" && isProse) {
+      return { ...command, label: `${prosePreview ? "Show Markdown source" : "Show live preview"}`, run: () => setProsePreview((preview) => !preview) };
+    }
+    if ((isCanvas || isProse) && command.id === "rename") return { ...command, label: "Rename document" };
+    if ((isCanvas || isProse) && command.id === "scripts") return { ...command, label: "Switch document in project" };
+    return command;
   });
+  if (isCanvas) visibleCommands.push(
+    {
+      id: "exportCanvasImage", category: "File", label: "Save as image", keywords: "png svg drawing export canvas",
+      run: () => window.dispatchEvent(new Event("actone:canvas-export-image")),
+    },
+    {
+      id: "resetCanvas", category: "Edit", label: "Reset the canvas", keywords: "clear reset erase canvas drawing",
+      run: () => window.dispatchEvent(new Event("actone:canvas-reset")),
+    },
+  );
   if (isProse) {
     visibleCommands.push(
       {
@@ -968,12 +1014,12 @@ export function App() {
               displayName={project.name.endsWith(".actone") ? project.name : `${project.name}.actone`}
               isSaving={status === "Saving..."}
               commands={commands.filter((command) => ["new", "open", "importScreenplay", "save", "saveCopy", "projectSettings"].includes(command.id))}
-              onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
+              onOpenDocumentMenu={(el) => setDropdownAnchor((current) => (current ? null : el))}
               onCloseOverlays={() => setDropdownAnchor(null)}
             />
           </main>
         ) : (
-          <main className={isCanvas ? "writer canvas-writer" : "writer"}>
+          <main className={`${isCanvas ? "writer canvas-writer" : "writer"}${keyboardVisible ? " keyboard-open" : ""}`}>
             <EditorButtons
               onOpenSettings={() => setPanel("settings")}
               onBack={() => void handleBackToWelcome()}
@@ -986,6 +1032,7 @@ export function App() {
               <Suspense fallback={<p className="mobile-canvas-status" role="status">Opening canvas&hellip;</p>}>
                 <CanvasEditor key={`${project.id}:${activeDocument.fileName}`}
                   title={activeDocument.name} source={activeDocument.content} onSave={() => void saveCurrentProject()}
+                  onSelectionActionsChange={setCanvasDockActions}
                   onPendingChange={(pending) => {
                     if (currentEditorProject()) flushCanvas.current = pending;
                   }}
@@ -1038,9 +1085,28 @@ export function App() {
                 keyboardVisible={keyboardVisible}
                 onClose={() => { setFindOpen(false); setHeaderVisible(true); }}
               /> : undefined}
+              leftContent={isCanvas && canvasDockActions ? (
+                <div className="canvas-dock-left">
+                  <DockButton label="Undo" icon="undo" disabled={!canvasDockActions.canUndo}
+                    onClick={canvasDockActions.undo} />
+                  <DockButton label="Redo" icon="redo" disabled={!canvasDockActions.canRedo}
+                    onClick={canvasDockActions.redo} />
+                </div>
+              ) : undefined}
+              middleContent={isCanvas && canvasDockActions?.showShapeActions ? (
+                <div className="canvas-dock-actions">
+                  <DockButton label="Shape properties" icon="palette" aria-pressed={canvasDockActions.menuOpen}
+                    onClick={canvasDockActions.togglePalette} />
+                  <DockButton label="Duplicate selection" icon="copy" disabled={!canvasDockActions.hasSelection}
+                    onClick={canvasDockActions.duplicate} />
+                  <DockButton label="Delete selection" icon="trash" disabled={!canvasDockActions.hasSelection}
+                    onClick={canvasDockActions.remove} />
+                </div>
+              ) : undefined}
               displayName={displayName}
               isSaving={status === "Saving..."}
               visible={headerVisible}
+              showActivityButtons={!isCanvas}
               commands={visibleCommands}
               onOpenNavigator={isCanvas ? undefined : () => setPanel("navigator")}
               onOpenMarkers={isProse || isCanvas ? undefined : () => setPanel("markers")}
@@ -1049,7 +1115,7 @@ export function App() {
               onOpenTasks={isCanvas ? undefined : () => setPanel("tasks")}
               onInsertTable={isProse ? () => setProseTableOpen(true) : undefined}
               onInsertImage={isProse ? () => proseImagePickerRef.current?.() : undefined}
-              onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
+              onOpenDocumentMenu={(el) => setDropdownAnchor((current) => (current ? null : el))}
               onCloseOverlays={() => setDropdownAnchor(null)}
             />
           </main>

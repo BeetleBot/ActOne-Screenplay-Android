@@ -793,4 +793,17 @@ export function formatScreenplaySpaces(rawText: string, paperSize: 'letter' | 'a
   return resultLines.join("\n");
 }
 
+/** Renumbers all scene headings sequentially (`#1#`, `#2#`, ...) or clears all scene numbers. */
+export function updateSceneNumbers(rawText: string, renumber: boolean): string {
+  const doc = parseScreenplay(rawText);
+  let sceneIndex = 1;
+  return doc.lines
+    .map((line) => {
+      if (line.type !== LineType.heading) return line.text;
+      const cleaned = line.text.replace(/\s*#[^#]+#\s*/g, "").trim();
+      return renumber ? `${cleaned} #${sceneIndex++}#` : cleaned;
+    })
+    .join("\n");
+}
+
 

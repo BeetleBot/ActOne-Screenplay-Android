@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, exportToClipboard, exportToSvg, getSceneVersion, loadFromBlob, newElementWith, serializeAsJSON } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToClipboard, exportToSvg, getSceneVersion, loadFromBlob, newElementWith, serializeAsJSON } from "@excalidraw/excalidraw";
 import type { BinaryFileData, ExcalidrawImperativeAPI, ExcalidrawInitialDataState, ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { createPortal } from "react-dom";
 import { Sheet } from "../../components/Sheet";
@@ -15,29 +15,45 @@ declare global {
   }
 }
 
+export interface CanvasDockActions {
+  showShapeActions: boolean;
+  hasSelection: boolean;
+  menuOpen: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  togglePalette: () => void;
+  duplicate: () => void;
+  remove: () => void;
+  undo: () => void;
+  redo: () => void;
+}
+
 interface CanvasEditorProps {
   title: string;
   source: string;
   onChange: (source: string) => void;
   onPendingChange: (flush: (() => void) | null) => void;
+  onSelectionActionsChange?: (actions: CanvasDockActions | null) => void;
   onSave?: () => void;
 }
 
 type Scene = Parameters<NonNullable<ExcalidrawProps["onChange"]>>;
 
-export function CanvasEditor({ title, source, onChange, onPendingChange, onSave }: CanvasEditorProps) {
+export function CanvasEditor({ title, source, onChange, onPendingChange, onSelectionActionsChange, onSave }: CanvasEditorProps) {
   const { resolvedMode } = useAppearance();
   const [initial, setInitial] = useState<ExcalidrawInitialDataState>();
   const [error, setError] = useState(false);
   const [images, setImages] = useState<BinaryFileData[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const api = useRef<ExcalidrawImperativeAPI>(null);
   const canvasHost = useRef<HTMLElement>(null);
   const seenImages = useRef(new Set<string>());
   const replacements = useRef(new Map<BinaryFileData["id"], BinaryFileData["id"]>());
   const original = useRef(source);
-  const callbacks = useRef({ onChange, onPendingChange });
-  callbacks.current = { onChange, onPendingChange };
+  const callbacks = useRef({ onChange, onPendingChange, onSelectionActionsChange });
+  callbacks.current = { onChange, onPendingChange, onSelectionActionsChange };
+  const dockKey = useRef("");
   const scene = useRef<Scene>(undefined);
   const version = useRef<number>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -56,6 +72,7 @@ export function CanvasEditor({ title, source, onChange, onPendingChange, onSave 
       cancelled = true;
       clearTimeout(timer.current);
       callbacks.current.onPendingChange(null);
+      callbacks.current.onSelectionActionsChange?.(null);
     };
   }, []);
 
@@ -65,6 +82,15 @@ export function CanvasEditor({ title, source, onChange, onPendingChange, onSave 
     const findTextEditor = () => host.querySelector<HTMLTextAreaElement>("textarea.excalidraw-wysiwyg");
     let editorBeforeTouch: HTMLTextAreaElement | null = null;
     const capture = () => { editorBeforeTouch = findTextEditor(); };
+    const resetViewportScroll = () => {
+      host.scrollTop = 0;
+      host.scrollLeft = 0;
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    };
+    const syncEditedShape = () => {
+      resetViewportScroll();
+      if (api.current) panEditedElementIntoView(api.current, host.clientHeight);
+    };
     const focusNewEditor = (event: TouchEvent) => {
       if (!(event.target instanceof HTMLCanvasElement) || event.touches.length !== 1) return;
       const editor = findTextEditor();
@@ -73,15 +99,81 @@ export function CanvasEditor({ title, source, onChange, onPendingChange, onSave 
       // Excalidraw opens its editor during the second touchstart. Suppress the
       // follow-up mouse events that can move focus back to the canvas.
       event.preventDefault();
-      editor.focus();
+      editor.focus({ preventScroll: true });
+      requestAnimationFrame(syncEditedShape);
     };
+    let lastHeight = host.clientHeight;
+    const onResize = () => {
+      if (host.clientHeight === lastHeight) return;
+      lastHeight = host.clientHeight;
+      syncEditedShape();
+    };
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(onResize);
+    observer?.observe(host);
+    window.visualViewport?.addEventListener("resize", onResize);
     host.addEventListener("touchstart", capture, { capture: true, passive: true });
     host.addEventListener("touchstart", focusNewEditor, { passive: false });
     return () => {
+      observer?.disconnect();
+      window.visualViewport?.removeEventListener("resize", onResize);
       host.removeEventListener("touchstart", capture, true);
       host.removeEventListener("touchstart", focusNewEditor);
     };
   }, []);
+
+  function clickToolbarAction(selector: string) {
+    canvasHost.current?.querySelector<HTMLButtonElement>(`.App-bottom-bar footer.App-toolbar ${selector}`)?.click();
+  }
+
+  function syncDockActions(state: Scene[1]) {
+    const onActions = callbacks.current.onSelectionActionsChange;
+    if (!onActions) return;
+    const hasSelection = Object.values(state.selectedElementIds).some(Boolean);
+    const isDrawingTool = !["selection", "hand", "eraser", "laser"].includes(state.activeTool.type);
+    const menuOpen = state.openMenu === "shape";
+    const showShapeActions = hasSelection || isDrawingTool || menuOpen;
+    const undoBtn = canvasHost.current?.querySelector<HTMLButtonElement>('.App-bottom-bar footer.App-toolbar [aria-label="Undo"]');
+    const redoBtn = canvasHost.current?.querySelector<HTMLButtonElement>('.App-bottom-bar footer.App-toolbar [aria-label="Redo"]');
+    const canUndo = Boolean(undoBtn && !undoBtn.disabled);
+    const canRedo = Boolean(redoBtn && !redoBtn.disabled);
+    const key = `${showShapeActions}:${hasSelection}:${menuOpen}:${canUndo}:${canRedo}`;
+    if (key === dockKey.current) return;
+    dockKey.current = key;
+    onActions({
+      showShapeActions,
+      hasSelection,
+      menuOpen,
+      canUndo,
+      canRedo,
+      togglePalette: () => {
+        const editor = api.current;
+        if (!editor) return;
+        const current = editor.getAppState().openMenu;
+        editor.updateScene({
+          appState: { openMenu: current === "shape" ? null : "shape" },
+          captureUpdate: CaptureUpdateAction.NEVER,
+        });
+      },
+      duplicate: () => clickToolbarAction('[aria-label*="Duplicate"]'),
+      remove: () => {
+        const button = canvasHost.current?.querySelector<HTMLButtonElement>('.App-bottom-bar footer.App-toolbar [aria-label*="Delete"]');
+        if (button) {
+          button.click();
+          return;
+        }
+        const editor = api.current;
+        if (!editor) return;
+        const selected = editor.getAppState().selectedElementIds;
+        editor.updateScene({
+          elements: editor.getSceneElements().map((element) =>
+            selected[element.id] ? newElementWith(element, { isDeleted: true }) : element),
+          appState: { selectedElementIds: {} },
+        });
+      },
+      undo: () => clickToolbarAction('[aria-label="Undo"]'),
+      redo: () => clickToolbarAction('[aria-label="Redo"]'),
+    });
+  }
 
   function flush() {
     clearTimeout(timer.current);
@@ -123,6 +215,7 @@ export function CanvasEditor({ title, source, onChange, onPendingChange, onSave 
     );
     version.current = nextVersion;
     scene.current = [elements, state, files];
+    syncDockActions(state);
     if (!changed) return;
     clearTimeout(timer.current);
     callbacks.current.onPendingChange(flush);
@@ -152,10 +245,19 @@ export function CanvasEditor({ title, source, onChange, onPendingChange, onSave 
     setExportOpen(true);
   }, []);
 
+  const openReset = useCallback(() => {
+    if (!api.current) return;
+    setResetOpen(true);
+  }, []);
+
   useEffect(() => {
     window.addEventListener("actone:canvas-export-image", openExport);
-    return () => window.removeEventListener("actone:canvas-export-image", openExport);
-  }, [openExport]);
+    window.addEventListener("actone:canvas-reset", openReset);
+    return () => {
+      window.removeEventListener("actone:canvas-export-image", openExport);
+      window.removeEventListener("actone:canvas-reset", openReset);
+    };
+  }, [openExport, openReset]);
 
   return <section ref={canvasHost} className="mobile-canvas" aria-label={title + " canvas"} onKeyDownCapture={(event) => {
     if (!(event.ctrlKey || event.metaKey)) return;
@@ -171,17 +273,60 @@ export function CanvasEditor({ title, source, onChange, onPendingChange, onSave 
       : initial ? <Excalidraw initialData={initial} onChange={update} name={title} theme={resolvedMode}
         excalidrawAPI={(editor) => { api.current = editor; }}
         aiEnabled={false} validateEmbeddable={() => false} handleKeyboardGlobally={false}
-        UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false, toggleTheme: false } }}>
-        <MainMenu>
-          <MainMenu.Item onSelect={openExport}>Save as image</MainMenu.Item>
-          <MainMenu.DefaultItems.ClearCanvas />
-        </MainMenu>
-      </Excalidraw> : <p className="mobile-canvas-status" role="status">Opening canvas&hellip;</p>}
+        UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false, toggleTheme: false } }} />
+      : <p className="mobile-canvas-status" role="status">Opening canvas&hellip;</p>}
     {images[0] && createPortal(<CanvasImageSheet key={images[0].id} file={images[0]}
       onKeep={() => setImages((current) => current.slice(1))} onAccept={acceptImage} />, document.body)}
     {exportOpen && api.current && createPortal(<CanvasExportSheet title={title} editor={api.current}
       onClose={() => setExportOpen(false)} />, document.body)}
+    {resetOpen && api.current && createPortal(<Sheet label="Reset canvas" onClose={() => setResetOpen(false)}>
+      <div className="dialog-form">
+        <h2 className="dialog-title">Reset the canvas?</h2>
+        <p className="canvas-sheet-note">This clears everything on this canvas. You can undo right after if needed.</p>
+        <div className="dialog-actions">
+          <button type="button" className="dialog-btn-cancel" onClick={() => setResetOpen(false)}>Cancel</button>
+          <button type="button" className="dialog-btn-submit" onClick={() => {
+            api.current?.resetScene();
+            setResetOpen(false);
+          }}>Reset the canvas</button>
+        </div>
+      </div>
+    </Sheet>, document.body)}
   </section>;
+}
+
+/** Pans Excalidraw vertically so an active text editor and its container stay inside the visible canvas. */
+export function panEditedElementIntoView(editor: ExcalidrawImperativeAPI, viewportHeight: number): void {
+  if (viewportHeight <= 0) return;
+  const appState = editor.getAppState();
+  const editing = appState.editingTextElement;
+  if (!editing) return;
+
+  const elements = editor.getSceneElements();
+  const containerId = editing.type === "text" ? editing.containerId : null;
+  const target = (containerId
+    ? elements.find((element) => element.id === containerId && !element.isDeleted)
+    : undefined) ?? editing;
+
+  const zoom = appState.zoom.value || 1;
+  const minTop = Math.min(60, viewportHeight * 0.2);
+  const maxBottom = Math.max(minTop + 20, viewportHeight - Math.min(76, viewportHeight * 0.25));
+  const screenTop = (target.y + appState.scrollY) * zoom;
+  const screenBottom = (target.y + target.height + appState.scrollY) * zoom;
+  if (screenTop >= minTop && screenBottom <= maxBottom) return;
+
+  let nextScrollY = appState.scrollY;
+  if (target.height * zoom <= maxBottom - minTop) {
+    if (screenBottom > maxBottom) nextScrollY = appState.scrollY - (screenBottom - maxBottom) / zoom;
+    else if (screenTop < minTop) nextScrollY = appState.scrollY + (minTop - screenTop) / zoom;
+  } else {
+    const viewCenterY = (minTop + maxBottom) / 2;
+    nextScrollY = viewCenterY / zoom - (editing.y + editing.height / 2);
+  }
+
+  if (Math.abs(nextScrollY - appState.scrollY) > 0.5) {
+    editor.updateScene({ appState: { scrollY: nextScrollY }, captureUpdate: CaptureUpdateAction.NEVER });
+  }
 }
 
 async function optimizeImage(url: string): Promise<string> {
