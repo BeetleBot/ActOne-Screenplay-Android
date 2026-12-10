@@ -257,7 +257,7 @@ export function App() {
     if (!snapshot) return true;
 
     isSaving.current = true;
-    setStatus("Savingâ€¦");
+    setStatus("Saving...");
     const saving = (async () => {
       try {
         await saveProjectToFile(snapshot);
@@ -270,7 +270,7 @@ export function App() {
         return true;
       } catch (error) {
         isDirty.current = true;
-        setStatus("Save failed â€” changes unsaved");
+        setStatus("Save failed - changes unsaved");
         report(error);
         return false;
       } finally {
@@ -863,7 +863,7 @@ export function App() {
       {
         id: "insertImage",
         category: "Format",
-        label: "Insert Imageâ€¦",
+        label: "Insert Image...",
         keywords: "image photo picture import prose",
         run: () => proseImagePickerRef.current?.(),
       },
@@ -966,7 +966,7 @@ export function App() {
             />
             <ActionDock
               displayName={project.name.endsWith(".actone") ? project.name : `${project.name}.actone`}
-              isSaving={status === "Savingâ€¦"}
+              isSaving={status === "Saving..."}
               commands={commands.filter((command) => ["new", "open", "importScreenplay", "save", "saveCopy", "projectSettings"].includes(command.id))}
               onOpenDocumentMenu={(el) => setDropdownAnchor(el)}
               onCloseOverlays={() => setDropdownAnchor(null)}
@@ -1039,7 +1039,7 @@ export function App() {
                 onClose={() => { setFindOpen(false); setHeaderVisible(true); }}
               /> : undefined}
               displayName={displayName}
-              isSaving={status === "Savingâ€¦"}
+              isSaving={status === "Saving..."}
               visible={headerVisible}
               commands={visibleCommands}
               onOpenNavigator={isCanvas ? undefined : () => setPanel("navigator")}
